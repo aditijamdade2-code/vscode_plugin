@@ -1,0 +1,189 @@
+{
+  "name": "lyra-ai",
+  "displayName": "Lyra AI Platform",
+  "description": "Lyra AI Platform for VS Code: Integrated AI Chatbot assistant, YOLOv8-OBB model training, Label Studio dataset validation, and visual inference inspection.",
+  "version": "1.1.0",
+  "publisher": "lyra-ai",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Machine Learning",
+    "Visualization",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:lyra-chat"
+  ],
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "lyra-sidebar",
+          "title": "Lyra AI Platform",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "lyra-sidebar": [
+        {
+          "type": "webview",
+          "id": "lyra-chat",
+          "name": "Lyra AI Chatbot"
+        },
+        {
+          "id": "lyra-training",
+          "name": "Training Launchpad"
+        },
+        {
+          "id": "lyra-datasets",
+          "name": "Dataset & Label Studio"
+        },
+        {
+          "id": "lyra-jobs",
+          "name": "Job Monitor & History"
+        },
+        {
+          "id": "lyra-models",
+          "name": "Models & Checkpoints"
+        },
+        {
+          "id": "lyra-devices",
+          "name": "Compute Engine (CPU)"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "lyra.openPlatform",
+        "title": "Lyra: Open Lyra AI Platform",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "lyra.newChat",
+        "title": "Lyra: Start a New Chat",
+        "icon": "$(add)"
+      },
+      {
+        "command": "lyra.clearChat",
+        "title": "Lyra: Clear Conversation",
+        "icon": "$(clear-all)"
+      },
+      {
+        "command": "lyra.explainCode",
+        "title": "Lyra: Explain Selected Code",
+        "icon": "$(lightbulb)"
+      },
+      {
+        "command": "lyra.connectBackend",
+        "title": "Lyra: Configure Backend Connection",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "lyra.openTrainingDashboard",
+        "title": "Lyra: Open Live Training Dashboard & Charts",
+        "icon": "$(graph-line)"
+      },
+      {
+        "command": "lyra.openInferenceStudio",
+        "title": "Lyra: Open OBB Inference Visualizer",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "lyra.openCameraTab",
+        "title": "Lyra: Open Live Camera / Webcam Tab (Unrestricted)",
+        "icon": "$(device-camera-video)"
+      },
+      {
+        "command": "lyra.createSampleDataset",
+        "title": "Lyra: Generate Demo YOLOv8-OBB Dataset",
+        "icon": "$(database)"
+      },
+      {
+        "command": "lyra.validateDataset",
+        "title": "Lyra: Validate Label Studio Export Directory",
+        "icon": "$(check)"
+      },
+      {
+        "command": "lyra.openWebDashboard",
+        "title": "Lyra: Open Web Dashboard in Browser",
+        "icon": "$(browser)"
+      },
+      {
+        "command": "lyra.refreshAll",
+        "title": "Lyra: Refresh All Sidebars",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "lyra.inferActiveFile",
+        "title": "Lyra: Run OBB Inference on Active Image"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "lyra.newChat",
+          "when": "view == lyra-chat",
+          "group": "navigation"
+        },
+        {
+          "command": "lyra.clearChat",
+          "when": "view == lyra-chat",
+          "group": "navigation"
+        },
+        {
+          "command": "lyra.refreshAll",
+          "when": "view == lyra-devices || view == lyra-datasets || view == lyra-jobs || view == lyra-models",
+          "group": "navigation"
+        },
+        {
+          "command": "lyra.connectBackend",
+          "when": "view == lyra-devices",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "lyra.explainCode",
+          "when": "editorHasSelection",
+          "group": "LyraAI"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "lyra.inferActiveFile",
+          "when": "resourceExtname =~ /\\.(png|jpg|jpeg|webp|bmp)$/i",
+          "group": "LyraAI"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Lyra AI Platform",
+      "properties": {
+        "lyra.backendUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8000",
+          "description": "Lyra AI Backend URL (default: http://127.0.0.1:8000)."
+        },
+        "lyra.simulateFast": {
+          "type": "boolean",
+          "default": false,
+          "description": "Enable fast progression for immediate CPU demos without waiting hours for 100 epochs."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.85.0",
+    "typescript": "^5.3.3"
+  }
+}

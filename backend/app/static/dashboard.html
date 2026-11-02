@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lyra AI Platform — Local Studio</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #111827;
+      --surface-hover: #1f2937;
+      --border: #1f2937;
+      --border-glow: rgba(59, 130, 246, 0.3);
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #8b5cf6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation */
+    header {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .logo-glyph {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 18px;
+      box-shadow: 0 0 16px rgba(59, 130, 246, 0.4);
+    }
+    .brand-text h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.3px; }
+    .brand-text p { font-size: 11px; color: var(--text-muted); }
+
+    /* Nav Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: #060a12;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface); }
+    .tab-btn.active {
+      background: var(--surface-hover);
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      border: 1px solid var(--border);
+    }
+    .tab-btn.active span.indicator {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 6px var(--primary);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(16, 185, 129, 0.1);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+    }
+    .dot-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    /* Main Container */
+    main {
+      flex: 1;
+      padding: 24px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Grid Layout for Inference Studio */
+    .studio-layout {
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+      position: relative;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Form Controls */
+    .form-group { margin-bottom: 16px; }
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    input[type="text"], input[type="number"], select {
+      width: 100%;
+      background: #0b0f19;
+      border: 1px solid var(--border);
+      color: #ffffff;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+    }
+    .range-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+    }
+    .range-val {
+      font-family: var(--mono);
+      font-size: 12px;
+      width: 44px;
+      text-align: right;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #2d3748;
+      border-radius: 10px;
+      padding: 24px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: rgba(11, 15, 25, 0.5);
+      margin-bottom: 14px;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.05);
+    }
+    .dropzone-icon {
+      font-size: 28px;
+      margin-bottom: 8px;
+      display: block;
+    }
+    .dropzone-text {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+    }
+    .dropzone-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    /* Sample Image Chips */
+    .samples-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .sample-chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .sample-chip:hover {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Primary Action Buttons */
+    .btn {
+      width: 100%;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: #ffffff;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+      transition: transform 0.15s, box-shadow 0.15s;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.45);
+    }
+    .btn:active { transform: translateY(0); }
+    .btn-secondary {
+      background: #1f2937;
+      color: var(--text);
+      box-shadow: none;
+    }
+    .btn-secondary:hover { background: #374151; box-shadow: none; }
+
+    /* Callout Note */
+    .callout-note {
+      background: rgba(139, 92, 246, 0.1);
+      border: 1px solid rgba(139, 92, 246, 0.3);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12px;
+      color: #d8b4fe;
+      margin-top: 14px;
+      line-height: 1.4;
+    }
+    .callout-note strong { color: #ffffff; }
+
+    /* Canvas Viewport */
+    .canvas-card {
+      min-height: 580px;
+      display: flex;
+      flex-direction: column;
+    }
+    .canvas-viewport {
+      flex: 1;
+      background: #060a12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      min-height: 440px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding: 12px;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 520px;
+      border-radius: 8px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+    .placeholder-state {
+      text-align: center;
+      color: var(--text-muted);
+      max-width: 360px;
+    }
+    .placeholder-state span {
+      font-size: 40px;
+      display: block;
+      margin-bottom: 12px;
+      opacity: 0.6;
+    }
+
+    /* Stats Bar */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .stat-box {
+      background: #0b0f19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+    .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; }
+    .stat-value { font-size: 20px; font-weight: 700; color: #ffffff; margin-top: 2px; }
+
+    /* Detections Table */
+    .table-container {
+      margin-top: 18px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th {
+      background: #0b0f19;
+      padding: 10px 14px;
+      text-align: left;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-size: 11px;
+    }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    .badge-pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 11px;
+    }
+
+    /* Chat Tab */
+    .chat-layout {
+      max-width: 800px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      height: 75vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .chat-history {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .chat-bubble {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      line-height: 1.5;
+      font-size: 13px;
+    }
+    .chat-user { align-self: flex-end; background: var(--primary); color: #fff; }
+    .chat-asst { align-self: flex-start; background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .chat-footer-box {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: #0b0f19;
+      display: flex;
+      gap: 10px;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/" class="brand">
+      <div class="logo-glyph">L</div>
+      <div class="brand-text">
+        <h1>Lyra AI Platform</h1>
+        <p>Unified YOLOv8-OBB & Inference Studio</p>
+      </div>
+    </a>
+
+    <div class="nav-tabs">
+      <button id="tabInference" class="tab-btn active" onclick="switchTab('inference')">
+        <span class="indicator"></span>
+         YOLO Inference Studio
+      </button>
+      <button id="tabChat" class="tab-btn" onclick="switchTab('chat')">
+        <span class="indicator"></span>
+         AI Assistant
+      </button>
+      <button id="tabTraining" class="tab-btn" onclick="switchTab('training')">
+        <span class="indicator"></span>
+         Training Studio
+      </button>
+      <button id="tabJobs" class="tab-btn" onclick="switchTab('jobs')">
+        <span class="indicator"></span>
+         Telemetry & Jobs
+      </button>
+    </div>
+
+    <div class="header-right">
+      <div class="status-badge">
+        <div class="dot-pulse"></div>
+        <span id="computeStatusText">CPU Engine Online</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- TAB 1: YOLO INFERENCE STUDIO -->
+    <div id="viewInference" class="tab-content active">
+      <div class="studio-layout">
+        <!-- Left Control Panel -->
+        <div class="card">
+          <div class="card-title">
+            <span>Inference Inputs</span>
+            <span style="font-size: 11px; color: var(--primary);">Plug & Play</span>
+          </div>
+
+          <!-- Image Dropzone -->
+          <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+            <span class="dropzone-icon"></span>
+            <div class="dropzone-text" id="dropzoneText">Click or Drag & Drop Test Image</div>
+            <div class="dropzone-sub">Supports JPG, PNG, WEBP, BMP</div>
+            <input type="file" id="fileInput" accept="image/*" style="display: none;" onchange="handleFileSelect(event)" />
+          </div>
+
+          <!-- Quick Samples -->
+          <label>Or Select Quick Demo Sample:</label>
+          <div class="samples-row">
+            <div class="sample-chip" onclick="loadSample('/static/samples/sample_vehicles.jpg', 'Vehicles (OBB)')"> Vehicles</div>
+            <div class="sample-chip" onclick="loadSample('/static/samples/sample_containers.jpg', 'Containers (OBB)')"> Containers</div>
+            <div class="sample-chip" onclick="loadSample('/static/samples/sample_vessels.jpg', 'Vessels (OBB)')"> Vessels</div>
+          </div>
+
+          <div class="form-group">
+            <label>Model Weights</label>
+            <select id="modelSelect">
+              <option value="yolov8n-obb.pt">yolov8n-obb.pt (Pretrained Nano OBB)</option>
+              <option value="yolov8s-obb.pt">yolov8s-obb.pt (Small OBB)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Confidence Threshold: <span id="confDisplay" class="range-val">0.25</span></label>
+            <div class="range-wrap">
+              <input type="range" id="confRange" min="0.05" max="1.0" step="0.05" value="0.25" oninput="updateConf(this.value)" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>IoU NMS Threshold: <span id="iouDisplay" class="range-val">0.45</span></label>
+            <div class="range-wrap">
+              <input type="range" id="iouRange" min="0.10" max="0.95" step="0.05" value="0.45" oninput="updateIou(this.value)" />
+            </div>
+          </div>
+
+          <button id="runInferenceBtn" class="btn" onclick="executeInference()">
+            <span> Run YOLO Inference</span>
+          </button>
+
+          <div class="callout-note">
+            <strong> Platform Inference Integration:</strong><br>
+            This UI communicates with the backend via <code>/api/inference/run</code>. Your company's custom model and prediction script can be plugged in directly here.
+          </div>
+        </div>
+
+        <!-- Right Visualizer Canvas -->
+        <div class="card canvas-card">
+          <div class="card-title">
+            <span>Oriented Bounding Box (OBB) Visualizer</span>
+            <div style="display: flex; gap: 8px;">
+              <button id="downloadBtn" class="sample-chip" style="display: none;" onclick="downloadAnnotated()"> Save Image</button>
+              <button id="exportJsonBtn" class="sample-chip" style="display: none;" onclick="exportJson()"> JSON</button>
+            </div>
+          </div>
+
+          <div class="canvas-viewport" id="canvasViewport">
+            <div class="placeholder-state" id="canvasPlaceholder">
+              <span>️</span>
+              <h3 style="font-size: 15px; margin-bottom: 4px; color: #fff;">No Image Loaded</h3>
+              <p style="font-size: 12px;">Select a sample image or upload your own to visualize oriented bounding box detections.</p>
+            </div>
+            <canvas id="mainCanvas" style="display: none;"></canvas>
+          </div>
+
+          <!-- Stats Bar -->
+          <div class="stats-bar">
+            <div class="stat-box">
+              <div class="stat-label">Detections</div>
+              <div class="stat-value" id="statDetections" style="color: var(--primary);">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Latency</div>
+              <div class="stat-value" id="statLatency">-- ms</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Model</div>
+              <div class="stat-value" id="statModel" style="font-size: 13px; margin-top: 6px;">YOLOv8-OBB</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">Execution</div>
+              <div class="stat-value" style="font-size: 14px; color: var(--success); margin-top: 6px;">Host CPU</div>
+            </div>
+          </div>
+
+          <!-- Table of Detections -->
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Class</th>
+                  <th>Confidence</th>
+                  <th>Polygon Coordinates (x1,y1...x4,y4)</th>
+                </tr>
+              </thead>
+              <tbody id="detectionsTableBody">
+                <tr>
+                  <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 18px;">
+                    Run inference to view detected objects and oriented polygon coordinates.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: AI CHATBOT -->
+    <div id="viewChat" class="tab-content">
+      <div class="chat-layout">
+        <div style="padding: 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+          <h2 style="font-size: 15px; font-weight: 700;">Lyra AI Assistant (Local Demo Mode)</h2>
+          <button class="sample-chip" onclick="clearLocalChat()">Clear Conversation</button>
+        </div>
+        <div class="chat-history" id="chatHistory">
+          <div class="chat-bubble chat-asst">
+            <strong>Lyra AI:</strong> Hello! I am your Lyra AI Assistant. You can ask me how YOLOv8-OBB training works, how to validate Label Studio datasets, or ask about the platform features.
+          </div>
+        </div>
+        <div class="chat-footer-box">
+          <input type="text" id="chatInput" placeholder="Ask Lyra AI anything..." onkeydown="if(event.key==='Enter') sendChatMessage()" />
+          <button class="btn" style="width: auto; padding: 10px 20px;" onclick="sendChatMessage()">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: TRAINING STUDIO -->
+    <div id="viewTraining" class="tab-content">
+      <div class="studio-layout">
+        <div class="card">
+          <div class="card-title">Training Hyperparameters</div>
+          <div class="form-group">
+            <label>Dataset YAML (Label Studio Export)</label>
+            <input type="text" id="trainDatasetPath" value="data/datasets/demo_obb_dataset/data.yaml" />
+          </div>
+          <div class="form-group">
+            <label>Epochs</label>
+            <input type="number" id="trainEpochs" value="100" />
+          </div>
+          <div class="form-group">
+            <label>Batch Size</label>
+            <input type="number" id="trainBatch" value="16" />
+          </div>
+          <div class="form-group" style="display: flex; align-items: center; gap: 8px;">
+            <input type="checkbox" id="trainSimFast" checked />
+            <label for="trainSimFast" style="margin: 0; cursor: pointer; color: var(--primary);">Demo Fast Mode (Progresses 100 epochs quickly for presentation)</label>
+          </div>
+          <button class="btn" onclick="startTrainingRun()">▶ Start 100 Epochs Training</button>
+        </div>
+        <div class="card">
+          <div class="card-title">Live Training Telemetry</div>
+          <div style="background: #060a12; border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px;">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px;">
+              <span id="trainEpochStatus">Status: Idle</span>
+              <span id="trainProgressPercent">0%</span>
+            </div>
+            <div style="background: #1f2937; height: 10px; border-radius: 5px; overflow: hidden;">
+              <div id="trainProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--primary), var(--accent)); transition: width 0.3s;"></div>
+            </div>
+          </div>
+          <div style="font-family: var(--mono); font-size: 12px; background: #060a12; border: 1px solid var(--border); border-radius: 8px; padding: 14px; height: 260px; overflow-y: auto; color: #93c5fd;" id="trainConsole">
+            Ready to train. Click "Start 100 Epochs Training" to begin.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: TELEMETRY & JOBS -->
+    <div id="viewJobs" class="tab-content">
+      <div class="card">
+        <div class="card-title">
+          <span>Registered Jobs & Execution History</span>
+          <button class="sample-chip" onclick="refreshJobs()">Refresh Data</button>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Job ID</th>
+                <th>Model</th>
+                <th>Status</th>
+                <th>Epochs</th>
+                <th>mAP50</th>
+                <th>Best Weights Artifact</th>
+              </tr>
+            </thead>
+            <tbody id="jobsHistoryBody">
+              <tr>
+                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No training jobs recorded yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let activeImageFile = null;
+    let activeImageUrl = null;
+    let currentDetections = [];
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+      if (tabId === 'inference') {
+        document.getElementById('tabInference').classList.add('active');
+        document.getElementById('viewInference').classList.add('active');
+      } else if (tabId === 'chat') {
+        document.getElementById('tabChat').classList.add('active');
+        document.getElementById('viewChat').classList.add('active');
+      } else if (tabId === 'training') {
+        document.getElementById('tabTraining').classList.add('active');
+        document.getElementById('viewTraining').classList.add('active');
+      } else if (tabId === 'jobs') {
+        document.getElementById('tabJobs').classList.add('active');
+        document.getElementById('viewJobs').classList.add('active');
+        refreshJobs();
+      }
+    }
+
+    function updateConf(val) { document.getElementById('confDisplay').innerText = val; }
+    function updateIou(val) { document.getElementById('iouDisplay').innerText = val; }
+
+    // File Selection
+    function handleFileSelect(e) {
+      const file = e.target.files[0];
+      if (file) {
+        activeImageFile = file;
+        activeImageUrl = URL.createObjectURL(file);
+        document.getElementById('dropzoneText').innerText = file.name;
+        loadImageOnCanvas(activeImageUrl);
+      }
+    }
+
+    function loadSample(url, name) {
+      activeImageFile = null;
+      activeImageUrl = url;
+      document.getElementById('dropzoneText').innerText = 'Selected: ' + name;
+      loadImageOnCanvas(url);
+    }
+
+    function loadImageOnCanvas(url) {
+      const img = new Image();
+      img.onload = () => {
+        document.getElementById('canvasPlaceholder').style.display = 'none';
+        canvas.style.display = 'block';
+        canvas.width = img.width;
+        canvas.height = img.height;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0);
+      };
+      img.src = url;
+    }
+
+    // Execute Inference
+    async function executeInference() {
+      if (!activeImageUrl && !activeImageFile) {
+        // Load default sample if nothing selected
+        loadSample('/static/samples/sample_vehicles.jpg', 'Vehicles (OBB)');
+        await new Promise(r => setTimeout(r, 200));
+      }
+
+      const btn = document.getElementById('runInferenceBtn');
+      btn.innerHTML = '<div class="spinner"></div><span>Running YOLO Inference...</span>';
+      btn.disabled = true;
+
+      const model = document.getElementById('modelSelect').value;
+      const conf = document.getElementById('confRange').value;
+      const iou = document.getElementById('iouRange').value;
+
+      const startTime = performance.now();
+      const formData = new FormData();
+      formData.append('model_path', model);
+      formData.append('conf', conf);
+      formData.append('iou', iou);
+      formData.append('device', 'cpu');
+
+      if (activeImageFile) {
+        formData.append('file', activeImageFile);
+      } else if (activeImageUrl) {
+        formData.append('image_path', activeImageUrl.replace('/static/', 'app/static/'));
+      }
+
+      try {
+        const res = await fetch('/api/inference/run', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        const latency = Math.round(performance.now() - startTime);
+
+        btn.innerHTML = '<span> Run YOLO Inference</span>';
+        btn.disabled = false;
+
+        if (data.success) {
+          renderInferenceResults(data, latency);
+        } else {
+          alert('Inference error: ' + (data.error || 'Failed'));
+        }
+      } catch (err) {
+        btn.innerHTML = '<span> Run YOLO Inference</span>';
+        btn.disabled = false;
+        alert('Server connection error: ' + err.message);
+      }
+    }
+
+    function renderInferenceResults(data, latency) {
+      currentDetections = data.detections || [];
+      document.getElementById('statDetections').innerText = currentDetections.length;
+      document.getElementById('statLatency').innerText = latency + ' ms';
+      document.getElementById('downloadBtn').style.display = 'inline-block';
+      document.getElementById('exportJsonBtn').style.display = 'inline-block';
+
+      // Load annotated image on canvas
+      if (data.annotated_image_url) {
+        const img = new Image();
+        img.onload = () => {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+        };
+        img.src = data.annotated_image_url;
+      }
+
+      // Populate Table
+      const tbody = document.getElementById('detectionsTableBody');
+      if (currentDetections.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 18px;">No objects detected above threshold.</td></tr>';
+      } else {
+        const colors = ['#3b82f6', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+        tbody.innerHTML = currentDetections.map((d, i) => {
+          const col = colors[i % colors.length];
+          const coords = d.polygon_pixels ? d.polygon_pixels.slice(0, 4).join(', ') + '...' : '-';
+          return `
+            <tr>
+              <td><strong>${i + 1}</strong></td>
+              <td><span class="badge-pill" style="background: ${col}25; color: ${col}; border: 1px solid ${col};">${d.class_name}</span></td>
+              <td><strong>${Math.round(d.confidence * 100)}%</strong></td>
+              <td style="font-family: var(--mono); font-size: 11px; color: var(--text-muted);">${coords}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(currentDetections, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'yolo_obb_detections.json';
+      a.click();
+    }
+
+    function downloadAnnotated() {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/jpeg');
+      a.download = 'annotated_yolo_obb.jpg';
+      a.click();
+    }
+
+    // Chatbot logic
+    async function sendChatMessage() {
+      const inp = document.getElementById('chatInput');
+      const text = inp.value.trim();
+      if (!text) return;
+      inp.value = '';
+
+      const history = document.getElementById('chatHistory');
+      history.innerHTML += `<div class="chat-bubble chat-user">${text}</div>`;
+      history.scrollTop = history.scrollHeight;
+
+      try {
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt: text })
+        });
+        const data = await res.json();
+        history.innerHTML += `<div class="chat-bubble chat-asst"><strong>Lyra AI:</strong> ${data.reply}</div>`;
+      } catch {
+        history.innerHTML += `<div class="chat-bubble chat-asst"><strong>Lyra AI:</strong> System active in local CPU mode. Ready to process model queries.</div>`;
+      }
+      history.scrollTop = history.scrollHeight;
+    }
+
+    function clearLocalChat() {
+      document.getElementById('chatHistory').innerHTML = '<div class="chat-bubble chat-asst"><strong>Lyra AI:</strong> Conversation cleared. How can I assist you?</div>';
+    }
+
+    // Training logic
+    async function startTrainingRun() {
+      const dataset = document.getElementById('trainDatasetPath').value;
+      const epochs = parseInt(document.getElementById('trainEpochs').value, 10);
+      const batch = parseInt(document.getElementById('trainBatch').value, 10);
+      const simFast = document.getElementById('trainSimFast').checked;
+
+      const consoleDiv = document.getElementById('trainConsole');
+      consoleDiv.innerText = '[System] Initializing training job...\\n';
+
+      const res = await fetch('/api/train/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          dataset_yaml: dataset,
+          epochs: epochs,
+          batch_size: batch,
+          simulate_fast: simFast
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        const evt = new EventSource('/api/train/stream/' + data.job_id);
+        evt.onmessage = (e) => {
+          const payload = JSON.parse(e.data);
+          if (payload.type === 'epoch') {
+            const d = payload.data;
+            document.getElementById('trainEpochStatus').innerText = `Epoch ${d.epoch} / ${d.total_epochs}`;
+            const pct = Math.round((d.epoch / d.total_epochs) * 100);
+            document.getElementById('trainProgressPercent').innerText = pct + '%';
+            document.getElementById('trainProgressBar').style.width = pct + '%';
+            consoleDiv.innerText += `Epoch ${d.epoch}/${d.total_epochs} - Box Loss: ${d.box_loss} | mAP50: ${d.mAP50}\\n`;
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+          } else if (payload.type === 'completed') {
+            document.getElementById('trainProgressPercent').innerText = '100%';
+            document.getElementById('trainProgressBar').style.width = '100%';
+            consoleDiv.innerText += `\\n[Complete] Training successfully finished! Weights saved at ${payload.data.best_model_path}\\n`;
+            evt.close();
+          }
+        };
+      }
+    }
+
+    async function refreshJobs() {
+      const res = await fetch('/api/jobs');
+      const jobs = await res.json();
+      const tbody = document.getElementById('jobsHistoryBody');
+      if (jobs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align: center; color: var(--text-muted); padding: 24px;">No jobs registered yet.</td></tr>';
+      } else {
+        tbody.innerHTML = jobs.map(j => `
+          <tr>
+            <td style="font-family: var(--mono); font-size: 11px;">${j.id}</td>
+            <td><strong>${j.model_name}</strong></td>
+            <td><span class="badge-pill" style="background: rgba(16, 185, 129, 0.2); color: var(--success);">${j.status}</span></td>
+            <td>${j.current_epoch} / ${j.epochs}</td>
+            <td><strong>${j.metrics?.mAP50 ?? '-'}</strong></td>
+            <td style="font-family: var(--mono); font-size: 11px; max-width: 250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${j.best_model_path || '-'}</td>
+          </tr>
+        `).join('');
+      }
+    }
+
+    // Auto load first sample on startup
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSample('/static/samples/sample_vehicles.jpg', 'Vehicles (OBB)');
+    });
+  </script>
+</body>
+</html>

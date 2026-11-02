@@ -1,0 +1,13 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torchvision==0.22.1+cpu
+torch==2.7.1+cpu
+ultralytics>=8.3.0
+flask>=2.2.0
+opencv-python>=4.8.0
+pillow
+requests
+fastapi>=0.110.0
+uvicorn[standard]>=0.28.0
+pydantic>=2.0.0
+python-multipart
+pyyaml

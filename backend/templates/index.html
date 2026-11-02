@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lyra — CPU Vision & Training Studio</title>
+  <!-- Google Fonts: Urbanist & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Urbanist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --font-family: 'Urbanist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+      --bg-main: #0A0D1D;
+      --bg-gradient: radial-gradient(circle at 10% 10%, #161D3E 0%, #0C1024 40%, #070914 100%);
+      --bg-panel: rgba(18, 23, 50, 0.78);
+      --bg-panel-dark: #070916;
+      --bg-card: rgba(13, 17, 38, 0.88);
+      --border-color: rgba(95, 185, 221, 0.16);
+      --border-accent: rgba(95, 185, 221, 0.32);
+      --border-focus: #06B6D4;
+      --text-main: #E2E8F0;
+      --text-muted: #8E9BB5;
+      --text-dim: #5C6885;
+      --accent-cyan: #06B6D4;
+      --accent-light: #5FB9DD;
+      --accent-highlight: #79D6F4;
+      --btn-gradient: linear-gradient(135deg, #06B6D4 0%, #2563EB 100%);
+      --btn-gradient-hover: linear-gradient(135deg, #22D3EE 0%, #3B82F6 100%);
+      --btn-emerald: linear-gradient(135deg, #10B981 0%, #059669 100%);
+      --badge-success: #10B981;
+      --badge-error: #EF4444;
+      --badge-warn: #F59E0B;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: var(--font-family);
+      background: var(--bg-main);
+      background-image: var(--bg-gradient);
+      color: var(--text-main);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      padding: 10px 14px;
+      gap: 10px;
+    }
+
+    /* Top Navigation Header: Unified single bar */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 16px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      position: relative;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      flex-shrink: 0;
+    }
+
+    header::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #06B6D4 0%, #5FB9DD 50%, rgba(95, 185, 221, 0.1) 100%);
+      border-radius: 10px 10px 0 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brand-logo span.accent {
+      color: var(--accent-cyan);
+    }
+
+    .badge-pill {
+      font-size: 0.68rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(6, 182, 212, 0.12);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: var(--accent-highlight);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    /* Segmented Navigation Tabs inside Header */
+    .header-tabs {
+      display: flex;
+      gap: 4px;
+      background: rgba(10, 14, 32, 0.5);
+      padding: 3px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 6px 14px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tab-btn:hover {
+      color: #FFFFFF;
+      background: rgba(6, 182, 212, 0.1);
+    }
+
+    .tab-btn.active {
+      color: #FFFFFF;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.3) 0%, rgba(37, 99, 235, 0.25) 100%);
+      border: 1px solid var(--accent-cyan);
+      box-shadow: 0 2px 10px rgba(6, 182, 212, 0.25);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #8899BB;
+      display: inline-block;
+      transition: all 0.3s ease;
+    }
+
+    .status-dot.online {
+      background: var(--badge-success);
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+    }
+
+    .status-dot.offline {
+      background: var(--badge-error);
+      box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+    }
+
+    .input-backend {
+      background: #090D20;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 4px 8px;
+      color: var(--text-main);
+      font-size: 0.76rem;
+      width: 160px;
+      font-family: inherit;
+    }
+
+    .input-backend:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-secondary {
+      background: rgba(95, 185, 221, 0.1);
+      border: 1px solid rgba(95, 185, 221, 0.25);
+      color: var(--accent-highlight);
+      font-weight: 700;
+      font-size: 0.74rem;
+      border-radius: 6px;
+      padding: 4px 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(95, 185, 221, 0.2);
+      border-color: var(--accent-cyan);
+    }
+
+    /* Main Responsive Grid Layout */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 12px;
+      flex: 1;
+      min-height: 0; /* Important for inner flex scrolling */
+      width: 100%;
+      max-width: 100%;
+    }
+
+    @media (max-width: 960px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Glass Panels */
+    .panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+      overflow-y: auto;
+    }
+
+    .panel-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(95, 185, 221, 0.12);
+      padding-bottom: 6px;
+      letter-spacing: -0.01em;
+    }
+
+    /* Form Controls */
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .control-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .control-select, .control-input {
+      background: #080B1A;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 6px 8px;
+      color: var(--text-main);
+      font-size: 0.8rem;
+      font-family: inherit;
+      transition: all 0.2s ease;
+      width: 100%;
+    }
+
+    .control-select:focus, .control-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.2);
+    }
+
+    .control-slider {
+      accent-color: var(--accent-cyan);
+      cursor: pointer;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+    }
+
+    /* 2-Column Compact Controls Grid */
+    .compact-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    /* Compact Upload Drop Zone */
+    .upload-zone {
+      border: 1.5px dashed var(--border-accent);
+      border-radius: 8px;
+      padding: 10px 8px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(8, 11, 26, 0.6);
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      min-height: 62px;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent-cyan);
+      background: rgba(6, 182, 212, 0.08);
+      box-shadow: 0 0 14px rgba(6, 182, 212, 0.15);
+      transform: translateY(-1px);
+    }
+
+    @keyframes pulseAlert {
+      0%, 100% { border-color: #EF4444; box-shadow: 0 0 18px rgba(239, 68, 68, 0.55); }
+      50% { border-color: #F59E0B; box-shadow: 0 0 28px rgba(245, 158, 11, 0.75); }
+    }
+    .pulse-alert {
+      animation: pulseAlert 0.75s ease-in-out infinite !important;
+      background: rgba(239, 68, 68, 0.1) !important;
+    }
+
+    .upload-icon {
+      width: 22px;
+      height: 22px;
+      color: var(--accent-light);
+      transition: transform 0.2s ease;
+    }
+
+    .upload-zone:hover .upload-icon {
+      transform: scale(1.1);
+      color: var(--accent-cyan);
+    }
+
+    .upload-text {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      max-width: 90%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .upload-sub {
+      font-size: 0.66rem;
+      color: var(--text-dim);
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background: var(--btn-gradient);
+      border: none;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.85rem;
+      border-radius: 7px;
+      padding: 9px 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.35);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      letter-spacing: 0.02em;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--btn-gradient-hover);
+      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .btn-emerald {
+      background: var(--btn-emerald);
+      border: none;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.85rem;
+      border-radius: 7px;
+      padding: 9px 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.4);
+      transition: all 0.2s ease;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      text-decoration: none;
+    }
+
+    .btn-emerald:hover {
+      filter: brightness(1.1);
+      box-shadow: 0 6px 22px rgba(16, 185, 129, 0.6);
+      transform: translateY(-1px);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #F87171;
+      font-weight: 750;
+      font-size: 0.84rem;
+      border-radius: 7px;
+      padding: 9px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.35);
+    }
+
+    /* Stage / Preview Cards */
+    .view-card {
+      background: var(--bg-panel-dark);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 400px;
+      height: 440px;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.7);
+    }
+
+    .viewfinder-corner {
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-color: rgba(95, 185, 221, 0.35);
+      pointer-events: none;
+    }
+
+    .corner-tl { top: 10px; left: 10px; border-top: 2px solid; border-left: 2px solid; }
+    .corner-tr { top: 10px; right: 10px; border-top: 2px solid; border-right: 2px solid; }
+    .corner-bl { bottom: 10px; left: 10px; border-bottom: 2px solid; border-left: 2px solid; }
+    .corner-br { bottom: 10px; right: 10px; border-bottom: 2px solid; border-right: 2px solid; }
+
+    .preview-image, .video-stream {
+      max-width: 96%;
+      max-height: 410px;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 6px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+      display: block;
+      position: relative;
+      z-index: 10;
+    }
+
+    .placeholder-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .inference-loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(10, 13, 29, 0.85);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      border-radius: 9px;
+      overflow: hidden;
+    }
+
+    .laser-scanner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent 0%, #06B6D4 50%, transparent 100%);
+      box-shadow: 0 0 16px #06B6D4, 0 0 30px #06B6D4;
+      animation: laserSweep 1.4s ease-in-out infinite alternate;
+    }
+
+    @keyframes laserSweep {
+      0% { top: 5%; opacity: 0.4; }
+      50% { opacity: 1; }
+      100% { top: 92%; opacity: 0.4; }
+    }
+
+    .loading-content-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px 22px;
+      background: rgba(8, 11, 26, 0.95);
+      border: 1px solid var(--accent-cyan);
+      border-radius: 9px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.8), 0 0 20px rgba(6, 182, 212, 0.3);
+    }
+
+    .cpu-pulse-loader {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(6, 182, 212, 0.2);
+      border-top-color: var(--accent-cyan);
+      border-radius: 50%;
+      animation: spinLoader 0.75s linear infinite;
+    }
+
+    @keyframes spinLoader {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-title {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      letter-spacing: 0.02em;
+    }
+
+    .loading-sub {
+      font-size: 0.70rem;
+      color: var(--text-muted);
+    }
+
+    /* Detection Results Banner */
+    .metrics-panel {
+      width: 100%;
+      background: rgba(10, 14, 32, 0.95);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .metrics-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .metrics-header {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #FFFFFF;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .latency-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--badge-success);
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .detections-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .detection-chip {
+      background: rgba(6, 182, 212, 0.1);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      color: var(--accent-highlight);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .detection-chip.obb {
+      border-color: rgba(168, 85, 247, 0.4);
+      background: rgba(168, 85, 247, 0.12);
+      color: #C084FC;
+    }
+
+    .json-preview {
+      background: #040610;
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: #A5B4FC;
+      max-height: 80px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    /* Training Dashboard HUD */
+    .training-dashboard {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      height: 100%;
+      padding: 12px 14px;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #050713;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(95, 185, 221, 0.2);
+      position: relative;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #06B6D4 0%, #3B82F6 50%, #79D6F4 100%);
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.6);
+    }
+
+    /* Stats HUD 4 Cards Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .stat-box {
+      background: rgba(8, 11, 26, 0.85);
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 7px 6px;
+      text-align: center;
+      transition: border-color 0.2s ease;
+    }
+
+    .stat-box:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+    }
+
+    /* Console Logs Terminal */
+    .terminal-container {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      gap: 4px;
+      min-height: 160px;
+      overflow: hidden;
+    }
+
+    .terminal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .terminal-box {
+      background: #03050B;
+      border: 1px solid var(--border-color);
+      border-radius: 7px;
+      padding: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: #94A3B8;
+      flex: 1;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      line-height: 1.45;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(4, 6, 16, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(95, 185, 221, 0.22);
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--accent-cyan);
+    }
+
+    /* Alert Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      background: #090C1F;
+      border: 1px solid var(--accent-cyan);
+      color: #FFFFFF;
+      padding: 8px 16px;
+      border-radius: 7px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+      display: none;
+      z-index: 9999;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-logo">
+        LYRA <span class="accent">AI STUDIO</span>
+      </div>
+      <span class="badge-pill" id="cpuSpecsBadge">8 Cores • Ultra-Fast CPU</span>
+    </div>
+
+    <!-- Segmented Navigation Tabs -->
+    <div class="header-tabs">
+      <button class="tab-btn active" id="tabImageBtn" onclick="switchTab('image')">
+        Inference Studio
+      </button>
+      <button class="tab-btn" id="tabWebcamBtn" onclick="switchTab('webcam')">
+        Live Webcam
+      </button>
+      <button class="tab-btn" id="tabTrainBtn" onclick="switchTab('train')">
+        Model Training
+      </button>
+    </div>
+
+    <!-- Backend Connection Config & Download Link -->
+    <div class="header-actions">
+      <span class="status-dot" id="statusDot" title="Backend Status"></span>
+      <input type="text" id="backendUrl" class="input-backend" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" />
+      <button class="btn-secondary" onclick="checkBackendHealth()">Ping</button>
+      <a href="/download/package" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
+    </div>
+  </header>
+
+  <!-- TAB 1: IMAGE INFERENCE -->
+  <div id="imageTabSection" class="main-grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Inference Controls</span>
+        <span class="badge-pill" id="modelTypeBadge">CPU Nano</span>
+      </div>
+
+      <!-- Model Selection Mode (Tabs) -->
+      <div class="control-group">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+          <span style="font-size:0.75rem; font-weight:700; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.04em;">Model Weights</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" id="btnModelModeUpload" onclick="setModelSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Upload .pt</button>
+            <button type="button" id="btnModelModeBuiltin" onclick="setModelSourceMode('builtin')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; color:var(--text-muted);">Built-in</button>
+          </div>
+        </div>
+
+        <!-- Section A: Upload Custom .pt Model -->
+        <div id="modelUploadSection">
+          <div class="upload-zone" id="modelDropZone" onclick="document.getElementById('customModelInput').click()" style="border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.06); min-height:54px;">
+            <svg style="width:20px; height:20px; color:var(--accent-cyan);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="upload-text" id="modelUploadText" style="color:#FFFFFF;">Upload Custom .pt Model</span>
+            <span class="upload-sub" id="modelUploadSub">Click or drag & drop custom .pt (e.g. best.pt)</span>
+            <input type="file" id="customModelInput" accept=".pt,.zip" style="display:none;" onchange="handleCustomModelUpload(event)" />
+          </div>
+          <!-- 1-Click Quick Sample .pt Custom Models -->
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:5px;">
+            <span style="font-size:0.68rem; color:var(--text-muted); font-weight:600;">Sample .pt:</span>
+            <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleCustomModel('my_trained_best.pt', 'Trained best.pt (3 Classes)')">Trained best.pt</button>
+            <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleCustomModel('custom_weights.pt', 'Custom Weights (80 Classes)')">custom_weights.pt</button>
+          </div>
+          <!-- Notice when no model uploaded -->
+          <div id="noModelNotice" style="margin-top:6px; padding:6px 10px; background:rgba(245,158,11,0.1); border:1px dashed rgba(245,158,11,0.5); border-radius:6px; font-size:0.71rem; color:#FBBF24; display:flex; align-items:center; gap:6px;">
+            
+            <span><b>No .pt Model Loaded:</b> Please upload your <code>.pt</code> weights (e.g. <code>best.pt</code>) or click a sample below.</span>
+          </div>
+          <!-- Loaded Custom Model Info Card -->
+          <div id="loadedModelCard" style="display:none; margin-top:6px; padding:8px 10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); border-radius:6px; font-size:0.72rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:700; color:#34D399;" id="loadedModelTitle">Custom Model Active</span>
+              <button type="button" onclick="clearCustomModel()" style="background:none; border:none; color:#EF4444; cursor:pointer; font-size:0.72rem; font-weight:700;">Clear</button>
+            </div>
+            <div id="loadedModelMeta" style="color:#94A3B8; margin-top:2px;"></div>
+            <div id="loadedModelClasses" style="color:#38BDF8; margin-top:3px; word-break:break-all;"></div>
+          </div>
+        </div>
+
+        <!-- Section B: Built-in / Saved Models Dropdown -->
+        <div id="modelBuiltinSection" style="display:none;">
+          <select id="modelSelect" class="control-select" onchange="handleModelChange(this.value)">
+            <option value="" disabled selected>-- Select a Built-in Model --</option>
+            <option value="yolov8n.pt">YOLOv8n (Standard Nano - Detects 80 Everyday Classes)</option>
+            <option value="yolov8n-obb.pt">YOLOv8n-OBB (Pretrained Nano - Satellite/Aerial Objects)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Test Image Drop Zone -->
+      <div class="control-group" style="margin-bottom:6px;">
+        <div class="control-label">
+          <span>Test Image</span>
+        </div>
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+          </svg>
+          <span class="upload-text" id="fileNameLabel">Choose test image or drop here</span>
+          <span class="upload-sub">Supports JPG, PNG, WEBP</span>
+          <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleFileSelect(event)" />
+        </div>
+
+        <!-- 1-Click Quick Sample Test Images -->
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:5px;">
+          <span style="font-size:0.68rem; color:var(--text-muted); font-weight:600;">Try Sample:</span>
+          <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_person_car.jpg', 'Street (Car & Person)')">Street</button>
+          <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_vehicles.jpg', 'Vehicles')">Vehicles</button>
+          <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_vessels.jpg', 'Harbor Vessels')">Vessels</button>
+          <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_containers.jpg', 'Containers')">Containers</button>
+        </div>
+      </div>
+
+      <!-- 2-Column Controls Grid: Resolution & Confidence -->
+      <div class="compact-grid">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Resolution</span>
+          </div>
+          <select id="imgszSelect" class="control-select">
+            <option value="416" selected>416px (~25ms)</option>
+            <option value="640">640px (High-Res)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Confidence</span>
+            <span id="confVal" style="color:var(--accent-highlight);">0.20</span>
+          </div>
+          <input type="range" class="control-slider" id="confSlider" min="0.05" max="0.95" step="0.05" value="0.20" oninput="document.getElementById('confVal').innerText = this.value" />
+        </div>
+      </div>
+
+      <!-- 2-Column Controls Grid: IOU & Engine Pill -->
+      <div class="compact-grid">
+        <div class="control-group">
+          <div class="control-label">
+            <span>IOU Threshold</span>
+            <span id="iouVal" style="color:var(--accent-highlight);">0.45</span>
+          </div>
+          <input type="range" class="control-slider" id="iouSlider" min="0.1" max="0.9" step="0.05" value="0.45" oninput="document.getElementById('iouVal').innerText = this.value" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Device</span>
+          </div>
+          <div style="background:#080B1A; border:1px solid var(--border-color); border-radius:6px; padding:6px 8px; font-size:0.75rem; color:var(--accent-light); font-weight:700; text-align:center;">
+            100% CPU Fast
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Inference Button: Always visible above the fold -->
+      <button class="btn-primary" id="btnRunInference" onclick="runImageInference()">
+        Run CPU Inference
+      </button>
+    </div>
+
+    <!-- Right Image Preview Stage -->
+    <div style="display:flex; flex-direction:column; gap:8px; min-height:0; min-width:0; overflow:hidden; width:100%;">
+      <div class="view-card" id="imageCard">
+        <div class="viewfinder-corner corner-tl"></div>
+        <div class="viewfinder-corner corner-tr"></div>
+        <div class="viewfinder-corner corner-bl"></div>
+        <div class="viewfinder-corner corner-br"></div>
+
+        <!-- Scanning / Processing Loading Overlay -->
+        <div id="inferenceLoadingOverlay" class="inference-loading-overlay" style="display:none;">
+          <div class="laser-scanner"></div>
+          <div class="loading-content-box">
+            <div class="cpu-pulse-loader"></div>
+            <div class="loading-title">Processing CPU Inference...</div>
+            <div class="loading-sub">Running YOLO neural network & extracting bounding boxes</div>
+          </div>
+        </div>
+
+        <div class="placeholder-state" id="imagePlaceholder">
+          <svg style="width:40px; height:40px; color:var(--text-dim);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <p style="font-weight:700; font-size:0.95rem; color:#FFFFFF;">No image loaded</p>
+          <span>Select an image on the left and click "Run CPU Inference"</span>
+        </div>
+        <img id="imagePreview" class="preview-image" style="display:none;" alt="Result preview" />
+      </div>
+
+      <div class="metrics-panel" id="metricsPanel" style="display:none;">
+        <div class="metrics-header-row">
+          <span class="metrics-header">Detection Results</span>
+          <span class="latency-badge" id="latencyBadge">0ms</span>
+        </div>
+        <div class="detections-tags" id="detectionsList"></div>
+        <div class="json-preview" id="rawJsonOutput"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: LIVE WEBCAM STREAM -->
+  <div id="webcamTabSection" class="main-grid" style="display:none;">
+    <div class="panel">
+      <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <span>Webcam Controls</span>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="badge-pill" style="background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.4); color:#34D399; font-size:0.68rem;">Multi-Tab Open (No Restrictions)</span>
+          <button type="button" class="btn-secondary" onclick="openAnotherCameraTab()" style="padding:2px 8px; font-size:0.7rem; border-color:var(--accent-cyan); color:#38BDF8; font-weight:700; cursor:pointer;" title="Open an additional live camera stream tab concurrently">Open Another Camera Tab</button>
+        </div>
+      </div>
+
+      <p style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.4;">
+        Streams live camera frames directly through the CPU YOLO engine using lightweight 416px resolution for fluid framerates.
+      </p>
+
+      <!-- Model Weights for Webcam -->
+      <div class="control-group" style="margin-bottom:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <span style="font-size:0.75rem; font-weight:700; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.04em;">Webcam Model Weights</span>
+          <div style="display:flex; gap:4px;">
+            <button type="button" id="btnWebcamModeUpload" onclick="setWebcamSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Upload .pt</button>
+            <button type="button" id="btnWebcamModeBuiltin" onclick="setWebcamSourceMode('builtin')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; color:var(--text-muted);">Built-in</button>
+          </div>
+        </div>
+
+        <!-- Section A: Upload Custom .pt Model for Webcam -->
+        <div id="webcamUploadSection">
+          <div class="upload-zone" id="webcamDropZone" onclick="document.getElementById('webcamCustomModelInput').click()" style="border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.06); min-height:54px;">
+            <svg style="width:20px; height:20px; color:var(--accent-cyan);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span class="upload-text" id="webcamUploadText" style="color:#FFFFFF;">Upload Custom .pt for Live Stream</span>
+            <span class="upload-sub" id="webcamUploadSub">Click or drag & drop custom .pt (e.g. best.pt)</span>
+            <input type="file" id="webcamCustomModelInput" accept=".pt,.zip" style="display:none;" onchange="handleCustomModelUpload(event)" />
+          </div>
+          <!-- 1-Click Quick Sample .pt Custom Models for Webcam -->
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:4px; margin-top:5px;">
+            <span style="font-size:0.68rem; color:var(--text-muted); font-weight:600;">Sample .pt:</span>
+            <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleCustomModel('my_trained_best.pt', 'Trained best.pt (3 Classes)')">Trained best.pt</button>
+            <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleCustomModel('custom_weights.pt', 'Custom Weights (80 Classes)')">custom_weights.pt</button>
+          </div>
+          <!-- Notice when no model uploaded for webcam -->
+          <div id="webcamNoModelNotice" style="margin-top:6px; padding:6px 10px; background:rgba(245,158,11,0.1); border:1px dashed rgba(245,158,11,0.5); border-radius:6px; font-size:0.71rem; color:#FBBF24; display:flex; align-items:center; gap:6px;">
+            
+            <span><b>No .pt Model Loaded:</b> Upload your <code>.pt</code> weights before starting live webcam stream.</span>
+          </div>
+          <!-- Loaded Custom Model Info Card for Webcam -->
+          <div id="webcamLoadedModelCard" style="display:none; margin-top:6px; padding:8px 10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.4); border-radius:6px; font-size:0.72rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:700; color:#34D399;" id="webcamLoadedModelTitle">Custom Model Active</span>
+              <button type="button" onclick="clearCustomModel()" style="background:none; border:none; color:#EF4444; cursor:pointer; font-size:0.72rem; font-weight:700;">Clear</button>
+            </div>
+            <div id="webcamLoadedModelMeta" style="color:#94A3B8; margin-top:2px;"></div>
+            <div id="webcamLoadedModelClasses" style="color:#38BDF8; margin-top:3px; word-break:break-all;"></div>
+          </div>
+        </div>
+
+        <!-- Section B: Built-in / Saved Models Dropdown for Webcam -->
+        <div id="webcamBuiltinSection" style="display:none;">
+          <select id="webcamModelSelect" class="control-select">
+            <option value="" disabled selected>-- Select a Built-in Model --</option>
+            <option value="yolov8n.pt">YOLOv8n (Standard Nano - Persons, Everyday Objects)</option>
+            <option value="yolov8n-obb.pt">YOLOv8n-OBB (Pretrained Nano - Satellite/Aerial Objects)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="compact-grid">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Confidence</span>
+            <span id="camConfVal" style="color:var(--accent-highlight);">0.30</span>
+          </div>
+          <input type="range" class="control-slider" id="camConfSlider" min="0.05" max="0.95" step="0.05" value="0.30" oninput="document.getElementById('camConfVal').innerText = this.value" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Resolution</span>
+          </div>
+          <select id="camImgSize" class="control-select">
+            <option value="416" selected>416px (Fluid)</option>
+            <option value="640">640px (Sharp)</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="btnStartWebcam" onclick="startWebcam()">
+        Start Live Stream
+      </button>
+
+      <button class="btn-danger" id="btnStopWebcam" onclick="stopWebcam()" style="display:none;">
+        Stop Live Stream
+      </button>
+    </div>
+
+    <div class="view-card">
+      <div class="viewfinder-corner corner-tl"></div>
+      <div class="viewfinder-corner corner-tr"></div>
+      <div class="viewfinder-corner corner-bl"></div>
+      <div class="viewfinder-corner corner-br"></div>
+
+      <div class="placeholder-state" id="camPlaceholder">
+        <svg style="width:40px; height:40px; color:var(--text-dim);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+        </svg>
+        <p style="font-weight:700; font-size:0.95rem; color:#FFFFFF;">Webcam Stream Inactive</p>
+        <span>Select model and click "Start Live Stream" to begin inference</span>
+      </div>
+      <img id="videoFeed" class="video-stream" style="display:none;" alt="Live video feed" />
+    </div>
+  </div>
+
+  <!-- TAB 3: CPU MODEL TRAINING (DUAL INPUT: ZIP & PATH) -->
+  <div id="trainTabSection" class="main-grid" style="display:none;">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Training Setup</span>
+        <span class="badge-pill">CPU Engine</span>
+      </div>
+
+      <!-- Segmented Input Mode Selector -->
+      <div class="control-group">
+        <div class="control-label">
+          <span>Dataset Input Mode</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-secondary active" id="btnTrainModeZip" style="flex:1; padding:5px 8px; font-size:0.76rem; text-align:center; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan);" onclick="setTrainMode('zip')">
+            Upload .ZIP
+          </button>
+          <button type="button" class="btn-secondary" id="btnTrainModePath" style="flex:1; padding:5px 8px; font-size:0.76rem; text-align:center;" onclick="setTrainMode('path')">
+             Local Path
+          </button>
+        </div>
+      </div>
+
+      <!-- Option A: ZIP Upload -->
+      <div id="trainZipSection">
+        <div class="upload-zone" id="trainDropZone" onclick="document.getElementById('trainZipInput').click()">
+          <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="upload-text" id="trainZipLabel">Choose Dataset .ZIP or drop here</span>
+          <span class="upload-sub">Label Studio, Roboflow, CVAT, YOLO archives</span>
+          <input type="file" id="trainZipInput" accept=".zip" style="display:none;" onchange="handleTrainZipSelect(event)" />
+        </div>
+      </div>
+
+      <!-- Option B: Local Folder Path -->
+      <div id="trainPathSection" style="display:none;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Folder Path or data.yaml</span>
+            <button class="btn-secondary" style="font-size:0.65rem; padding:1px 5px;" onclick="loadDemoDataset()">Load Demo</button>
+          </div>
+          <input type="text" id="trainDatasetPath" class="control-input" placeholder="e.g. data/datasets/demo_obb_dataset or data.yaml" />
+        </div>
+      </div>
+
+      <!-- 2-Column Hyperparameters Grid: Architecture & Epochs -->
+      <div class="compact-grid">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Architecture</span>
+          </div>
+          <select id="trainBaseModel" class="control-select">
+            <option value="yolov8n.pt" selected>YOLOv8</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Epochs</span>
+            <span id="trainEpochsVal" style="color:var(--accent-highlight);">3</span>
+          </div>
+          <input type="range" class="control-slider" id="trainEpochsSlider" min="1" max="10" step="1" value="3" oninput="document.getElementById('trainEpochsVal').innerText = this.value" />
+        </div>
+      </div>
+
+      <!-- 2-Column Hyperparameters Grid: Batch Size & Resolution -->
+      <div class="compact-grid">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Batch Size</span>
+          </div>
+          <select id="trainBatchSize" class="control-select">
+            <option value="2">2 (Light RAM)</option>
+            <option value="4" selected>4 (Optimal CPU)</option>
+            <option value="8">8 (Multi-Core)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Resolution</span>
+          </div>
+          <select id="trainImgSize" class="control-select">
+            <option value="416" selected>416px (Fast)</option>
+            <option value="640">640px (Standard)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Primary Training Button: Immediately visible without scrolling! -->
+      <button class="btn-primary" id="btnStartTraining" onclick="startTraining()">
+        Launch CPU Training
+      </button>
+
+      <button class="btn-danger" id="btnCancelTraining" onclick="cancelTraining()" style="display:none;">
+        Cancel Training
+      </button>
+    </div>
+
+    <!-- Right Training HUD Dashboard -->
+    <div class="view-card" style="align-items: stretch; justify-content: flex-start;">
+      <div class="training-dashboard">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <h3 style="font-size:0.95rem; font-weight:800; color:#FFFFFF;">CPU Training Progress</h3>
+            <span id="jobIdLabel" style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);">No active training job</span>
+          </div>
+          <span class="badge-pill" id="jobStatusBadge">Ready</span>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-bar-fill" id="trainingProgressBar"></div>
+        </div>
+
+        <!-- 4 Stat Cards HUD -->
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Progress</div>
+            <div class="stat-value" id="statProgress" style="color:var(--accent-highlight);">0%</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Epoch</div>
+            <div class="stat-value" id="statEpoch">0 / 0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Loss</div>
+            <div class="stat-value" id="statLoss" style="color:#A78BFA;">0.0000</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Time</div>
+            <div class="stat-value" id="statTime">0s</div>
+          </div>
+        </div>
+
+        <!-- Prominent Download Button (Appears when completed) -->
+        <div id="trainingCompletedActions" style="display:none; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button type="button" id="btnTestInference" class="btn-primary" onclick="testTrainedModelInInference()" style="flex:1; font-weight:700;">
+            Test Trained Model in Inference Studio
+          </button>
+          <a id="downloadModelBtn" class="btn-emerald" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; padding:8px 14px; font-weight:700;" href="#" download>
+            Download Weights (.pt)
+          </a>
+        </div>
+        <a id="downloadModelBtnLegacy" style="display:none;"
+          Download Trained Model (.pt)
+        </a>
+
+        <!-- Terminal Console -->
+        <div class="terminal-container">
+          <div class="terminal-header">
+            <span>Training Console Logs</span>
+            <span style="font-size:0.68rem; color:var(--accent-light);">Auto-scroll: ON</span>
+          </div>
+          <div class="terminal-box" id="trainLogsBox">Waiting for training job to start...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alert Toast Notification -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentSelectedFile = null;
+    let currentSelectedSample = null;
+    let customModelFile = null;
+    let uploadedModelData = null;
+    let modelSourceMode = 'upload'; // 'upload' or 'builtin'
+    let currentSelectedTrainZip = null;
+    let trainSourceMode = 'zip';
+    let isWebcamRunning = false;
+    let activeTrainingJobId = null;
+    let trainingPollInterval = null;
+
+    function getBackendUrl() {
+      const urlInput = document.getElementById('backendUrl');
+      const val = urlInput ? urlInput.value.trim() : '';
+      return (val || window.location.origin || 'http://127.0.0.1:8000').replace(/\/+$/, "");
+    }
+
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.innerText = msg;
+      toast.style.borderColor = isError ? 'var(--badge-error)' : 'var(--accent-cyan)';
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    async function checkBackendHealth() {
+      const base = getBackendUrl();
+      const dot = document.getElementById('statusDot');
+      try {
+        const res = await fetch(`${base}/api/health`, { method: 'GET' });
+        if (res.ok) {
+          const data = await res.json();
+          dot.className = "status-dot online";
+          document.getElementById('cpuSpecsBadge').innerText = `${data.cpu_cores} Cores • ${data.engine}`;
+          showToast(`Backend online: ${data.engine} (${data.cpu_cores} Cores)`);
+          refreshModelList();
+        } else {
+          throw new Error('Status not ok');
+        }
+      } catch (e) {
+        dot.className = "status-dot offline";
+        showToast("Cannot reach backend at " + base, true);
+      }
+    }
+
+    async function refreshModelList() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(`${base}/api/models`);
+        if (!res.ok) return;
+        const models = await res.json();
+        const sel = document.getElementById('modelSelect');
+        const existingVal = sel.value;
+        sel.innerHTML = '';
+        models.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.path || m.id;
+          opt.innerText = m.name;
+          sel.appendChild(opt);
+        });
+
+        if (existingVal) {
+          sel.value = existingVal;
+        }
+      } catch (e) {}
+    }
+
+    async function autoLoadTrainedModel(jobId, downloadUrl) {
+      const base = getBackendUrl();
+      const actualName = `trained_${jobId}.pt`;
+      setModelSourceMode('upload');
+      try {
+        const res = await fetch(`${base}/api/models/inspect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model_name: actualName })
+        });
+        const data = await res.json();
+        if (data && data.success) {
+          applyActiveModelToUI(data);
+          const modelClasses = (data.classes || []).map(c => (c || '').toLowerCase());
+          if (modelClasses.some(c => c.includes('veh') || c.includes('contain') || c.includes('vessel') || c.includes('paper') || c.includes('rock'))) {
+            loadSampleImage('/static/samples/sample_vehicles.jpg', 'Vehicles');
+          } else {
+            loadSampleImage('/static/samples/sample_person_car.jpg', 'Street (Car & Person)');
+          }
+          showToast(`Trained model '${actualName}' loaded into Inference Studio!`);
+          return;
+        }
+      } catch (e) {}
+      uploadedModelData = { model_path: actualName, filename: actualName, size_mb: "Trained", task: "detect", classes: [] };
+      applyActiveModelToUI(uploadedModelData);
+      loadSampleImage('/static/samples/sample_vehicles.jpg', 'Vehicles');
+      showToast(`Trained model '${actualName}' active!`);
+    }
+
+    function testTrainedModelInInference() {
+      switchTab('image');
+      setModelSourceMode('upload');
+      const modelClasses = (uploadedModelData && uploadedModelData.classes) ? uploadedModelData.classes.map(c => (c || '').toLowerCase()) : [];
+      if (modelClasses.some(c => c.includes('veh') || c.includes('contain') || c.includes('vessel') || c.includes('paper') || c.includes('rock'))) {
+        loadSampleImage('/static/samples/sample_vehicles.jpg', 'Vehicles');
+      } else if (!currentSelectedFile && !selectedImagePath && !currentSelectedSample) {
+        loadSampleImage('/static/samples/sample_person_car.jpg', 'Street (Car & Person)');
+      }
+      showToast("Trained YOLOv8 model active. Click 'Run CPU Inference' to test!");
+      const runBtn = document.getElementById('btnRunInference');
+      if (runBtn) {
+        runBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        runBtn.style.boxShadow = '0 0 15px var(--accent-cyan)';
+        setTimeout(() => { if (runBtn) runBtn.style.boxShadow = ''; }, 2500);
+      }
+    }
+
+    function setModelSourceMode(mode) {
+      modelSourceMode = mode;
+      const upSec = document.getElementById('modelUploadSection');
+      const bltSec = document.getElementById('modelBuiltinSection');
+      const btnUp = document.getElementById('btnModelModeUpload');
+      const btnBlt = document.getElementById('btnModelModeBuiltin');
+
+      if (mode === 'upload') {
+        upSec.style.display = 'block';
+        bltSec.style.display = 'none';
+        btnUp.style.background = 'rgba(6,182,212,0.2)';
+        btnUp.style.borderColor = 'var(--accent-cyan)';
+        btnUp.style.color = '#38BDF8';
+        btnUp.style.fontWeight = '700';
+        btnBlt.style.background = 'transparent';
+        btnBlt.style.borderColor = 'var(--border-color)';
+        btnBlt.style.color = 'var(--text-muted)';
+        btnBlt.style.fontWeight = 'normal';
+        if (uploadedModelData) {
+          document.getElementById('modelTypeBadge').innerText = 'Custom .pt';
+        }
+      } else {
+        upSec.style.display = 'none';
+        bltSec.style.display = 'block';
+        btnBlt.style.background = 'rgba(6,182,212,0.2)';
+        btnBlt.style.borderColor = 'var(--accent-cyan)';
+        btnBlt.style.color = '#38BDF8';
+        btnBlt.style.fontWeight = '700';
+        btnUp.style.background = 'transparent';
+        btnUp.style.borderColor = 'var(--border-color)';
+        btnUp.style.color = 'var(--text-muted)';
+        btnUp.style.fontWeight = 'normal';
+        document.getElementById('modelTypeBadge').innerText = 'Built-in';
+      }
+    }
+
+    function handleModelChange(val) {
+      document.getElementById('modelTypeBadge').innerText = val.includes('obb') ? 'OBB Nano' : 'CPU Nano';
+    }
+
+    let webcamSourceMode = 'upload';
+    function setWebcamSourceMode(mode) {
+      webcamSourceMode = mode;
+      const upSec = document.getElementById('webcamUploadSection');
+      const bltSec = document.getElementById('webcamBuiltinSection');
+      const btnUp = document.getElementById('btnWebcamModeUpload');
+      const btnBlt = document.getElementById('btnWebcamModeBuiltin');
+
+      if (mode === 'upload') {
+        upSec.style.display = 'block';
+        bltSec.style.display = 'none';
+        btnUp.style.background = 'rgba(6,182,212,0.2)';
+        btnUp.style.borderColor = 'var(--accent-cyan)';
+        btnUp.style.color = '#38BDF8';
+        btnUp.style.fontWeight = '700';
+        btnBlt.style.background = 'transparent';
+        btnBlt.style.borderColor = 'var(--border-color)';
+        btnBlt.style.color = 'var(--text-muted)';
+        btnBlt.style.fontWeight = 'normal';
+      } else {
+        upSec.style.display = 'none';
+        bltSec.style.display = 'block';
+        btnBlt.style.background = 'rgba(6,182,212,0.2)';
+        btnBlt.style.borderColor = 'var(--accent-cyan)';
+        btnBlt.style.color = '#38BDF8';
+        btnBlt.style.fontWeight = '700';
+        btnUp.style.background = 'transparent';
+        btnUp.style.borderColor = 'var(--border-color)';
+        btnUp.style.color = 'var(--text-muted)';
+        btnUp.style.fontWeight = 'normal';
+      }
+    }
+
+    function applyActiveModelToUI(data) {
+      if (!data) return;
+      uploadedModelData = data;
+      const classNames = (data.classes || []).slice(0, 10).join(', ');
+      const extra = (data.classes || []).length > 10 ? ` (+${data.classes.length - 10} more)` : '';
+
+      ['', 'webcam'].forEach(prefix => {
+        const textId = prefix ? `${prefix}UploadText` : 'modelUploadText';
+        const subId = prefix ? `${prefix}UploadSub` : 'modelUploadSub';
+        const cardId = prefix ? `${prefix}LoadedModelCard` : 'loadedModelCard';
+        const titleId = prefix ? `${prefix}LoadedModelTitle` : 'loadedModelTitle';
+        const metaId = prefix ? `${prefix}LoadedModelMeta` : 'loadedModelMeta';
+        const classesId = prefix ? `${prefix}LoadedModelClasses` : 'loadedModelClasses';
+        const noticeId = prefix ? `${prefix}NoModelNotice` : 'noModelNotice';
+
+        const textEl = document.getElementById(textId);
+        if (textEl) textEl.innerText = `Loaded: ${data.filename}`;
+        const subEl = document.getElementById(subId);
+        if (subEl) subEl.innerText = `Click to change custom .pt model`;
+        const cardEl = document.getElementById(cardId);
+        if (cardEl) cardEl.style.display = 'block';
+        const titleEl = document.getElementById(titleId);
+        if (titleEl) titleEl.innerText = `Active: ${data.filename}`;
+        const metaEl = document.getElementById(metaId);
+        if (metaEl) metaEl.innerText = `${data.size_mb} MB • Task: ${(data.task || 'detect').toUpperCase()} • 100% Real PyTorch CPU`;
+        const classesEl = document.getElementById(classesId);
+        if (classesEl) classesEl.innerText = `Classes (${data.classes_count}): ${classNames || 'Custom Classes'}${extra}`;
+        const noticeEl = document.getElementById(noticeId);
+        if (noticeEl) noticeEl.style.display = 'none';
+      });
+
+      const badge = document.getElementById('modelTypeBadge');
+      if (badge) badge.innerText = 'Custom .pt';
+    }
+
+    async function handleCustomModelUpload(e) {
+      const file = (e && e.target && e.target.files) ? e.target.files[0] : e;
+      if (!file) return;
+
+      if (!file.name.endsWith('.pt') && !file.name.endsWith('.zip')) {
+        showToast("Please upload a .pt weights file or .zip archive", true);
+        return;
+      }
+
+      customModelFile = file;
+      document.getElementById('modelUploadText').innerText = `Uploading ${file.name}...`;
+      document.getElementById('modelUploadSub').innerText = "Loading weights into CPU cache...";
+      const wText = document.getElementById('webcamUploadText');
+      if (wText) wText.innerText = `Uploading ${file.name}...`;
+
+      const base = getBackendUrl();
+      const formData = new FormData();
+      formData.append("model", file);
+
+      try {
+        const res = await fetch(`${base}/api/models/upload`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load custom model");
+
+        applyActiveModelToUI(data);
+        showToast(`Loaded '${data.filename}' with ${data.classes_count} classes on CPU!`);
+        refreshModelList();
+      } catch (err) {
+        showToast("Model upload failed: " + err.message, true);
+        document.getElementById('modelUploadText').innerText = "Upload Custom .pt Model";
+        document.getElementById('modelUploadSub').innerText = "Click or drag & drop custom .pt (e.g. best.pt)";
+      }
+    }
+
+    function clearCustomModel() {
+      uploadedModelData = null;
+      customModelFile = null;
+      const inp = document.getElementById('customModelInput');
+      if (inp) inp.value = '';
+      const wInp = document.getElementById('webcamCustomModelInput');
+      if (wInp) wInp.value = '';
+
+      ['', 'webcam'].forEach(prefix => {
+        const cardId = prefix ? `${prefix}LoadedModelCard` : 'loadedModelCard';
+        const noticeId = prefix ? `${prefix}NoModelNotice` : 'noModelNotice';
+        const textId = prefix ? `${prefix}UploadText` : 'modelUploadText';
+        const subId = prefix ? `${prefix}UploadSub` : 'modelUploadSub';
+
+        const cardEl = document.getElementById(cardId);
+        if (cardEl) cardEl.style.display = 'none';
+        const noticeEl = document.getElementById(noticeId);
+        if (noticeEl) noticeEl.style.display = 'flex';
+        const textEl = document.getElementById(textId);
+        if (textEl) textEl.innerText = prefix ? "Upload Custom .pt for Live Stream" : "Upload Custom .pt Model";
+        const subEl = document.getElementById(subId);
+        if (subEl) subEl.innerText = "Click or drag & drop custom .pt (e.g. best.pt)";
+      });
+
+      const badge = document.getElementById('modelTypeBadge');
+      if (badge) badge.innerText = 'No Model';
+      showToast("Custom model cleared. Please upload your .pt weights.");
+    }
+
+    async function loadSampleCustomModel(filename, title) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(`${base}/api/models/inspect`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model_name: filename })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to inspect model");
+
+        customModelFile = null;
+        applyActiveModelToUI(data);
+        showToast(`Loaded '${data.filename}' with ${data.classes_count} classes on CPU!`);
+      } catch (err) {
+        showToast("Failed to load sample model: " + err.message, true);
+      }
+    }
+
+    function loadSampleImage(url, title) {
+      currentSelectedFile = null;
+      currentSelectedSample = url;
+      document.getElementById('fileNameLabel').innerText = `Sample: ${title}`;
+      const preview = document.getElementById('imagePreview');
+      preview.src = `${getBackendUrl()}${url}`;
+      preview.style.display = 'block';
+      document.getElementById('imagePlaceholder').style.display = 'none';
+      showToast(`Loaded sample: ${title}`);
+    }
+
+    function setTrainMode(mode) {
+      trainSourceMode = mode;
+      const zipSec = document.getElementById('trainZipSection');
+      const pathSec = document.getElementById('trainPathSection');
+      const zipBtn = document.getElementById('btnTrainModeZip');
+      const pathBtn = document.getElementById('btnTrainModePath');
+
+      if (mode === 'zip') {
+        zipSec.style.display = 'block';
+        pathSec.style.display = 'none';
+        zipBtn.style.background = 'rgba(6,182,212,0.2)';
+        zipBtn.style.borderColor = 'var(--accent-cyan)';
+        pathBtn.style.background = 'rgba(95,185,221,0.1)';
+        pathBtn.style.borderColor = 'rgba(95,185,221,0.25)';
+      } else {
+        zipSec.style.display = 'none';
+        pathSec.style.display = 'block';
+        pathBtn.style.background = 'rgba(6,182,212,0.2)';
+        pathBtn.style.borderColor = 'var(--accent-cyan)';
+        zipBtn.style.background = 'rgba(95,185,221,0.1)';
+        zipBtn.style.borderColor = 'rgba(95,185,221,0.25)';
+      }
+    }
+
+    function handleTrainZipSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        currentSelectedTrainZip = e.target.files[0];
+        document.getElementById('trainZipLabel').innerText = `Dataset: ${currentSelectedTrainZip.name}`;
+        showToast(`Loaded dataset archive: ${currentSelectedTrainZip.name}`);
+      }
+    }
+
+    function switchTab(tab) {
+      const imgSec = document.getElementById('imageTabSection');
+      const camSec = document.getElementById('webcamTabSection');
+      const trainSec = document.getElementById('trainTabSection');
+
+      const imgBtn = document.getElementById('tabImageBtn');
+      const camBtn = document.getElementById('tabWebcamBtn');
+      const trainBtn = document.getElementById('tabTrainBtn');
+
+      imgSec.style.display = 'none';
+      camSec.style.display = 'none';
+      trainSec.style.display = 'none';
+      imgBtn.classList.remove('active');
+      camBtn.classList.remove('active');
+      trainBtn.classList.remove('active');
+
+      if (tab === 'image') {
+        imgSec.style.display = 'grid';
+        imgBtn.classList.add('active');
+      } else if (tab === 'webcam') {
+        camSec.style.display = 'grid';
+        camBtn.classList.add('active');
+      } else if (tab === 'train') {
+        trainSec.style.display = 'grid';
+        trainBtn.classList.add('active');
+      }
+    }
+
+    // Model Drop Zone
+    const modelDropZone = document.getElementById('modelDropZone');
+    if (modelDropZone) {
+      ['dragenter', 'dragover'].forEach(name => {
+        modelDropZone.addEventListener(name, (e) => { e.preventDefault(); modelDropZone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        modelDropZone.addEventListener(name, (e) => { e.preventDefault(); modelDropZone.classList.remove('dragover'); });
+      });
+      modelDropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleCustomModelUpload(e.dataTransfer.files[0]);
+        }
+      });
+    }
+
+    // Image Drop Zone
+    const dropZone = document.getElementById('dropZone');
+    ['dragenter', 'dragover'].forEach(name => {
+      dropZone.addEventListener(name, (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    });
+    ['dragleave', 'drop'].forEach(name => {
+      dropZone.addEventListener(name, (e) => { e.preventDefault(); dropZone.classList.remove('dragover'); });
+    });
+    dropZone.addEventListener('drop', (e) => {
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    const trainDropZone = document.getElementById('trainDropZone');
+    if (trainDropZone) {
+      ['dragenter', 'dragover'].forEach(name => {
+        trainDropZone.addEventListener(name, (e) => { e.preventDefault(); trainDropZone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        trainDropZone.addEventListener(name, (e) => { e.preventDefault(); trainDropZone.classList.remove('dragover'); });
+      });
+      trainDropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          currentSelectedTrainZip = e.dataTransfer.files[0];
+          document.getElementById('trainZipLabel').innerText = `Dataset: ${currentSelectedTrainZip.name}`;
+          showToast(`Loaded dataset archive: ${currentSelectedTrainZip.name}`);
+        }
+      });
+    }
+
+    function handleFileSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        handleFile(e.target.files[0]);
+      }
+    }
+
+    function handleFile(file) {
+      currentSelectedFile = file;
+      currentSelectedSample = null;
+      document.getElementById('fileNameLabel').innerText = file.name;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const preview = document.getElementById('imagePreview');
+        preview.src = e.target.result;
+        preview.style.display = 'block';
+        document.getElementById('imagePlaceholder').style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function switchToSuggestedModel(modelName) {
+      setModelSourceMode('builtin');
+      const sel = document.getElementById('modelSelect');
+      if (sel) {
+        sel.value = modelName;
+        handleModelChange(modelName);
+      }
+      runImageInference();
+    }
+
+    // Image Inference
+    async function runImageInference() {
+      // 1. Mandatory .pt Model Validation
+      let targetModel = null;
+      if (modelSourceMode === 'upload') {
+        if (uploadedModelData) {
+          targetModel = uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename;
+        } else if (customModelFile) {
+          targetModel = customModelFile.name;
+        }
+      } else if (modelSourceMode === 'builtin') {
+        const selVal = document.getElementById('modelSelect').value;
+        if (selVal) targetModel = selVal;
+      }
+
+      if (!targetModel) {
+        if (uploadedModelData && (uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename)) {
+          targetModel = uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename;
+        } else {
+          const sel = document.getElementById('modelSelect');
+          if (sel && sel.value) {
+            targetModel = sel.value;
+          } else {
+            targetModel = 'latest';
+          }
+        }
+      }
+
+      if (!currentSelectedFile && !currentSelectedSample && !selectedImagePath) {
+        currentSelectedSample = '/static/samples/sample_person_car.jpg';
+        const prv = document.getElementById('imagePreview');
+        if (prv) { prv.src = currentSelectedSample; prv.style.display = 'block'; }
+        const plc = document.getElementById('imagePlaceholder');
+        if (plc) plc.style.display = 'none';
+        const fn = document.getElementById('fileNameLabel');
+        if (fn) fn.innerText = 'sample_person_car.jpg';
+      }
+
+      const base = getBackendUrl();
+      const conf = parseFloat(document.getElementById('confSlider').value);
+      const iou = parseFloat(document.getElementById('iouSlider').value);
+      const imgsz = parseInt(document.getElementById('imgszSelect').value, 10);
+      const btn = document.getElementById('btnRunInference');
+      const overlay = document.getElementById('inferenceLoadingOverlay');
+      if (overlay) overlay.style.display = 'flex';
+
+      btn.disabled = true;
+      btn.innerText = "Analyzing on CPU...";
+      btn.style.boxShadow = "0 0 20px rgba(6, 182, 212, 0.8)";
+      showToast("Running CPU inference with " + (targetModel || "YOLO") + "...");
+
+      const formData = new FormData();
+      if (currentSelectedFile) {
+        formData.append("file", currentSelectedFile);
+        formData.append("image", currentSelectedFile);
+      } else if (currentSelectedSample) {
+        formData.append("image_path", currentSelectedSample);
+      }
+
+      formData.append("model_name", targetModel);
+      formData.append("model_path", targetModel);
+      formData.append("conf", conf);
+      formData.append("iou", iou);
+      formData.append("imgsz", imgsz);
+
+      // If user selected a custom file that wasn't uploaded yet
+      if (modelSourceMode === 'upload' && customModelFile && !uploadedModelData) {
+        formData.append("custom_model", customModelFile);
+        formData.append("model", customModelFile);
+      }
+
+      try {
+        const res = await fetch(`${base}/run_image_inference`, {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Inference failed");
+
+        const preview = document.getElementById('imagePreview');
+        const placeholder = document.getElementById('imagePlaceholder');
+        if (placeholder) placeholder.style.display = 'none';
+
+        if (data.annotated_image && data.annotated_image.length > 50) {
+          preview.onerror = function() {
+            if (data.result_image || data.annotated_image_url) {
+              preview.src = `${base}${data.result_image || data.annotated_image_url}?t=${Date.now()}`;
+            }
+          };
+          preview.src = data.annotated_image;
+        } else if (data.annotated_image_url || data.result_image) {
+          const imgUrl = data.annotated_image_url || data.result_image;
+          preview.src = `${base}${imgUrl}?t=${Date.now()}`;
+        }
+        preview.style.display = 'block';
+        preview.style.visibility = 'visible';
+        preview.style.opacity = '1';
+
+        const metricsPanel = document.getElementById('metricsPanel');
+        metricsPanel.style.display = 'flex';
+        const modelUsed = data.model_used || targetModel;
+        const isCustom = data.is_custom_model;
+        const detCount = (data.detections || []).length;
+        document.getElementById('latencyBadge').innerText = `${detCount} Detection(s) • ${data.latency_ms || 0}ms (CPU) • ${isCustom ? 'Custom: ' : ''}${modelUsed}`;
+
+        const list = document.getElementById('detectionsList');
+        list.innerHTML = "";
+        const detections = data.detections || [];
+        if (detections.length === 0) {
+          const modelUsed = data.model_used || targetModel;
+          const isObb = (modelUsed || '').toLowerCase().includes('obb');
+          const classesKnown = data.classes_in_model && data.classes_in_model.length > 0 ?
+            `<div style="margin-top:4px; font-size:0.7rem; color:#94A3B8;">Classes this model detects: <span style="color:#38BDF8;">${data.classes_in_model.slice(0, 10).join(', ')}</span></div>` : '';
+          let suggestionHtml = '';
+          if (data.suggested_model) {
+            suggestionHtml = `
+              <div style="margin-top:8px; padding:8px 10px; background:rgba(6,182,212,0.15); border:1px solid rgba(6,182,212,0.5); border-radius:6px;">
+                <span style="color:#38BDF8; font-weight:700;">Tip: ${data.suggestion}</span><br>
+                <button type="button" onclick="switchToSuggestedModel('${data.suggested_model}')" class="btn-primary" style="margin-top:6px; padding:5px 12px; font-size:0.75rem; width:auto; display:inline-block;">
+                  Click to Switch to ${data.suggested_model} & View Boxes
+                </button>
+              </div>`;
+          }
+          list.innerHTML = `
+            <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.45; padding:4px 0;">
+              <span style="color:#F59E0B; font-weight:700;">No detections with ${modelUsed}</span><br>
+              ${classesKnown}
+              ${isObb ?
+                '<span style="color:#94A3B8;">Tip: <b>yolov8n-obb.pt</b> is trained on <i>aerial drone/satellite imagery</i> (planes, ships, harbors). For everyday objects, switch to <b>YOLOv8n</b>.</span>' :
+                '<span style="color:#94A3B8;">Tip: Try lowering the Confidence slider to 0.10 or testing with an image containing this model\'s objects.</span>'}
+              ${suggestionHtml}
+            </div>`;
+        } else {
+          detections.forEach(d => {
+            const chip = document.createElement('span');
+            chip.className = `detection-chip ${d.type === 'obb' ? 'obb' : ''}`;
+            chip.innerHTML = `${d.class_name} <span style="opacity:0.75;">(${Math.round(d.confidence * 100)}%)</span>`;
+            list.appendChild(chip);
+          });
+        }
+
+        const previewData = { ...data };
+        if (previewData.annotated_image && previewData.annotated_image.length > 100) {
+          previewData.annotated_image = `[base64 image uri: ${Math.round(previewData.annotated_image.length / 1024)} KB]`;
+        }
+        if (previewData.image_base64 && previewData.image_base64.length > 100) {
+          previewData.image_base64 = `[base64 string: ${Math.round(previewData.image_base64.length / 1024)} KB]`;
+        }
+        document.getElementById('rawJsonOutput').innerText = JSON.stringify(previewData, null, 2);
+        showToast(`Real CPU Inference: ${detections.length} object(s) detected with ${data.model_used} (${data.latency_ms}ms)`);
+      } catch (err) {
+        showToast("Error: " + err.message, true);
+      } finally {
+        const overlay = document.getElementById('inferenceLoadingOverlay');
+        if (overlay) overlay.style.display = 'none';
+        btn.disabled = false;
+        btn.innerText = "Run CPU Inference";
+        btn.style.boxShadow = "";
+      }
+    }
+
+    // Live Webcam (Multi-Tab Concurrent Broadcast Hub)
+    const webcamClientId = 'cam_' + Math.random().toString(36).substring(2, 9);
+
+    function openAnotherCameraTab() {
+      window.open(window.location.origin + '/?tab=webcam', '_blank');
+    }
+
+    async function startWebcam() {
+      const base = getBackendUrl();
+      let model = null;
+      if (webcamSourceMode === 'upload') {
+        if (uploadedModelData) {
+          model = uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename;
+        } else if (customModelFile) {
+          model = customModelFile.name;
+        }
+      } else if (webcamSourceMode === 'builtin') {
+        const selVal = document.getElementById('webcamModelSelect').value;
+        if (selVal) model = selVal;
+      }
+
+      if (!model) {
+        if (uploadedModelData) {
+          model = uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename;
+        } else {
+          model = 'latest';
+        }
+      }
+
+      const conf = parseFloat(document.getElementById('camConfSlider').value);
+      const imgsz = parseInt(document.getElementById('camImgSize').value, 10);
+
+      const btnStart = document.getElementById('btnStartWebcam');
+      const btnStop = document.getElementById('btnStopWebcam');
+      const feed = document.getElementById('videoFeed');
+      const placeholder = document.getElementById('camPlaceholder');
+
+      btnStart.style.display = 'none';
+      btnStop.style.display = 'block';
+
+      placeholder.style.display = 'none';
+      feed.style.display = 'block';
+
+      try {
+        await fetch(`${base}/start_webcam`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model_name: model, client_id: webcamClientId })
+        });
+      } catch (e) {
+        console.warn("Backend start_webcam call completed", e);
+      }
+
+      feed.src = `${base}/video_feed?client_id=${webcamClientId}&model_name=${encodeURIComponent(model)}&conf=${conf}&imgsz=${imgsz}&t=${Date.now()}`;
+      isWebcamRunning = true;
+      showToast("Live Webcam Stream started on CPU (Multi-Tab Active)");
+    }
+
+    function stopWebcam() {
+      const base = getBackendUrl();
+      const btnStart = document.getElementById('btnStartWebcam');
+      const btnStop = document.getElementById('btnStopWebcam');
+      const feed = document.getElementById('videoFeed');
+      const placeholder = document.getElementById('camPlaceholder');
+
+      fetch(`${base}/stop_webcam`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ client_id: webcamClientId })
+      }).catch(() => null);
+
+      feed.src = "";
+      feed.style.display = 'none';
+      placeholder.style.display = 'flex';
+
+      btnStart.style.display = 'block';
+      btnStop.style.display = 'none';
+      isWebcamRunning = false;
+      showToast("Webcam stream stopped");
+    }
+
+    // CPU Model Training
+    async function loadDemoDataset() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(`${base}/api/dataset/sample`, { method: 'POST' });
+        const d = await res.json();
+        if (d.data_yaml) {
+          setTrainMode('path');
+          document.getElementById('trainDatasetPath').value = d.data_yaml;
+          showToast("Sample dataset loaded for CPU training!");
+        }
+      } catch (e) {
+        showToast("Failed to load demo dataset: " + e.message, true);
+      }
+    }
+
+    async function startTraining() {
+      const base = getBackendUrl();
+      const datasetPath = document.getElementById('trainDatasetPath').value.trim();
+      const baseModel = document.getElementById('trainBaseModel').value;
+      const epochs = parseInt(document.getElementById('trainEpochsSlider').value, 10);
+      const batchSize = parseInt(document.getElementById('trainBatchSize').value, 10);
+      const imgsz = parseInt(document.getElementById('trainImgSize').value, 10);
+
+      const btnStart = document.getElementById('btnStartTraining');
+      const btnCancel = document.getElementById('btnCancelTraining');
+
+      const formData = new FormData();
+      if (trainSourceMode === 'zip') {
+        if (!currentSelectedTrainZip) {
+          showToast("Please choose or drop a dataset .zip file first", true);
+          return;
+        }
+        formData.append("dataset_zip", currentSelectedTrainZip);
+      } else {
+        if (!datasetPath) {
+          showToast("Please enter a dataset folder path or click 'Load Demo'", true);
+          return;
+        }
+        formData.append("dataset_path", datasetPath);
+      }
+
+      formData.append("model_name", baseModel);
+      formData.append("epochs", epochs);
+      formData.append("batch_size", batchSize);
+      formData.append("imgsz", imgsz);
+
+      btnStart.disabled = true;
+
+      try {
+        const res = await fetch(`${base}/api/train/start`, {
+          method: 'POST',
+          body: formData
+        });
+
+        const d = await res.json();
+        if (!res.ok || !d.success) throw new Error(d.error || 'Failed to start training');
+
+        activeTrainingJobId = d.job_id;
+        document.getElementById('jobIdLabel').innerText = `Active Job: ${d.job_id}`;
+        document.getElementById('jobStatusBadge').innerText = "Training...";
+        document.getElementById('jobStatusBadge').style.borderColor = "var(--accent-cyan)";
+
+        btnStart.style.display = 'none';
+        btnCancel.style.display = 'block';
+
+        showToast(`CPU Training launched for ${epochs} epoch(s)!`);
+        startTrainingPolling(d.job_id);
+      } catch (err) {
+        showToast("Training launch failed: " + err.message, true);
+        btnStart.disabled = false;
+      }
+    }
+
+    function startTrainingPolling(jobId) {
+      if (trainingPollInterval) clearInterval(trainingPollInterval);
+      const base = getBackendUrl();
+
+      trainingPollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`${base}/api/train/status/${jobId}`);
+          if (!res.ok) return;
+          const job = await res.json();
+
+          const progressVal = job.progress || 0;
+          document.getElementById('trainingProgressBar').style.width = `${progressVal}%`;
+          document.getElementById('statProgress').innerText = `${progressVal}%`;
+          document.getElementById('statEpoch').innerText = `${job.current_epoch || 0} / ${job.epochs || 0}`;
+          document.getElementById('statLoss').innerText = (job.loss || 0).toFixed(4);
+          document.getElementById('statTime').innerText = `${job.elapsed_seconds || 0}s`;
+
+          if (job.logs && job.logs.length) {
+            document.getElementById('trainLogsBox').innerText = job.logs.join('\n');
+            const box = document.getElementById('trainLogsBox');
+            box.scrollTop = box.scrollHeight;
+          }
+
+          if (job.status === 'completed') {
+            clearInterval(trainingPollInterval);
+            document.getElementById('jobStatusBadge').innerText = "Completed";
+            document.getElementById('jobStatusBadge').style.borderColor = "var(--badge-success)";
+            document.getElementById('btnStartTraining').style.display = 'block';
+            document.getElementById('btnStartTraining').disabled = false;
+            document.getElementById('btnCancelTraining').style.display = 'none';
+
+            if (job.download_url) {
+              const dlBtn = document.getElementById('downloadModelBtn');
+              dlBtn.href = `${base}${job.download_url}`;
+              dlBtn.style.display = 'flex';
+            }
+            showToast("Training finished successfully!");
+            refreshModelList();
+            const compActions = document.getElementById('trainingCompletedActions');
+            if (compActions) compActions.style.display = 'flex';
+            autoLoadTrainedModel(activeTrainingJobId || 'job', job.download_url);
+          } else if (job.status === 'failed' || job.status === 'cancelled') {
+            clearInterval(trainingPollInterval);
+            document.getElementById('jobStatusBadge').innerText = job.status.toUpperCase();
+            document.getElementById('jobStatusBadge').style.borderColor = "var(--badge-error)";
+            document.getElementById('btnStartTraining').style.display = 'block';
+            document.getElementById('btnStartTraining').disabled = false;
+            document.getElementById('btnCancelTraining').style.display = 'none';
+            showToast(`Training ${job.status}: check logs`, true);
+          }
+        } catch (e) {}
+      }, 1000);
+    }
+
+    async function cancelTraining() {
+      if (!activeTrainingJobId) return;
+      const base = getBackendUrl();
+      await fetch(`${base}/api/train/cancel/${activeTrainingJobId}`, { method: 'POST' }).catch(() => null);
+      showToast("Training cancellation requested");
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      checkBackendHealth();
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('tab') === 'webcam' || window.location.pathname.includes('camera') || window.location.pathname.includes('webcam')) {
+        switchTab('webcam');
+      }
+    });
+  </script>
+</body>
+</html>

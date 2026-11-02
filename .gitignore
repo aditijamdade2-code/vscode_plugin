@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+__pycache__/
+*.py[cod]
+*$py.class
+*.log
+*.tmp
+
+# Environment
+venv/
+.venv/
+env/
+.env
+
+# Large archives and generated packages (>50MB)
+*.zip
+!test_dataset.zip
+Lyra_AI_Package.zip
+backend/static/Lyra_AI_Package.zip
+
+# Generated training runs, temporary uploads & cache
+backend/data/runs/
+backend/data/uploads/
+runs/
+backend/tmp_det/
+
+# Generated inference outputs
+backend/static/outputs/input_*
+backend/static/outputs/result_*
+backend/static/outputs/test_*
+backend/static/outputs/datasets/
+backend/static/outputs/runs/
+backend/static/outputs/*.zip
+
+# System and test artifacts
+.DS_Store
+Thumbs.db
+.vscode-test/
+.tempmediaStorage/
+.system_generated/
+tmp_chrome_data/
+tmp_chrome_data2/
+test_cdp_result.png
+test_fixed_screen.png
+test_containers_screen.png
+test_user_scenario_screen.png

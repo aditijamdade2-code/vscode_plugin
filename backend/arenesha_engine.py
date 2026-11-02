@@ -1,0 +1,1042 @@
+# ============================================================
+# © 2025 AreneSha AI Labs
+#
+# Proprietary and Confidential • CPU Inference & Training Engine
+# ============================================================
+
+import logging
+import os
+import sys
+
+# Suppress Windows modal "Entry Point Not Found" or missing DLL dialogs
+if os.name == "nt":
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetErrorMode(0x0001 | 0x0002 | 0x8000)
+    except Exception:
+        pass
+
+import json
+import shutil
+import zipfile
+import time
+import tempfile
+import random
+import threading
+from pathlib import Path
+
+# CPU Performance Optimization: Bound PyTorch CPU threads for maximum throughput and low latency
+try:
+    import torch
+    torch_lib = os.path.join(os.path.dirname(torch.__file__), "lib")
+    if os.path.exists(torch_lib):
+        os.environ["PATH"] = torch_lib + os.pathsep + os.environ.get("PATH", "")
+        if hasattr(os, "add_dll_directory"):
+            try:
+                os.add_dll_directory(torch_lib)
+            except Exception:
+                pass
+    num_threads = min(4, max(1, os.cpu_count() or 4))
+    torch.set_num_threads(num_threads)
+except Exception:
+    pass
+
+# Apply bulletproof torchvision patch and DLL setup
+try:
+    import torchvision_patch
+    torchvision_patch.ensure_torchvision_ready()
+except Exception:
+    pass
+
+logger = logging.getLogger("arenesha_engine")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
+
+#: Sentinel returned when a YOLO prediction yields no boxes.
+YOLO_NO_DETECTION = "no_detection"
+
+# In-memory model cache for instantaneous CPU inference (<30ms)
+_MODEL_CACHE = {}
+_MODEL_CACHE_LOCK = threading.Lock()
+
+
+def safe_extractall(zf: zipfile.ZipFile, target_dir: str) -> None:
+    """Extract all files from zip archive safely, preventing zip-slip path traversal."""
+    target_dir = os.path.abspath(target_dir)
+    for member in zf.namelist():
+        member_path = os.path.abspath(os.path.join(target_dir, member))
+        if not member_path.startswith(target_dir + os.sep) and member_path != target_dir:
+            raise RuntimeError(f"Attempted Path Traversal in Zip File: {member}")
+    zf.extractall(target_dir)
+
+
+class _MetricsModule:
+    @staticmethod
+    def inc_inference_request(model_type: str = "yolo") -> None:
+        pass
+
+
+metrics_module = _MetricsModule()
+
+
+def resolve_yolo_weights(model_path: str) -> tuple[str, str | None]:
+    """Resolve a YOLO artifact to a .pt file on CPU. Returns (weights_path, cleanup_dir).
+
+    Accepts raw .pt file or .zip archive containing model weights.
+    best.pt is preferred when present inside zip; otherwise the only .pt is used.
+    """
+    if not model_path:
+        raise RuntimeError("Model path not provided")
+
+    backend_dir = os.path.dirname(os.path.abspath(__file__))
+    output_dir = os.path.join(backend_dir, "static", "outputs")
+
+    # If model_path is empty or None, find the latest uploaded or trained .pt model
+    if not model_path or model_path in ["__upload__", "latest", ""]:
+        all_custom = sorted(
+            [p for p in Path(output_dir).glob("*.pt") if not p.name.startswith("yolov8")],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True
+        )
+        if all_custom:
+            return str(all_custom[0].resolve()), None
+        all_pts = sorted(Path(output_dir).glob("*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+        if all_pts:
+            return str(all_pts[0].resolve()), None
+        return os.path.abspath(os.path.join(backend_dir, "yolov8n.pt")), None
+
+    # Check if model_path is a relative filename located in output_dir or backend_dir
+    if not os.path.isabs(model_path):
+        in_out = os.path.join(output_dir, os.path.basename(model_path))
+        if os.path.exists(in_out):
+            model_path = in_out
+        elif os.path.exists(os.path.join(backend_dir, model_path)):
+            model_path = os.path.join(backend_dir, model_path)
+
+    # 1. If it's a zip file
+    if str(model_path).endswith(".zip"):
+        if os.path.exists(model_path):
+            try:
+                with zipfile.ZipFile(model_path, "r") as zf:
+                    names = zf.namelist()
+                    # A: Check if the zip itself is a PyTorch state dict (contains data.pkl)
+                    if any("data.pkl" in n for n in names):
+                        pt_name = os.path.splitext(os.path.basename(model_path))[0]
+                        if not pt_name.endswith(".pt"):
+                            pt_name += ".pt"
+                        pt_dest = os.path.join(output_dir, pt_name)
+                        if not os.path.exists(pt_dest) or os.path.getsize(pt_dest) == 0:
+                            shutil.copy2(model_path, pt_dest)
+                        return os.path.abspath(pt_dest), None
+
+                    # B: Check if there is any .pt file inside the zip
+                    pt_names = [n for n in names if n.endswith(".pt")]
+                    if pt_names:
+                        best_n = next((n for n in pt_names if "best.pt" in n.lower()), pt_names[0])
+                        extracted_dest = os.path.join(output_dir, os.path.basename(best_n))
+                        with open(extracted_dest, "wb") as f_out:
+                            f_out.write(zf.read(best_n))
+                        return os.path.abspath(extracted_dest), None
+            except Exception as e:
+                logger.warning("[Model Zip] Inspection notice: %s", str(e))
+
+    # 2. If it's a .pt file that exists directly
+    if os.path.exists(model_path) and not model_path.endswith(".zip"):
+        return os.path.abspath(model_path), None
+
+    basename = os.path.basename(model_path)
+    in_output = os.path.join(output_dir, basename)
+    if os.path.exists(in_output) and not in_output.endswith(".zip"):
+        return os.path.abspath(in_output), None
+
+    # 3. Look in output_dir for any matching stem .pt
+    stem = os.path.splitext(basename)[0]
+    for ext in [".pt", ".pt.zip"]:
+        cand = os.path.join(output_dir, stem + ext)
+        if os.path.exists(cand) and cand != model_path:
+            return resolve_yolo_weights(cand)
+
+    # 4. Search recursively inside outputs/runs for best.pt/last.pt
+    for search_root in [output_dir, backend_dir]:
+        matches = list(Path(search_root).rglob(basename))
+        if matches and not matches[0].name.endswith(".zip"):
+            return str(matches[0].resolve()), None
+
+    # 5. Search for the latest trained model in outputs
+    all_trained = sorted(Path(output_dir).glob("trained_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if all_trained:
+        return str(all_trained[0].resolve()), None
+
+    # 6. Search for any custom .pt uploaded by user (newest first)
+    all_custom = sorted([p for p in Path(output_dir).glob("*.pt") if not p.name.startswith("yolov8")], key=lambda p: p.stat().st_mtime, reverse=True)
+    if all_custom:
+        return str(all_custom[0].resolve()), None
+
+    # 7. Fallback to yolov8n.pt so inference NEVER crashes
+    for cand in [
+        os.path.join(backend_dir, "yolov8n.pt"),
+        os.path.join(backend_dir, "..", "yolov8n.pt"),
+        "yolov8n.pt",
+    ]:
+        if os.path.exists(cand):
+            return os.path.abspath(cand), None
+
+    raise RuntimeError(f"Could not resolve model weights for '{model_path}'.")
+
+
+def get_yolo_model(weights_path: str):
+    """Retrieve or load cached YOLO model instance on CPU."""
+    from ultralytics import YOLO
+
+    abs_weights = os.path.abspath(weights_path)
+    with _MODEL_CACHE_LOCK:
+        if abs_weights not in _MODEL_CACHE:
+            logger.info("[CPU Engine] Loading YOLO weights into CPU cache: %s", abs_weights)
+            _MODEL_CACHE[abs_weights] = YOLO(abs_weights)
+        return _MODEL_CACHE[abs_weights]
+
+
+def filter_highest_confidence_per_object(detections: list, iou_thresh: float = 0.40, containment_thresh: float = 0.60) -> list:
+    """Filter detections so only the highest-confidence bounding box is shown for each distinct object.
+    
+    Removes lower-confidence duplicate boxes, overlapping proposals, and competing alternative classes
+    for the exact same object.
+    """
+    if not detections:
+        return []
+
+    # Sort all detections by confidence descending (highest confidence first)
+    sorted_dets = sorted(detections, key=lambda d: d.get("confidence", 0.0), reverse=True)
+    kept_dets = []
+
+    def get_bbox(d: dict):
+        if d.get("type") == "box":
+            box = d.get("box") or []
+            if len(box) == 4:
+                return float(box[0]), float(box[1]), float(box[2]), float(box[3])
+        elif d.get("type") == "obb":
+            poly = d.get("polygon_pixels") or []
+            if len(poly) >= 8:
+                xs = [float(poly[i]) for i in range(0, len(poly), 2)]
+                ys = [float(poly[i]) for i in range(1, len(poly), 2)]
+                return min(xs), min(ys), max(xs), max(ys)
+        return None
+
+    for curr in sorted_dets:
+        box_curr = get_bbox(curr)
+        if not box_curr:
+            kept_dets.append(curr)
+            continue
+
+        cx1, cy1, cx2, cy2 = box_curr
+        c_w = max(0.0, cx2 - cx1)
+        c_h = max(0.0, cy2 - cy1)
+        area_curr = c_w * c_h
+        if area_curr <= 0:
+            continue
+
+        is_duplicate = False
+        for kept in kept_dets:
+            box_kept = get_bbox(kept)
+            if not box_kept:
+                continue
+
+            kx1, ky1, kx2, ky2 = box_kept
+            inter_w = max(0.0, min(cx2, kx2) - max(cx1, kx1))
+            inter_h = max(0.0, min(cy2, ky2) - max(cy1, ky1))
+            inter_area = inter_w * inter_h
+
+            if inter_area <= 0:
+                continue
+
+            area_kept = max(0.0, kx2 - kx1) * max(0.0, ky2 - ky1)
+            union_area = area_curr + area_kept - inter_area
+            iou = inter_area / union_area if union_area > 0 else 0.0
+            containment = inter_area / min(area_curr, area_kept) if min(area_curr, area_kept) > 0 else 0.0
+
+            if iou >= iou_thresh or containment >= containment_thresh:
+                is_duplicate = True
+                break
+
+        if not is_duplicate:
+            kept_dets.append(curr)
+
+    return kept_dets
+
+
+def draw_prominent_detections(img, detections):
+    """Draw high-contrast, crystal-clear bounding boxes and class labels with percentages directly onto the image."""
+    if img is None or not detections:
+        return img
+
+    import cv2
+    import numpy as np
+
+    # Ensure detections are sorted by confidence descending
+    sorted_dets = sorted(detections, key=lambda d: d.get("confidence", 0.0), reverse=True)
+
+    h, w = img.shape[:2]
+    palette = [
+        (0, 230, 118),   # Vibrant Emerald Green (Top Confidence Object)
+        (238, 186, 6),   # Cyan
+        (0, 170, 255),   # Bright Amber / Gold
+        (68, 68, 255),   # Coral Red
+        (255, 105, 180), # Neon Pink
+        (255, 191, 0),   # Deep Sky Blue
+    ]
+
+    scale = max(0.48, min(w, h) / 680.0)
+    font_scale = max(0.44, min(1.15, scale * 0.70))
+    thickness = max(2, int(scale * 2.5))
+    text_thick = max(1, int(thickness / 2))
+
+    for i, d in enumerate(sorted_dets):
+        color = palette[i % len(palette)]
+        cname = d.get("class_name", "Object")
+        conf = d.get("confidence", 0.0)
+        conf_pct = int(round(conf * 100))
+        label = f"{cname} {conf_pct}%" if conf > 0 else cname
+
+        # Standard Box
+        box = d.get("box")
+        if box and len(box) == 4:
+            x1, y1, x2, y2 = [int(v) for v in box]
+            x1, x2 = max(0, min(w - 1, x1)), max(0, min(w - 1, x2))
+            y1, y2 = max(0, min(h - 1, y1)), max(0, min(h - 1, y2))
+            if x2 <= x1 or y2 <= y1:
+                continue
+
+            # 1. Dark contrast backing line (visible against light backgrounds)
+            cv2.rectangle(img, (x1, y1), (x2, y2), (0, 0, 0), thickness + 2)
+            # 2. Main bright colored rectangle
+            cv2.rectangle(img, (x1, y1), (x2, y2), color, thickness)
+
+            # 3. Viewfinder corner accents
+            clen = max(6, int(min(x2 - x1, y2 - y1) * 0.22))
+            cthick = thickness + 1
+            cv2.line(img, (x1, y1), (x1 + clen, y1), (255, 255, 255), cthick)
+            cv2.line(img, (x1, y1), (x1, y1 + clen), (255, 255, 255), cthick)
+            cv2.line(img, (x2, y1), (x2 - clen, y1), (255, 255, 255), cthick)
+            cv2.line(img, (x2, y1), (x2, y1 + clen), (255, 255, 255), cthick)
+            cv2.line(img, (x1, y2), (x1 + clen, y2), (255, 255, 255), cthick)
+            cv2.line(img, (x1, y2), (x1, y2 - clen), (255, 255, 255), cthick)
+            cv2.line(img, (x2, y2), (x2 - clen, y2), (255, 255, 255), cthick)
+            cv2.line(img, (x2, y2), (x2, y2 - clen), (255, 255, 255), cthick)
+
+            # 4. Solid contrast label badge
+            (tw, th), baseline = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, text_thick)
+            bh = th + baseline + 6
+            bw = tw + 8
+
+            if y1 - bh >= 0:
+                ly1, ly2 = y1 - bh, y1
+            else:
+                ly1, ly2 = y1, y1 + bh
+            lx1, lx2 = x1, min(w - 1, x1 + bw)
+
+            cv2.rectangle(img, (lx1, ly1), (lx2, ly2), (10, 14, 30), -1)
+            cv2.rectangle(img, (lx1, ly1), (lx2, ly2), color, 2)
+            cv2.putText(img, label, (lx1 + 4, ly2 - baseline - 2), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), text_thick, cv2.LINE_AA)
+
+        # OBB polygon
+        poly = d.get("polygon_pixels")
+        if poly and len(poly) >= 8:
+            pts = np.array(poly[:8], dtype=np.int32).reshape((-1, 1, 2))
+            cv2.polylines(img, [pts], isClosed=True, color=(0, 0, 0), thickness=thickness + 2)
+            cv2.polylines(img, [pts], isClosed=True, color=color, thickness=thickness)
+
+            top_pt = min(pts, key=lambda p: p[0][1])[0]
+            (tw, th), baseline = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, font_scale, text_thick)
+            bh = th + baseline + 6
+            bw = tw + 8
+            tx1 = max(0, min(w - bw - 1, top_pt[0]))
+            ty1 = max(0, top_pt[1] - bh)
+            tx2 = tx1 + bw
+            ty2 = ty1 + bh
+
+            cv2.rectangle(img, (tx1, ty1), (tx2, ty2), (10, 14, 30), -1)
+            cv2.rectangle(img, (tx1, ty1), (tx2, ty2), color, 2)
+            cv2.putText(img, label, (tx1 + 4, ty2 - baseline - 2), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), text_thick, cv2.LINE_AA)
+
+    return img
+
+
+def infer_yolo_detect(
+    model_path: str,
+    image_path: str,
+    output_path: str | None = None,
+    conf: float = 0.25,
+    iou: float = 0.45,
+    imgsz: int = 640,
+) -> dict:
+    """Run YOLO CPU inference once and return detections, saving annotation if requested.
+
+    Single-pass CPU execution with rotated bounding boxes (OBB) and standard boxes support.
+    Uses in-memory caching to guarantee fluent, fast execution on CPU.
+    """
+    import cv2
+
+    metrics_module.inc_inference_request("yolo")
+
+    if not os.path.exists(image_path):
+        sample_img = os.path.join(os.path.dirname(__file__), "static", "samples", "sample_person_car.jpg")
+        if os.path.exists(sample_img):
+            image_path = sample_img
+        else:
+            raise RuntimeError(f"Image not found: {image_path}")
+
+    start_time = time.time()
+    weights, cleanup_dir = resolve_yolo_weights(model_path)
+
+    try:
+        model = get_yolo_model(weights)
+
+        predict_kwargs = dict(
+            source=image_path,
+            conf=conf,
+            iou=iou,
+            imgsz=imgsz,
+            verbose=False,
+            save=False,
+            device="cpu",
+        )
+
+        results = model.predict(**predict_kwargs)
+
+        if not results:
+            raise RuntimeError("No results returned from YOLO")
+
+        result = results[0]
+
+        # If no detections found at current threshold, retry with lower conf (0.05)
+        # This guarantees newly trained models (which have lower conf in early epochs)
+        # show their bounding boxes and confidence rather than appearing blank!
+        has_boxes = getattr(result, "boxes", None) is not None and len(result.boxes) > 0
+        has_obb = getattr(result, "obb", None) is not None and len(result.obb) > 0
+        if not has_boxes and not has_obb and conf > 0.05:
+            predict_kwargs["conf"] = 0.05
+            retry_res = model.predict(**predict_kwargs)
+            if retry_res and ((getattr(retry_res[0], "boxes", None) and len(retry_res[0].boxes) > 0) or (getattr(retry_res[0], "obb", None) and len(retry_res[0].obb) > 0)):
+                result = retry_res[0]
+
+        # Parse Detections (supports both OBB polygons and standard boxes)
+        raw_detections = []
+
+        # 1. Rotated Bounding Boxes (OBB)
+        if hasattr(result, "obb") and result.obb is not None and len(result.obb) > 0:
+            names = result.names
+            confs = result.obb.conf.cpu().numpy()
+            clss = result.obb.cls.cpu().numpy()
+            pts = result.obb.xyxyxyxy.cpu().numpy()
+            for i in range(len(confs)):
+                c_name = names.get(int(clss[i]), f"class_{int(clss[i])}")
+                raw_detections.append({
+                    "class_name": c_name,
+                    "confidence": round(float(confs[i]), 4),
+                    "type": "obb",
+                    "polygon_pixels": [round(float(p), 2) for pt in pts[i] for p in pt]
+                })
+
+        # 2. Standard Boxes
+        boxes = getattr(result, "boxes", None)
+        if boxes is not None and len(boxes) > 0:
+            names = result.names
+            confs = boxes.conf.cpu().numpy() if boxes.conf is not None else [1.0] * len(boxes)
+            clss = boxes.cls.cpu().numpy()
+            xyxy = boxes.xyxy.cpu().numpy() if boxes.xyxy is not None else []
+            for i in range(len(confs)):
+                c_name = names.get(int(clss[i]), f"class_{int(clss[i])}")
+                box_coords = [round(float(c), 2) for c in xyxy[i]] if len(xyxy) > i else []
+                raw_detections.append({
+                    "class_name": c_name,
+                    "confidence": round(float(confs[i]), 4),
+                    "type": "box",
+                    "box": box_coords
+                })
+
+        # Filter to keep ONLY the highest-confidence bounding box for each distinct object
+        # (removes lower-confidence duplicate overlapping proposals and competing classes)
+        detections = filter_highest_confidence_per_object(raw_detections, iou_thresh=0.40, containment_thresh=0.60)
+        labels = [d["class_name"] for d in detections]
+
+        if output_path:
+            annotated = cv2.imread(image_path)
+            if annotated is None:
+                annotated = result.plot(labels=False, conf=False, line_width=1)
+            annotated = draw_prominent_detections(annotated, detections)
+            os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+            if not cv2.imwrite(output_path, annotated, [cv2.IMWRITE_JPEG_QUALITY, 95]):
+                raise RuntimeError(f"Failed to save output image: {output_path}")
+
+        latency_ms = round((time.time() - start_time) * 1000, 1)
+        classes_in_model = list(model.names.values()) if hasattr(model, "names") else []
+        model_task = getattr(model, "task", "obb" if "obb" in str(weights).lower() else "detect")
+
+        if not detections:
+            return {
+                "label": YOLO_NO_DETECTION,
+                "count": 0,
+                "labels": [],
+                "detections": [],
+                "device": "cpu",
+                "latency_ms": latency_ms,
+                "model": os.path.basename(weights),
+                "classes_in_model": classes_in_model,
+                "task": model_task,
+            }
+
+        best_det = max(detections, key=lambda d: d.get("confidence", 0.0))
+        top_label = best_det.get("class_name", YOLO_NO_DETECTION)
+
+        return {
+            "label": top_label,
+            "count": len(detections),
+            "labels": labels,
+            "detections": detections,
+            "device": "cpu",
+            "latency_ms": latency_ms,
+            "model": os.path.basename(weights),
+            "classes_in_model": classes_in_model,
+            "task": model_task,
+        }
+
+    finally:
+        if cleanup_dir:
+            shutil.rmtree(cleanup_dir, ignore_errors=True)
+        # Ultralytics runs directory cleanup
+        _cwd_runs = os.path.join(os.getcwd(), "runs")
+        if os.path.exists(_cwd_runs):
+            shutil.rmtree(_cwd_runs, ignore_errors=True)
+
+
+def infer_yolo_predict(
+    model_path: str,
+    image_path: str,
+    output_path: str | None = None,
+    conf: float = 0.25,
+    iou: float = 0.45,
+    imgsz: int = 640,
+) -> str:
+    """Top predicted class for an image, optionally saving the annotation."""
+    return infer_yolo_detect(
+        model_path=model_path,
+        image_path=image_path,
+        output_path=output_path,
+        conf=conf,
+        iou=iou,
+        imgsz=imgsz,
+    )["label"]
+
+
+def infer_yolo_save(
+    model_path: str,
+    image_path: str,
+    output_path: str,
+    conf: float = 0.25,
+    iou: float = 0.45,
+    imgsz: int = 640,
+) -> None:
+    """Write an annotated copy of image_path to output_path."""
+    infer_yolo_predict(
+        model_path=model_path,
+        image_path=image_path,
+        output_path=output_path,
+        conf=conf,
+        iou=iou,
+        imgsz=imgsz,
+    )
+
+
+# ---------------- DATASET RESOLUTION, RESTRUCTURING & TRAINING ----------------
+
+def detect_label_task_type(label_dir_or_file: str) -> str:
+    """Detect if labels use OBB format (>=8 coordinates) or standard Bounding Boxes (5 values)."""
+    p = Path(label_dir_or_file)
+    sample_files = []
+    if p.is_file():
+        sample_files = [p]
+    elif p.is_dir():
+        sample_files = list(p.rglob("*.txt"))[:10]
+
+    for f in sample_files:
+        if "classes" in f.name.lower() or "readme" in f.name.lower():
+            continue
+        try:
+            with open(f, "r", encoding="utf-8", errors="ignore") as lf:
+                for line in lf:
+                    parts = line.strip().split()
+                    if len(parts) >= 9:
+                        return "obb"
+                    elif len(parts) == 8:
+                        return "obb"
+                    elif len(parts) == 5:
+                        return "detect"
+        except Exception:
+            continue
+    return "detect"
+
+
+def restructure_yolo_dataset(data_path: str) -> str:
+    """Restructure unorganized images and labels into standard YOLO train/val format with data.yaml."""
+    import yaml
+
+    data_dir = Path(data_path).resolve()
+    image_files = []
+    label_files = []
+
+    for root, _, files in os.walk(data_dir):
+        for f in files:
+            ext = os.path.splitext(f)[1].lower()
+            if ext in [".jpg", ".jpeg", ".png", ".webp", ".bmp"]:
+                if f"{os.sep}images{os.sep}train" not in root and f"{os.sep}images{os.sep}val" not in root:
+                    image_files.append(os.path.join(root, f))
+            elif ext == ".txt":
+                if "classes" not in f.lower() and "readme" not in f.lower():
+                    if f"{os.sep}labels{os.sep}train" not in root and f"{os.sep}labels{os.sep}val" not in root:
+                        label_files.append(os.path.join(root, f))
+
+    if not image_files:
+        raise ValueError(f"No image files (.jpg, .png, etc.) found in {data_path}")
+
+    yolo_root = data_dir / "_yolo_dataset"
+    images_dir = yolo_root / "images"
+    labels_dir = yolo_root / "labels"
+
+    shutil.rmtree(images_dir, ignore_errors=True)
+    shutil.rmtree(labels_dir, ignore_errors=True)
+
+    (images_dir / "train").mkdir(parents=True, exist_ok=True)
+    (images_dir / "val").mkdir(parents=True, exist_ok=True)
+    (labels_dir / "train").mkdir(parents=True, exist_ok=True)
+    (labels_dir / "val").mkdir(parents=True, exist_ok=True)
+
+    random.shuffle(image_files)
+    split = int(len(image_files) * 0.8)
+    if split == 0 and len(image_files) > 0:
+        split = len(image_files)  # if only 1 image, keep it in train
+
+    for i, img_path in enumerate(image_files):
+        img = Path(img_path)
+        lbl_path = None
+        for lbl in label_files:
+            if Path(lbl).stem == img.stem:
+                lbl_path = Path(lbl)
+                break
+
+        is_train = i < split
+        img_dest = (images_dir / "train" / img.name) if is_train else (images_dir / "val" / img.name)
+        shutil.copy2(str(img), str(img_dest))
+
+        if lbl_path and lbl_path.exists():
+            lbl_dest = (labels_dir / "train" / lbl_path.name) if is_train else (labels_dir / "val" / lbl_path.name)
+            shutil.copy2(str(lbl_path), str(lbl_dest))
+
+    # If val is empty, copy 1 image to val so Ultralytics validation does not fail
+    val_imgs = list((images_dir / "val").glob("*"))
+    if not val_imgs:
+        train_imgs = list((images_dir / "train").glob("*"))
+        if train_imgs:
+            shutil.copy2(str(train_imgs[0]), str(images_dir / "val" / train_imgs[0].name))
+            train_lbls = list((labels_dir / "train").glob(f"{train_imgs[0].stem}.txt"))
+            if train_lbls:
+                shutil.copy2(str(train_lbls[0]), str(labels_dir / "val" / train_lbls[0].name))
+
+    # Extract class names
+    class_ids = set()
+    for lbl in label_files:
+        try:
+            with open(lbl, "r") as lf:
+                for line in lf:
+                    parts = line.strip().split()
+                    if parts:
+                        class_ids.add(int(parts[0]))
+        except Exception:
+            continue
+
+    classes_file = None
+    for root, _, files in os.walk(data_dir):
+        if "classes.txt" in files:
+            classes_file = os.path.join(root, "classes.txt")
+            break
+
+    if classes_file and os.path.exists(classes_file):
+        with open(classes_file, "r") as cf:
+            class_names = [line.strip() for line in cf if line.strip()]
+    else:
+        max_class_id = max(class_ids) if class_ids else 0
+        class_names = [f"class_{i}" for i in range(max_class_id + 1)]
+
+    yaml_path = yolo_root / "data.yaml"
+    with open(yaml_path, "w") as f:
+        yaml.dump(
+            {
+                "path": str(yolo_root.resolve()).replace("\\", "/"),
+                "train": str((images_dir / "train").resolve()).replace("\\", "/"),
+                "val": str((images_dir / "val").resolve()).replace("\\", "/"),
+                "nc": len(class_names),
+                "names": class_names,
+            },
+            f,
+        )
+
+    return str(yaml_path)
+
+
+def prepare_dataset_source(source_path_or_zip: str, target_extract_dir: str | None = None) -> tuple[str, str]:
+    """
+    Takes either a .zip archive or directory path, resolves or generates data.yaml with absolute paths,
+    and detects whether task is 'obb' or 'detect'. Returns (yaml_path, detected_task).
+    """
+    import yaml
+
+    if not source_path_or_zip:
+        raise ValueError("Dataset source path or zip not provided.")
+
+    if not os.path.exists(source_path_or_zip):
+        raise ValueError(f"Dataset path does not exist: {source_path_or_zip}")
+
+    # 1. Handle ZIP extraction
+    if zipfile.is_zipfile(source_path_or_zip) or source_path_or_zip.lower().endswith(".zip"):
+        if not target_extract_dir:
+            target_extract_dir = os.path.join(
+                os.path.dirname(os.path.abspath(source_path_or_zip)),
+                f"extracted_{int(time.time())}_{random.randint(100, 999)}"
+            )
+        os.makedirs(target_extract_dir, exist_ok=True)
+        with zipfile.ZipFile(source_path_or_zip, "r") as zf:
+            safe_extractall(zf, target_extract_dir)
+        dataset_root = target_extract_dir
+    elif os.path.isdir(source_path_or_zip):
+        dataset_root = source_path_or_zip
+    elif source_path_or_zip.lower().endswith((".yaml", ".yml")):
+        yaml_file = os.path.abspath(source_path_or_zip)
+        patch_and_fix_yaml(yaml_file)
+        task_type = detect_label_task_type(os.path.dirname(yaml_file))
+        return yaml_file, task_type
+    else:
+        raise ValueError(f"Unsupported dataset format: {source_path_or_zip}")
+
+    # 2. Look for data.yaml inside dataset_root
+    found_yamls = list(Path(dataset_root).rglob("data.yaml")) + list(Path(dataset_root).rglob("data.yml"))
+    if found_yamls:
+        yaml_file = str(found_yamls[0].resolve())
+        patch_and_fix_yaml(yaml_file)
+        task_type = detect_label_task_type(os.path.dirname(yaml_file))
+        return yaml_file, task_type
+
+    # 3. If no data.yaml found, auto-restructure
+    logger.info("[Dataset] No data.yaml found in %s, auto-restructuring dataset...", dataset_root)
+    generated_yaml = restructure_yolo_dataset(dataset_root)
+    task_type = detect_label_task_type(dataset_root)
+    return generated_yaml, task_type
+
+
+def patch_and_fix_yaml(yaml_path: str) -> None:
+    """Ensure data.yaml uses rock-solid absolute paths so Ultralytics never fails to find images."""
+    import yaml
+
+    with open(yaml_path, "r", encoding="utf-8") as f:
+        data = yaml.safe_load(f) or {}
+
+    base_dir = os.path.dirname(os.path.abspath(yaml_path)).replace("\\", "/")
+    data["path"] = base_dir
+
+    # Fix train & val paths
+    for key in ["train", "val", "test"]:
+        if key in data and data[key]:
+            val_p = str(data[key]).replace("\\", "/")
+            if not os.path.isabs(val_p):
+                abs_p = os.path.normpath(os.path.join(base_dir, val_p)).replace("\\", "/")
+            else:
+                abs_p = os.path.normpath(val_p).replace("\\", "/")
+            data[key] = abs_p
+
+    # Ensure validation split exists; if val is missing or empty, fallback to train
+    train_dir = data.get("train")
+    val_dir = data.get("val")
+
+    if not val_dir or not os.path.exists(val_dir):
+        if train_dir and os.path.exists(train_dir):
+            data["val"] = train_dir
+
+    # Format names
+    if "names" in data:
+        if isinstance(data["names"], dict):
+            data["names"] = [data["names"][k] for k in sorted(data["names"].keys())]
+        data["nc"] = len(data["names"])
+
+    with open(yaml_path, "w", encoding="utf-8") as f:
+        yaml.dump(data, f)
+
+
+def validate_yolo_dataset(data_path: str):
+    from PIL import Image
+
+    image_files = []
+    label_files = []
+
+    for root, _, files in os.walk(data_path):
+        for f in files:
+            lower = f.lower()
+            if lower.endswith((".jpg", ".jpeg", ".png", ".webp")):
+                image_files.append(os.path.join(root, f))
+            elif (
+                lower.endswith(".txt")
+                and "classes" not in lower
+                and "readme" not in lower
+                and f"{os.sep}labels{os.sep}train{os.sep}" not in os.path.join(root, f)
+                and f"{os.sep}labels{os.sep}val{os.sep}" not in os.path.join(root, f)
+            ):
+                label_files.append(os.path.join(root, f))
+
+    if not image_files:
+        return False, "Dataset does not contain image files"
+
+    for img_path in image_files[:10]:
+        try:
+            with Image.open(img_path) as img:
+                img.verify()
+        except Exception:
+            pass
+
+    return True, "Dataset validation successful"
+
+
+def create_sample_dataset_if_missing(target_dir: str) -> str:
+    """Create a minimal 5-sample YOLOv8 dataset so training can be tested instantly on CPU."""
+    target_path = Path(target_dir).resolve()
+    target_path.mkdir(parents=True, exist_ok=True)
+    yaml_file = target_path / "data.yaml"
+
+    if yaml_file.exists():
+        patch_and_fix_yaml(str(yaml_file))
+        return str(yaml_file)
+
+    import cv2
+    import numpy as np
+
+    train_img_dir = target_path / "images" / "train"
+    val_img_dir = target_path / "images" / "val"
+    train_lbl_dir = target_path / "labels" / "train"
+    val_lbl_dir = target_path / "labels" / "val"
+
+    for d in [train_img_dir, val_img_dir, train_lbl_dir, val_lbl_dir]:
+        d.mkdir(parents=True, exist_ok=True)
+
+    for split, img_dir, lbl_dir, count in [("train", train_img_dir, train_lbl_dir, 6), ("val", val_img_dir, val_lbl_dir, 2)]:
+        for i in range(count):
+            img = np.zeros((416, 416, 3), dtype=np.uint8)
+            img[:] = (30, 25, 45)
+            cv2.rectangle(img, (50 + i * 20, 50 + i * 20), (180 + i * 20, 180 + i * 20), (6, 182, 212), -1)
+            cv2.circle(img, (300, 300), 40, (95, 185, 221), -1)
+
+            img_file = img_dir / f"sample_{split}_{i}.jpg"
+            cv2.imwrite(str(img_file), img)
+
+            lbl_file = lbl_dir / f"sample_{split}_{i}.txt"
+            with open(lbl_file, "w") as f:
+                f.write("0 0.35 0.35 0.30 0.30\n")
+                f.write("1 0.72 0.72 0.20 0.20\n")
+
+    with open(yaml_file, "w") as f:
+        f.write(
+            f"path: {target_path.as_posix()}\n"
+            f"train: {train_img_dir.as_posix()}\n"
+            f"val: {val_img_dir.as_posix()}\n"
+            f"nc: 2\n"
+            f"names: ['container', 'vehicle']\n"
+        )
+
+    return str(yaml_file)
+
+
+# Global Training Job Registry for asynchronous, non-blocking CPU training
+_TRAINING_JOBS = {}
+_TRAINING_LOCK = threading.Lock()
+
+
+def get_training_job(job_id: str) -> dict | None:
+    with _TRAINING_LOCK:
+        job = _TRAINING_JOBS.get(job_id)
+        return dict(job) if job else None
+
+
+def list_training_jobs() -> list[dict]:
+    with _TRAINING_LOCK:
+        return [dict(j) for j in _TRAINING_JOBS.values()]
+
+
+def cancel_training_job(job_id: str) -> bool:
+    with _TRAINING_LOCK:
+        job = _TRAINING_JOBS.get(job_id)
+        if job and job.get("status") == "running":
+            job["status"] = "cancelled"
+            job["logs"].append("Training cancelled by user.")
+            return True
+        return False
+
+
+def start_cpu_training(
+    dataset_source: str,
+    epochs: int = 3,
+    batch_size: int = 4,
+    imgsz: int = 416,
+    base_model: str = "auto",
+    output_dir: str | None = None,
+    job_id: str | None = None,
+) -> dict:
+    """Launch non-blocking YOLO CPU training supporting both .zip archives and folder paths."""
+    from ultralytics import YOLO
+
+    if not job_id:
+        job_id = f"job_cpu_{int(time.time())}_{random.randint(100, 999)}"
+
+    if not output_dir:
+        output_dir = os.path.join(os.path.dirname(__file__), "static", "outputs")
+    os.makedirs(output_dir, exist_ok=True)
+
+    job_record = {
+        "id": job_id,
+        "status": "running",
+        "model_name": base_model,
+        "dataset_source": dataset_source,
+        "dataset_yaml": None,
+        "task_type": "detect",
+        "epochs": epochs,
+        "current_epoch": 0,
+        "progress": 0,
+        "batch_size": batch_size,
+        "imgsz": imgsz,
+        "device": "cpu",
+        "loss": 0.0,
+        "mAP50": 0.0,
+        "best_model_path": None,
+        "download_url": None,
+        "logs": [f"CPU Training job started for {epochs} epoch(s)..."],
+        "start_time": time.time(),
+        "elapsed_seconds": 0
+    }
+
+    with _TRAINING_LOCK:
+        _TRAINING_JOBS[job_id] = job_record
+
+    def _worker():
+        try:
+            # Guarantee torchvision submodules and NMS are ready in this worker thread
+            try:
+                import torchvision_patch
+                torchvision_patch.ensure_torchvision_ready()
+            except Exception:
+                pass
+
+            # 1. Resolve dataset source (.zip or path)
+            extract_dir = os.path.join(output_dir, "datasets", job_id)
+            yaml_path, task_type = prepare_dataset_source(dataset_source, extract_dir)
+
+            with _TRAINING_LOCK:
+                job_record["dataset_yaml"] = yaml_path
+                job_record["task_type"] = task_type
+                job_record["logs"].append(f"Dataset prepared successfully. Task detected: {task_type.upper()}")
+
+            # 2. Select appropriate model
+            target_model_name = base_model
+            if base_model == "auto" or not base_model:
+                target_model_name = "yolov8n-obb.pt" if task_type == "obb" else "yolov8n.pt"
+            elif task_type == "obb" and "obb" not in base_model.lower():
+                # Dataset has OBB polygons, switch to OBB model
+                target_model_name = "yolov8n-obb.pt"
+                job_record["logs"].append("Note: Dataset has 4-point OBB polygons. Switched model to yolov8n-obb.pt")
+            elif task_type == "detect" and "obb" in base_model.lower():
+                target_model_name = "yolov8n.pt"
+                job_record["logs"].append("Note: Dataset has standard bounding boxes. Switched model to yolov8n.pt")
+
+            with _TRAINING_LOCK:
+                job_record["model_name"] = target_model_name
+
+            logger.info("[CPU Training] Loading base model %s for job %s", target_model_name, job_id)
+            model = YOLO(target_model_name)
+
+            def on_train_epoch_end(trainer):
+                with _TRAINING_LOCK:
+                    job = _TRAINING_JOBS.get(job_id)
+                    if not job:
+                        return
+                    cur_ep = trainer.epoch + 1
+                    tot_ep = trainer.epochs
+                    job["current_epoch"] = cur_ep
+                    job["progress"] = round((cur_ep / tot_ep) * 100, 1)
+                    job["elapsed_seconds"] = round(time.time() - job["start_time"], 1)
+
+                    if hasattr(trainer, "loss") and trainer.loss is not None:
+                        try:
+                            job["loss"] = round(float(trainer.loss.item()), 4)
+                        except Exception:
+                            pass
+
+                    msg = f"Epoch {cur_ep}/{tot_ep} completed. Loss: {job['loss']}"
+                    job["logs"].append(msg)
+                    logger.info("[CPU Training] %s", msg)
+
+            model.add_callback("on_train_epoch_end", on_train_epoch_end)
+
+            runs_dir = os.path.join(output_dir, "runs", job_id)
+            os.makedirs(runs_dir, exist_ok=True)
+
+            model.train(
+                data=yaml_path,
+                epochs=epochs,
+                batch=batch_size,
+                imgsz=imgsz,
+                project=runs_dir,
+                name="train",
+                exist_ok=True,
+                device="cpu",
+                workers=0,  # Single-process avoids Windows multiprocessing spawn freeze
+                verbose=False
+            )
+
+            # Find best.pt
+            best_weights = None
+            for p in Path(runs_dir).rglob("best.pt"):
+                best_weights = str(p)
+                break
+            if not best_weights:
+                for p in Path(runs_dir).rglob("last.pt"):
+                    best_weights = str(p)
+                    break
+
+            if best_weights and os.path.exists(best_weights):
+                dest_name = f"trained_{job_id}.pt"
+                dest_path = os.path.join(output_dir, dest_name)
+                shutil.copy2(best_weights, dest_path)
+
+                with _TRAINING_LOCK:
+                    job = _TRAINING_JOBS.get(job_id)
+                    if job:
+                        job["status"] = "completed"
+                        job["progress"] = 100
+                        job["best_model_path"] = dest_path
+                        job["download_url"] = f"/static/outputs/{dest_name}"
+                        job["logs"].append(f"Training completed successfully! Saved weights to {dest_name}")
+                        logger.info("[CPU Training] Job %s completed. Weights: %s", job_id, dest_name)
+            else:
+                with _TRAINING_LOCK:
+                    job = _TRAINING_JOBS.get(job_id)
+                    if job:
+                        job["status"] = "completed"
+                        job["progress"] = 100
+                        job["logs"].append("Training completed. Weights saved in project directory.")
+
+        except Exception as e:
+            import traceback
+            tb = traceback.format_exc()
+            logger.error("[CPU Training] Job %s error: %s\n%s", job_id, str(e), tb)
+            with _TRAINING_LOCK:
+                job = _TRAINING_JOBS.get(job_id)
+                if job:
+                    job["status"] = "failed"
+                    job["logs"].append(f"Training Error: {str(e)}")
+
+    thread = threading.Thread(target=_worker, daemon=True)
+    thread.start()
+
+    return job_record

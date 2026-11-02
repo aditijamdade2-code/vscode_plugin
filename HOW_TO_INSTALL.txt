@@ -1,0 +1,61 @@
+========================================================================
+       ARENESHA AI LABS — LYRA CPU VISION & TRAINING STUDIO
+========================================================================
+
+CLIENT SETUP & USAGE GUIDE (3 EASY STEPS)
+------------------------------------------------------------------------
+
+STEP 1: Install the VS Code Plugin
+------------------------------------------------------------------------
+Method A (Automated):
+  - Simply double-click "install_plugin.bat".
+  - The plugin is installed into Visual Studio Code automatically.
+
+Method B (Manual inside VS Code):
+  - Open Visual Studio Code.
+  - Press Ctrl + Shift + X (Opens Extensions panel).
+  - Click the "..." (three dots) icon at the top-right of the Extensions panel.
+  - Click "Install from VSIX...".
+  - Select "lyra-ai-1.1.0.vsix" (or "lyra-ai-1.0.0.vsix").
+  - IMPORTANT: Close any open "Lyra" tabs and reload the window:
+    Press Ctrl + Shift + P -> type "Reload Window" -> press Enter
+    (or restart VS Code) so the new version is loaded!
+
+
+STEP 2: Start the Local CPU Vision & Training Engine
+------------------------------------------------------------------------
+- Double-click "run_backend.bat" (or run: .\run_backend.ps1).
+- The CPU-optimized engine starts on http://127.0.0.1:8000.
+  (Note: You can also start it directly from inside VS Code by clicking
+   "Start Backend Engine" in the sidebar).
+
+
+STEP 3: Open the Studio in VS Code
+------------------------------------------------------------------------
+- In VS Code, look at the bottom-right status bar:
+  Click: "$(zap) Lyra: CPU Studio"
+  OR
+  Click the Lyra AI icon on the left Activity Bar -> click "⚡ Open Lyra CPU Vision & Training Studio".
+
+- The 3-tab Studio opens inside your VS Code editor tab:
+  1. 🖼️ Image Inference (CPU Nano):
+     - Choose target model: Preloaded YOLOv8n-OBB, YOLOv8n, or upload a custom .pt / .zip.
+     - Drag & drop or select any image (JPG, PNG, WEBP).
+     - Adjust Confidence & IOU thresholds.
+     - Click "⚡ Run CPU Inference" -> Instant detections & bounding boxes (<30ms cached).
+  2. 📹 Live Webcam Stream:
+     - Select target model.
+     - Click "▶️ Start Webcam" -> Real-time CPU YOLO camera stream starts inside VS Code.
+     - Click "⏹️ Stop Webcam" -> Stops streaming and releases the camera.
+  3. 🚀 CPU Model Training:
+     - Dataset Input (Two options supported):
+       * Option A: 📦 Direct .ZIP Upload (Drag & drop or select your dataset .zip
+         exported from Label Studio, Roboflow, CVAT, or standard YOLO format).
+       * Option B: 📂 Local Path (Enter directory path or data.yaml path, or click
+         "Load Demo" for instant built-in sample dataset).
+     - Model Architecture: Select "Auto-detect" (automatically matches dataset to
+       standard bounding boxes or OBB polygons), or choose yolov8n.pt / yolov8n-obb.pt.
+     - Select epochs (1 to 10 for fast CPU training) and batch size (4).
+     - Click "🚀 Launch CPU Training" -> Watch real-time progress bar, loss, and elapsed time.
+     - Download the trained weights (.pt) with 1 click when complete.
+========================================================================
