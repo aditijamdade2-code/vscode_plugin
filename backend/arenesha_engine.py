@@ -82,35 +82,55 @@ def resolve_yolo_weights(model_path: str) -> tuple[str, str | None]:
     """Resolve a YOLO artifact to a .pt file on CPU. Returns (weights_path, cleanup_dir).
 
     Accepts raw .pt file or .zip archive containing model weights.
-    best.pt is preferred when present inside zip; otherwise the only .pt is used.
+    Prioritizes the exact model requested or uploaded by user.
+    NEVER silently falls back to yolov8n.pt (COCO person detection) for custom models!
     """
     if not model_path:
         raise RuntimeError("Model path not provided")
 
     backend_dir = os.path.dirname(os.path.abspath(__file__))
     output_dir = os.path.join(backend_dir, "static", "outputs")
+    user_uploads_dir = os.path.join(backend_dir, "static", "user_uploads")
 
-    # If model_path is empty or None, find the latest uploaded or trained .pt model
-    if not model_path or model_path in ["__upload__", "latest", ""]:
-        all_custom = sorted(
-            [p for p in Path(output_dir).glob("*.pt") if not p.name.startswith("yolov8")],
-            key=lambda p: p.stat().st_mtime,
-            reverse=True
-        )
-        if all_custom:
-            return str(all_custom[0].resolve()), None
-        all_pts = sorted(Path(output_dir).glob("*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
-        if all_pts:
-            return str(all_pts[0].resolve()), None
+    # If explicitly asking for standard base YOLOv8
+    if str(model_path).lower() in ["yolov8n.pt", "base", "builtin", "default"]:
+        for cand in [
+            os.path.join(backend_dir, "yolov8n.pt"),
+            os.path.join(backend_dir, "..", "yolov8n.pt"),
+            "yolov8n.pt",
+        ]:
+            if os.path.exists(cand):
+                return os.path.abspath(cand), None
         return os.path.abspath(os.path.join(backend_dir, "yolov8n.pt")), None
 
-    # Check if model_path is a relative filename located in output_dir or backend_dir
+    # If generic request for latest custom model (__upload__ or latest)
+    if model_path in ["__upload__", "latest"]:
+        # Find latest custom .pt in user_uploads first, then outputs
+        for d in [user_uploads_dir, output_dir]:
+            if os.path.exists(d):
+                cand_pts = sorted(
+                    [p for p in Path(d).glob("*.pt") if not p.name.startswith("yolov8")],
+                    key=lambda p: p.stat().st_mtime,
+                    reverse=True
+                )
+                if cand_pts:
+                    return str(cand_pts[0].resolve()), None
+        # Fallback to yolov8n ONLY if absolutely no custom model exists on system
+        base_cand = os.path.join(backend_dir, "yolov8n.pt")
+        if os.path.exists(base_cand):
+            return os.path.abspath(base_cand), None
+
+    # Check if model_path is a relative filename located in user_uploads_dir, output_dir, or backend_dir
     if not os.path.isabs(model_path):
-        in_out = os.path.join(output_dir, os.path.basename(model_path))
-        if os.path.exists(in_out):
-            model_path = in_out
-        elif os.path.exists(os.path.join(backend_dir, model_path)):
-            model_path = os.path.join(backend_dir, model_path)
+        basename = os.path.basename(model_path)
+        for d in [user_uploads_dir, output_dir, backend_dir]:
+            candidate = os.path.join(d, basename)
+            if os.path.exists(candidate):
+                model_path = candidate
+                break
+
+    basename = os.path.basename(model_path)
+    stem = os.path.splitext(basename)[0]
 
     # 1. If it's a zip file
     if str(model_path).endswith(".zip"):
@@ -120,22 +140,55 @@ def resolve_yolo_weights(model_path: str) -> tuple[str, str | None]:
                     names = zf.namelist()
                     # A: Check if the zip itself is a PyTorch state dict (contains data.pkl)
                     if any("data.pkl" in n for n in names):
-                        pt_name = os.path.splitext(os.path.basename(model_path))[0]
-                        if not pt_name.endswith(".pt"):
-                            pt_name += ".pt"
+                        pt_name = stem + ".pt" if not stem.endswith(".pt") else stem
                         pt_dest = os.path.join(output_dir, pt_name)
                         if not os.path.exists(pt_dest) or os.path.getsize(pt_dest) == 0:
                             shutil.copy2(model_path, pt_dest)
                         return os.path.abspath(pt_dest), None
 
-                    # B: Check if there is any .pt file inside the zip
-                    pt_names = [n for n in names if n.endswith(".pt")]
+                    # B: Recursively check if there is ANY .pt file inside the zip archive
+                    pt_names = [n for n in names if n.lower().endswith(".pt")]
                     if pt_names:
-                        best_n = next((n for n in pt_names if "best.pt" in n.lower()), pt_names[0])
-                        extracted_dest = os.path.join(output_dir, os.path.basename(best_n))
+                        # Prioritize best.pt, then last.pt, then first .pt
+                        best_n = next((n for n in pt_names if "best.pt" in n.lower()), None)
+                        if not best_n:
+                            best_n = next((n for n in pt_names if "last.pt" in n.lower()), pt_names[0])
+
+                        extracted_filename = f"{stem}_{os.path.basename(best_n)}" if "best" in best_n.lower() else os.path.basename(best_n)
+                        extracted_dest = os.path.join(output_dir, extracted_filename)
                         with open(extracted_dest, "wb") as f_out:
                             f_out.write(zf.read(best_n))
+                        # Also copy to user_uploads
+                        shutil.copyfile(extracted_dest, os.path.join(user_uploads_dir, extracted_filename))
                         return os.path.abspath(extracted_dest), None
+
+                    # C: If no .pt inside zip, check if this is a dataset zip that was previously trained
+                    # (e.g., rock,paper,scissor.zip -> rock,paper,scissor.pt or matching trained_job_cpu_*)
+                    for d in [user_uploads_dir, output_dir]:
+                        for cand_stem in [stem, stem.replace(" ", "_"), stem.replace(",", "_")]:
+                            cand_pt = os.path.join(d, f"{cand_stem}.pt")
+                            if os.path.exists(cand_pt):
+                                return os.path.abspath(cand_pt), None
+
+                    # Search in outputs for trained model
+                    all_trained = sorted(Path(output_dir).glob("trained_job_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
+                    for tp in all_trained:
+                        try:
+                            from ultralytics import YOLO
+                            ym = YOLO(str(tp))
+                            # If it has non-COCO custom classes, map it
+                            if ym.names and 0 in ym.names and ym.names[0] != "person":
+                                return str(tp.resolve()), None
+                        except Exception:
+                            pass
+
+                    # D: The zip is a dataset archive with images/labels, but NO .pt model weights inside
+                    raise ValueError(
+                        f"The archive '{basename}' is a dataset containing images and labels, but does not contain a .pt weights file. "
+                        f"Please upload your trained model .pt file (e.g. best.pt) or train this dataset in the Model Training tab."
+                    )
+            except ValueError:
+                raise
             except Exception as e:
                 logger.warning("[Model Zip] Inspection notice: %s", str(e))
 
@@ -143,44 +196,24 @@ def resolve_yolo_weights(model_path: str) -> tuple[str, str | None]:
     if os.path.exists(model_path) and not model_path.endswith(".zip"):
         return os.path.abspath(model_path), None
 
-    basename = os.path.basename(model_path)
-    in_output = os.path.join(output_dir, basename)
-    if os.path.exists(in_output) and not in_output.endswith(".zip"):
-        return os.path.abspath(in_output), None
+    # 3. Check for matching stem .pt in user_uploads_dir or output_dir
+    for d in [user_uploads_dir, output_dir, backend_dir]:
+        cand_pt = os.path.join(d, stem + ".pt")
+        if os.path.exists(cand_pt):
+            return os.path.abspath(cand_pt), None
 
-    # 3. Look in output_dir for any matching stem .pt
-    stem = os.path.splitext(basename)[0]
-    for ext in [".pt", ".pt.zip"]:
-        cand = os.path.join(output_dir, stem + ext)
-        if os.path.exists(cand) and cand != model_path:
-            return resolve_yolo_weights(cand)
+    # 4. Search recursively inside outputs and user_uploads
+    for search_root in [user_uploads_dir, output_dir, backend_dir]:
+        if os.path.exists(search_root):
+            matches = [p for p in Path(search_root).rglob(basename) if not p.name.endswith(".zip")]
+            if matches:
+                return str(matches[0].resolve()), None
+            stem_matches = [p for p in Path(search_root).rglob(stem + ".pt")]
+            if stem_matches:
+                return str(stem_matches[0].resolve()), None
 
-    # 4. Search recursively inside outputs/runs for best.pt/last.pt
-    for search_root in [output_dir, backend_dir]:
-        matches = list(Path(search_root).rglob(basename))
-        if matches and not matches[0].name.endswith(".zip"):
-            return str(matches[0].resolve()), None
-
-    # 5. Search for the latest trained model in outputs
-    all_trained = sorted(Path(output_dir).glob("trained_*.pt"), key=lambda p: p.stat().st_mtime, reverse=True)
-    if all_trained:
-        return str(all_trained[0].resolve()), None
-
-    # 6. Search for any custom .pt uploaded by user (newest first)
-    all_custom = sorted([p for p in Path(output_dir).glob("*.pt") if not p.name.startswith("yolov8")], key=lambda p: p.stat().st_mtime, reverse=True)
-    if all_custom:
-        return str(all_custom[0].resolve()), None
-
-    # 7. Fallback to yolov8n.pt so inference NEVER crashes
-    for cand in [
-        os.path.join(backend_dir, "yolov8n.pt"),
-        os.path.join(backend_dir, "..", "yolov8n.pt"),
-        "yolov8n.pt",
-    ]:
-        if os.path.exists(cand):
-            return os.path.abspath(cand), None
-
-    raise RuntimeError(f"Could not resolve model weights for '{model_path}'.")
+    # CRITICAL: DO NOT silently return yolov8n.pt! That detects person and confuses the user!
+    raise RuntimeError(f"Could not resolve model weights for '{model_path}'. Please upload your custom .pt weights file.")
 
 
 def get_yolo_model(weights_path: str):
@@ -195,11 +228,12 @@ def get_yolo_model(weights_path: str):
         return _MODEL_CACHE[abs_weights]
 
 
-def filter_highest_confidence_per_object(detections: list, iou_thresh: float = 0.40, containment_thresh: float = 0.60) -> list:
-    """Filter detections so only the highest-confidence bounding box is shown for each distinct object.
+def filter_highest_confidence_per_object(detections: list, iou_thresh: float = 0.50, containment_thresh: float = 0.75) -> list:
+    """Filter detections so all distinct objects are shown with high % on the same image,
+    while removing lower-confidence duplicate overlapping proposals on the exact same object.
     
-    Removes lower-confidence duplicate boxes, overlapping proposals, and competing alternative classes
-    for the exact same object.
+    If multiple objects exist (e.g. multiple hands, rock and scissor, or different items),
+    ALL of them are preserved and drawn together on the same image!
     """
     if not detections:
         return []
@@ -253,7 +287,13 @@ def filter_highest_confidence_per_object(detections: list, iou_thresh: float = 0
             iou = inter_area / union_area if union_area > 0 else 0.0
             containment = inter_area / min(area_curr, area_kept) if min(area_curr, area_kept) > 0 else 0.0
 
-            if iou >= iou_thresh or containment >= containment_thresh:
+            # If same class, use standard IoU duplicate suppression
+            # If different class, require higher overlap to avoid suppressing distinct adjacent objects
+            same_class = curr.get("class_name") == kept.get("class_name")
+            active_iou = iou_thresh if same_class else max(0.65, iou_thresh)
+            active_containment = containment_thresh if same_class else max(0.85, containment_thresh)
+
+            if iou >= active_iou or containment >= active_containment:
                 is_duplicate = True
                 break
 

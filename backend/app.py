@@ -60,6 +60,8 @@ def add_cors_headers(response):
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "static", "outputs")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+USER_UPLOADS_DIR = os.path.join(os.path.dirname(__file__), "static", "user_uploads")
+os.makedirs(USER_UPLOADS_DIR, exist_ok=True)
 
 # Global webcam state
 webcam_model = None
@@ -90,29 +92,33 @@ def api_upload_model():
     if not (filename.endswith(".pt") or filename.endswith(".zip")):
         return jsonify({"error": "Invalid file format. Must be a PyTorch model (.pt) or ZIP archive containing best.pt"}), 400
 
-    dest_path = os.path.join(OUTPUT_DIR, filename)
+    dest_path = os.path.join(USER_UPLOADS_DIR, filename)
     model_file.save(dest_path)
+    import shutil
+    shutil.copyfile(dest_path, os.path.join(OUTPUT_DIR, filename))
 
     try:
         resolved_weights, cleanup_dir = resolve_yolo_weights(dest_path)
         model = get_yolo_model(resolved_weights)
         classes = list(model.names.values()) if hasattr(model, "names") else []
-        task = getattr(model, "task", "obb" if "obb" in filename.lower() else "detect")
+        task = getattr(model, "task", "obb" if "obb" in str(resolved_weights).lower() else "detect")
         size_mb = round(os.path.getsize(resolved_weights) / (1024 * 1024), 2)
+        resolved_filename = os.path.basename(resolved_weights)
 
         return jsonify({
             "success": True,
-            "filename": filename,
-            "model_path": resolved_weights,
+            "filename": resolved_filename,
+            "original_filename": filename,
+            "model_path": resolved_filename,
             "resolved_path": resolved_weights,
             "size_mb": size_mb,
             "task": task,
             "classes": classes,
             "classes_count": len(classes),
-            "message": f"Successfully loaded '{filename}' ({size_mb} MB) with {len(classes)} classes on CPU"
+            "message": f"Successfully loaded '{resolved_filename}' ({size_mb} MB) with {len(classes)} classes: {', '.join(classes[:5])}"
         })
     except Exception as e:
-        return jsonify({"error": f"Failed to load .pt model into CPU cache: {str(e)}"}), 400
+        return jsonify({"error": f"{str(e)}"}), 400
 
 
 @app.route("/api/models/inspect", methods=["POST", "OPTIONS"])
@@ -163,24 +169,49 @@ def run_image_inference():
     iou = float(request.form.get("iou", 0.45))
     imgsz = int(request.form.get("imgsz", 640))
 
-    # 1. Resolve Model
+    # 1. Resolve Model: Strictly prioritize user's uploaded or requested model!
+    model_path = None
     if model_file and hasattr(model_file, "filename") and model_file.filename:
         filename = os.path.basename(model_file.filename)
-        model_path = os.path.join(OUTPUT_DIR, filename)
-        model_file.save(model_path)
+        dest_path = os.path.join(USER_UPLOADS_DIR, filename)
+        model_file.save(dest_path)
+        import shutil
+        shutil.copyfile(dest_path, os.path.join(OUTPUT_DIR, filename))
+        try:
+            resolved_w, _ = resolve_yolo_weights(dest_path)
+            model_path = resolved_w
+        except Exception as e:
+            return jsonify({"error": str(e)}), 400
     elif model_path_str and model_path_str not in ["__upload__", "latest", ""]:
-        model_path = model_path_str
-    else:
-        # Check for latest uploaded or trained model in OUTPUT_DIR (newest mtime first)
-        pts = sorted(
-            [os.path.join(OUTPUT_DIR, f) for f in os.listdir(OUTPUT_DIR) if f.endswith(".pt") and not f.startswith("yolov8")],
-            key=os.path.getmtime,
-            reverse=True
-        )
-        if pts:
-            model_path = pts[0]
-        else:
-            model_path = "yolov8n.pt"
+        try:
+            resolved_w, _ = resolve_yolo_weights(model_path_str)
+            model_path = resolved_w
+        except Exception as e:
+            stem = os.path.splitext(os.path.basename(model_path_str))[0]
+            for d in [USER_UPLOADS_DIR, OUTPUT_DIR]:
+                cand = os.path.join(d, stem + ".pt")
+                if os.path.exists(cand):
+                    model_path = cand
+                    break
+            if not model_path:
+                return jsonify({"error": f"Model '{model_path_str}' could not be loaded: {str(e)}"}), 400
+
+    # If still not resolved, find the latest custom .pt model in USER_UPLOADS_DIR or OUTPUT_DIR
+    if not model_path:
+        for d in [USER_UPLOADS_DIR, OUTPUT_DIR]:
+            if os.path.exists(d):
+                cand_pts = sorted(
+                    [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".pt") and not f.startswith("yolov8")],
+                    key=os.path.getmtime,
+                    reverse=True
+                )
+                if cand_pts:
+                    model_path = cand_pts[0]
+                    break
+        if not model_path:
+            return jsonify({
+                "error": "No model found. Please upload or select your .pt weights file before running inference."
+            }), 400
 
     # 2. Resolve Image
     if image_file and hasattr(image_file, "filename") and image_file.filename:
@@ -754,8 +785,11 @@ def get_devices():
     })
 
 
+_MODEL_INFO_CACHE = {}
+
 @app.route("/api/models")
 def get_models():
+    global _MODEL_INFO_CACHE
     models = [
         {
             "id": "yolov8n.pt",
@@ -765,16 +799,41 @@ def get_models():
             "task": "detect"
         }
     ]
-    # Check for custom/uploaded models in output directory (newest mtime first)
-    custom_files = [f for f in os.listdir(OUTPUT_DIR) if f.endswith((".pt", ".zip")) and f not in ["yolov8n.pt", "yolov8n-obb.pt"]]
-    custom_files.sort(key=lambda f: os.path.getmtime(os.path.join(OUTPUT_DIR, f)), reverse=True)
-    for f in custom_files:
-        full_path = os.path.join(OUTPUT_DIR, f)
+
+    # Combine custom models from both OUTPUT_DIR and USER_UPLOADS_DIR
+    found_files = {}
+    for d in [OUTPUT_DIR, USER_UPLOADS_DIR]:
+        if os.path.exists(d):
+            for f in os.listdir(d):
+                if f.endswith((".pt", ".zip")) and f not in ["yolov8n.pt", "yolov8n-obb.pt"]:
+                    full_p = os.path.join(d, f)
+                    if f not in found_files or os.path.getmtime(full_p) > os.path.getmtime(found_files[f]):
+                        found_files[f] = full_p
+
+    sorted_files = sorted(found_files.items(), key=lambda kv: os.path.getmtime(kv[1]), reverse=True)
+
+    for f, full_path in sorted_files:
         size_mb = round(os.path.getsize(full_path) / (1024 * 1024), 1)
+        classes_str = ""
+        # Inspect classes if .pt file
+        if f.endswith(".pt"):
+            if f not in _MODEL_INFO_CACHE:
+                try:
+                    from ultralytics import YOLO
+                    ym = YOLO(full_path)
+                    clss = list(ym.names.values())[:3]
+                    classes_str = ", ".join(clss)
+                    _MODEL_INFO_CACHE[f] = classes_str
+                except Exception:
+                    _MODEL_INFO_CACHE[f] = ""
+            else:
+                classes_str = _MODEL_INFO_CACHE[f]
+
+        class_desc = f" [{classes_str}]" if classes_str else ""
         prefix = "Trained Model:" if f.startswith("trained_") else "Custom Model:"
         models.append({
             "id": f,
-            "name": f"{prefix} {f} ({size_mb} MB)",
+            "name": f"{prefix} {f}{class_desc} ({size_mb} MB)",
             "path": full_path,
             "type": "custom",
             "task": "obb" if "obb" in f.lower() else "detect"

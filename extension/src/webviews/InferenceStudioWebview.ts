@@ -1984,13 +1984,24 @@ export class InferenceStudioWebview {
 
     // Image Inference
     async function runImageInference() {
-      // 1. Mandatory .pt Model Validation
+      // 1. Mandatory .pt Model Validation: Strictly take user-uploaded .pt model!
       let targetModel = null;
       if (modelSourceMode === 'upload') {
         if (uploadedModelData) {
-          targetModel = uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename;
+          targetModel = uploadedModelData.filename || uploadedModelData.model_path || uploadedModelData.resolved_path;
         } else if (customModelFile) {
           targetModel = customModelFile.name;
+        }
+
+        if (!targetModel) {
+          showToast("Please upload your custom .pt model first!", true);
+          const dropZone = document.getElementById('modelDropZone');
+          if (dropZone) {
+            dropZone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            dropZone.style.border = '2px solid #EF4444';
+            setTimeout(() => { if (dropZone) dropZone.style.border = ''; }, 2500);
+          }
+          return;
         }
       } else if (modelSourceMode === 'builtin') {
         const selVal = document.getElementById('modelSelect').value;
@@ -1998,16 +2009,8 @@ export class InferenceStudioWebview {
       }
 
       if (!targetModel) {
-        if (uploadedModelData && (uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename)) {
-          targetModel = uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename;
-        } else {
-          const sel = document.getElementById('modelSelect');
-          if (sel && sel.value) {
-            targetModel = sel.value;
-          } else {
-            targetModel = 'latest';
-          }
-        }
+        showToast("Please select or upload a .pt model before running inference!", true);
+        return;
       }
 
       // 2. Test Image Validation
@@ -2340,7 +2343,6 @@ export class InferenceStudioWebview {
             refreshModelList();
             const compActions = document.getElementById('trainingCompletedActions');
             if (compActions) compActions.style.display = 'flex';
-            autoLoadTrainedModel(activeTrainingJobId || 'job', job.download_url);
           } else if (job.status === 'failed' || job.status === 'cancelled') {
             clearInterval(trainingPollInterval);
             document.getElementById('jobStatusBadge').innerText = job.status.toUpperCase();
