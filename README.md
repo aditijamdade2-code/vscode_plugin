@@ -36,37 +36,84 @@ vs_code_plugin_for_lyra/
 
 ---
 
+## ⚡ Fastest 1-Click Launch (Run 1 Master Script)
+
+You can launch and manage everything with **1 master script**:
+
+| Operating System | Command / Action |
+| :--- | :--- |
+| **Windows** | Double-click **`how_to_run.bat`** *(or run `python how_to_run.py`)* |
+| **macOS & Linux** | Run **`./how_to_run.sh`** *(or run `python3 how_to_run.py`)* |
+
+**What this 1 script does automatically:**
+- Auto-verifies and installs dependencies if missing
+- Releases Port 8000 cross-platform
+- Optionally installs the VS Code extension
+- Starts the Lyra CPU backend engine
+- Automatically opens the web studio in your default browser!
+
+---
+
 ## 🌐 Option 1: Zero-Plugin Live Sharing (Send Them a Link!)
 
 If the other person cannot or does not want to install any `.vsix` plugin files:
-1. Double-click **`share_link.bat`** (or in PowerShell run `.\share_link.ps1`).
+1. Run the share link script:
+   * **macOS & Linux**: `./share_link.sh`
+   * **Windows**: Double-click `share_link.bat` (or in PowerShell run `.\share_link.ps1`)
 2. It automatically creates a secure public HTTPS link (e.g. `https://xxxx.loca.lt`) and copies it to your clipboard.
 3. Send the link to the other person.
 4. **How they open it in their VS Code in 5 seconds:**
-   * In their VS Code, press **`Ctrl + Shift + P`**.
+   * In their VS Code, press **`Ctrl + Shift + P`** (or **`Cmd + Shift + P`** on Mac).
    * Type **`Simple Browser: Show`** and press **Enter**.
    * Paste the link!
    * The complete **Lyra AI Platform**, **YOLO Inference Studio**, and **Chatbot** will open and run right inside their VS Code editor tab!
 
 ---
 
-## 🚀 Option 2: Running Locally on CPU Right Now
+## 🚀 Option 2: Running Locally (Windows, macOS & Linux)
 
-### Step 1: Start the Backend Server
-Run the batch file in the root folder, or execute:
-```bash
-cd backend
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
-```
-* **API Documentation**: [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
-* **Web Dashboard**: [http://127.0.0.1:8000/dashboard](http://127.0.0.1:8000/dashboard)
+### Step 1: Automated Environment Setup
+* **macOS & Linux**:
+  ```bash
+  chmod +x *.sh
+  ./setup.sh
+  ```
+  *(Creates virtualenv, installs Apple Silicon / Intel PyTorch or Linux CPU PyTorch, and sets script permissions)*
 
-### Step 2: Install the VS Code Plugin
-Open a terminal in the root directory and install the pre-built `.vsix`:
-```bash
-code --install-extension extension/lyra-ai-1.0.0.vsix
-```
-*(Alternatively, in VS Code: press `Ctrl+Shift+P` ➔ select **Extensions: Install from VSIX...** ➔ choose `extension/lyra-ai-1.0.0.vsix`).*
+* **Windows**:
+  ```bash
+  python -m venv venv
+  venv\Scripts\activate
+  pip install -r backend\requirements.txt
+  ```
+
+### Step 2: Start the Backend Server
+* **macOS & Linux**:
+  ```bash
+  ./run_backend.sh
+  # Or use the universal Python launcher:
+  python3 run_app.py
+  ```
+* **Windows**:
+  ```bash
+  run_backend.bat
+  # Or in PowerShell:
+  .\run_backend.ps1
+  # Or use the universal Python launcher:
+  python run_app.py
+  ```
+* **Web Dashboard**: [http://127.0.0.1:8000](http://127.0.0.1:8000)
+
+### Step 3: Install the VS Code Plugin
+* **macOS & Linux**:
+  ```bash
+  ./install_plugin.sh
+  ```
+* **Windows**:
+  ```bash
+  install_plugin.bat
+  ```
+*(Alternatively, in VS Code: press `Ctrl+Shift+P` / `Cmd+Shift+P` ➔ select **Extensions: Install from VSIX...** ➔ choose `lyra-ai-1.1.0.vsix`).*
 
 ### Step 3: Use the Extension in VS Code
 1. Click the **Lyra AI** icon in the VS Code Activity Bar (left sidebar).
@@ -84,30 +131,56 @@ code --install-extension extension/lyra-ai-1.0.0.vsix
 
 ---
 
-## ⚡ How to Switch from Local CPU to Your E2E GPU Machine
+## ⚡ Running on Your Ubuntu 22.04 NVIDIA RTX GPU Machine
 
-You have an **E2E GPU machine** available. Here is the seamless zero-code procedure to run heavy 100-epoch training on your GPU:
+When cloning this repository to your **Ubuntu 22.04 RTX GPU machine**, follow these 3 simple steps:
 
-### 1. Run the Backend on the E2E GPU Machine
-1. Copy or git clone the `backend/` directory to your E2E GPU instance:
-   ```bash
-   cd backend
-   pip install -r requirements.txt
-   ```
-2. Start the backend on the GPU instance:
-   ```bash
-   python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
-   ```
-   *The backend automatically detects `torch.cuda.is_available() == True`, recognizes your NVIDIA GPU, and switches to `cuda:0`.*
+### 1. Setup the GPU Environment
+```bash
+git clone <YOUR-REPO-URL>
+cd vs_code_plugin_for_lyra
+chmod +x *.sh
+./setup_gpu.sh
+```
+*What this does automatically:*
+- Detects your NVIDIA RTX GPU via `nvidia-smi`
+- Creates Python virtual environment (`./venv`)
+- Installs PyTorch with CUDA 12.4 acceleration (`backend/requirements-gpu.txt`)
+- Runs a CUDA verification test displaying your GPU model and VRAM
 
-### 2. Connect Your Local VS Code to the E2E GPU
-In your local VS Code on your laptop/desktop:
-1. Click the **Lyra AI** sidebar ➔ click the plug icon next to **Compute & Execution Engine** (or press `Ctrl+Shift+P` ➔ run `Lyra: Configure Backend Connection`).
-2. Enter your E2E GPU machine's IP address:
-   ```
-   http://<YOUR-E2E-GPU-IP>:8000
-   ```
-3. **Done!**
-   - The status bar at the bottom changes to: `$(zap) Lyra: GPU (NVIDIA ...)`.
-   - When you click "Start 100 Epochs Training", the GPU machine executes the full PyTorch CUDA training job.
-   - Live loss graphs, epoch progress, and model weights stream back to your local VS Code in real time!
+### 2. Start the GPU Backend Engine
+```bash
+./run_backend.sh
+# (or directly via Python):
+python3 run_app.py
+```
+*The engine boots on `http://0.0.0.0:8000` with full CUDA acceleration active.*
+
+### 3. Connect from Your Client Machine / VS Code
+* **Option A: Web Browser**  
+  Open `http://<GPU_MACHINE_IP>:8000` from any laptop/browser on the network.
+* **Option B: VS Code Extension**  
+  In your local VS Code:
+  1. Click the **Lyra AI** sidebar -> click the plug icon (or press `Ctrl+Shift+P` -> run `Lyra: Configure Backend Connection`).
+  2. Enter: `http://<GPU_MACHINE_IP>:8000` (or your public tunnel URL from `./share_link.sh`).
+  3. The status bar immediately updates to:  
+     `Lyra: GPU (NVIDIA GeForce RTX ...)`
+  4. All inference runs in ~3ms on CUDA, and custom model training runs at maximum GPU throughput!
+
+---
+
+## How to Deliver to End-Users
+
+### Model 1: Remote GPU Host (Recommended for Protecting IP & Model Weights)
+1. Keep the backend and `.pt` model weights running on your GPU machine.
+2. Send the client only the pre-packaged VS Code extension: `lyra-ai-1.1.0.vsix`.
+3. Client installs the VSIX in VS Code:
+   - Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`) -> `...` menu -> **Install from VSIX...** -> select `lyra-ai-1.1.0.vsix`.
+   - Set backend URL via `Ctrl+Shift+P` -> `Lyra: Configure Backend Connection` -> `http://<GPU_IP>:8000` or `https://<TUNNEL_URL>`.
+
+### Model 2: Self-Hosted / Local Run (Client Runs on Their Own Hardware)
+1. Send the client the complete zipped package.
+2. Client runs:
+   - **Windows**: Double-click `install_plugin.bat`, then double-click `how_to_run.bat`.
+   - **Linux / macOS**: Run `./install_plugin.sh`, then run `./how_to_run.sh`.
+3. Hardware auto-detection automatically selects their local NVIDIA GPU or multi-core CPU.

@@ -78,6 +78,29 @@ class _MetricsModule:
 metrics_module = _MetricsModule()
 
 
+def get_optimal_device(requested_device: str | None = None) -> str:
+    """Auto-detect optimal compute device (NVIDIA CUDA GPU, Apple MPS, or multi-core CPU)."""
+    try:
+        import torch
+        if requested_device:
+            req = str(requested_device).strip().lower()
+            if req in ["cuda", "gpu", "cuda:0"]:
+                if torch.cuda.is_available():
+                    return "cuda:0"
+            elif req == "cpu":
+                return "cpu"
+            elif req in ["mps", "metal"]:
+                if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+                    return "mps"
+        if torch.cuda.is_available():
+            return "cuda:0"
+        elif hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
+            return "mps"
+    except Exception:
+        pass
+    return "cpu"
+
+
 def resolve_yolo_weights(model_path: str) -> tuple[str, str | None]:
     """Resolve a YOLO artifact to a .pt file on CPU. Returns (weights_path, cleanup_dir).
 
@@ -407,11 +430,12 @@ def infer_yolo_detect(
     conf: float = 0.25,
     iou: float = 0.45,
     imgsz: int = 640,
+    device: str | None = None,
 ) -> dict:
-    """Run YOLO CPU inference once and return detections, saving annotation if requested.
+    """Run YOLO inference once and return detections, saving annotation if requested.
 
-    Single-pass CPU execution with rotated bounding boxes (OBB) and standard boxes support.
-    Uses in-memory caching to guarantee fluent, fast execution on CPU.
+    High-speed execution with automatic hardware acceleration (NVIDIA CUDA GPU, Apple MPS, or CPU).
+    Supports rotated bounding boxes (OBB) and standard boxes.
     """
     import cv2
 
@@ -426,6 +450,7 @@ def infer_yolo_detect(
 
     start_time = time.time()
     weights, cleanup_dir = resolve_yolo_weights(model_path)
+    active_device = get_optimal_device(device)
 
     try:
         model = get_yolo_model(weights)
@@ -437,7 +462,7 @@ def infer_yolo_detect(
             imgsz=imgsz,
             verbose=False,
             save=False,
-            device="cpu",
+            device=active_device,
         )
 
         results = model.predict(**predict_kwargs)
@@ -517,7 +542,7 @@ def infer_yolo_detect(
                 "count": 0,
                 "labels": [],
                 "detections": [],
-                "device": "cpu",
+                "device": active_device,
                 "latency_ms": latency_ms,
                 "model": os.path.basename(weights),
                 "classes_in_model": classes_in_model,
@@ -532,7 +557,7 @@ def infer_yolo_detect(
             "count": len(detections),
             "labels": labels,
             "detections": detections,
-            "device": "cpu",
+            "device": active_device,
             "latency_ms": latency_ms,
             "model": os.path.basename(weights),
             "classes_in_model": classes_in_model,
@@ -555,6 +580,7 @@ def infer_yolo_predict(
     conf: float = 0.25,
     iou: float = 0.45,
     imgsz: int = 640,
+    device: str | None = None,
 ) -> str:
     """Top predicted class for an image, optionally saving the annotation."""
     return infer_yolo_detect(
@@ -564,6 +590,7 @@ def infer_yolo_predict(
         conf=conf,
         iou=iou,
         imgsz=imgsz,
+        device=device,
     )["label"]
 
 
@@ -574,6 +601,7 @@ def infer_yolo_save(
     conf: float = 0.25,
     iou: float = 0.45,
     imgsz: int = 640,
+    device: str | None = None,
 ) -> None:
     """Write an annotated copy of image_path to output_path."""
     infer_yolo_predict(
@@ -583,6 +611,7 @@ def infer_yolo_save(
         conf=conf,
         iou=iou,
         imgsz=imgsz,
+        device=device,
     )
 
 
@@ -923,16 +952,28 @@ def start_cpu_training(
     base_model: str = "auto",
     output_dir: str | None = None,
     job_id: str | None = None,
+    device: str | None = None,
 ) -> dict:
-    """Launch non-blocking YOLO CPU training supporting both .zip archives and folder paths."""
+    """Launch non-blocking YOLO training with automatic GPU (CUDA) or CPU acceleration."""
     from ultralytics import YOLO
 
     if not job_id:
-        job_id = f"job_cpu_{int(time.time())}_{random.randint(100, 999)}"
+        job_id = f"job_{int(time.time())}_{random.randint(100, 999)}"
 
     if not output_dir:
         output_dir = os.path.join(os.path.dirname(__file__), "static", "outputs")
     os.makedirs(output_dir, exist_ok=True)
+
+    active_device = get_optimal_device(device)
+    device_name = "CPU Multi-Threading"
+    try:
+        import torch
+        if active_device.startswith("cuda") and torch.cuda.is_available():
+            device_name = f"NVIDIA GPU ({torch.cuda.get_device_name(0)})"
+        elif active_device == "mps":
+            device_name = "Apple Silicon MPS"
+    except Exception:
+        pass
 
     job_record = {
         "id": job_id,
@@ -946,12 +987,13 @@ def start_cpu_training(
         "progress": 0,
         "batch_size": batch_size,
         "imgsz": imgsz,
-        "device": "cpu",
+        "device": active_device,
+        "device_info": device_name,
         "loss": 0.0,
         "mAP50": 0.0,
         "best_model_path": None,
         "download_url": None,
-        "logs": [f"CPU Training job started for {epochs} epoch(s)..."],
+        "logs": [f"Training job started for {epochs} epoch(s) on {device_name}..."],
         "start_time": time.time(),
         "elapsed_seconds": 0
     }
@@ -1014,12 +1056,15 @@ def start_cpu_training(
 
                     msg = f"Epoch {cur_ep}/{tot_ep} completed. Loss: {job['loss']}"
                     job["logs"].append(msg)
-                    logger.info("[CPU Training] %s", msg)
+                    logger.info("[Training Engine] %s", msg)
 
             model.add_callback("on_train_epoch_end", on_train_epoch_end)
 
             runs_dir = os.path.join(output_dir, "runs", job_id)
             os.makedirs(runs_dir, exist_ok=True)
+
+            # On Linux GPU servers, multiple workers maximize DataLoader throughput
+            train_workers = min(8, os.cpu_count() or 4) if (os.name != "nt" and str(active_device).startswith("cuda")) else 0
 
             model.train(
                 data=yaml_path,
@@ -1029,8 +1074,8 @@ def start_cpu_training(
                 project=runs_dir,
                 name="train",
                 exist_ok=True,
-                device="cpu",
-                workers=0,  # Single-process avoids Windows multiprocessing spawn freeze
+                device=active_device,
+                workers=train_workers,
                 verbose=False
             )
 

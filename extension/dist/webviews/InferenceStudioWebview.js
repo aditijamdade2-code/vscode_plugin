@@ -13,8 +13,8 @@ class InferenceStudioWebview {
         const column = vscode.window.activeTextEditor
             ? vscode.window.activeTextEditor.viewColumn
             : undefined;
-        // If opening a camera tab or forceNew is requested, allow opening multiple instances without restriction!
-        if (!forceNew && initialTab !== 'webcam' && InferenceStudioWebview.currentPanel) {
+        // Reveal existing single studio panel if already open - NO extra tabs!
+        if (InferenceStudioWebview.currentPanel) {
             InferenceStudioWebview.currentPanel._panel.reveal(column);
             if (initialImagePath) {
                 InferenceStudioWebview.currentPanel.setImagePath(initialImagePath);
@@ -27,12 +27,8 @@ class InferenceStudioWebview {
             }
             return;
         }
-        const targetColumn = (InferenceStudioWebview.panels.size > 0 && initialTab === 'webcam')
-            ? vscode.ViewColumn.Beside
-            : (column || vscode.ViewColumn.One);
-        const title = initialTab === 'webcam'
-            ? `Lyra: Live Camera Feed ${InferenceStudioWebview.panels.size > 0 ? `(#${InferenceStudioWebview.panels.size + 1})` : ''}`
-            : 'Lyra: CPU Vision & Training Studio';
+        const targetColumn = column || vscode.ViewColumn.One;
+        const title = 'Lyra AI Studio';
         const panel = vscode.window.createWebviewPanel('lyraInferenceStudio', title, targetColumn, {
             enableScripts: true,
             retainContextWhenHidden: true
@@ -131,9 +127,6 @@ class InferenceStudioWebview {
                     const url = apiClient_1.LyraApiClient.getBaseUrl();
                     vscode.env.openExternal(vscode.Uri.parse(url));
                     break;
-                case 'openAnotherCameraTab':
-                    InferenceStudioWebview.createOrShow(this._extensionUri, undefined, 'webcam', undefined, true);
-                    break;
             }
         }, null, this._disposables);
     }
@@ -163,7 +156,7 @@ class InferenceStudioWebview {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lyra — CPU Vision & Training Studio</title>
+  <title>Lyra AI Studio — Vision & Training</title>
   <!-- Google Fonts: Urbanist & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -953,6 +946,60 @@ class InferenceStudioWebview {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+
+    /* Professional Step Guidance Card */
+    .guidance-card {
+      background: rgba(8, 14, 34, 0.7);
+      border: 1px solid rgba(95, 185, 221, 0.2);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+
+    .guidance-title {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--accent-highlight);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .guidance-steps {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .guidance-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .guidance-num {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid var(--accent-cyan);
+      color: #FFFFFF;
+      font-size: 0.64rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .guidance-step b {
+      color: #FFFFFF;
+    }
   </style>
 </head>
 <body>
@@ -963,7 +1010,7 @@ class InferenceStudioWebview {
       <div class="brand-logo">
         LYRA <span class="accent">AI STUDIO</span>
       </div>
-      <span class="badge-pill" id="cpuSpecsBadge">8 Cores • Ultra-Fast CPU</span>
+      <span class="badge-pill" id="cpuSpecsBadge">Hardware Engine Initializing...</span>
     </div>
 
     <!-- Segmented Navigation Tabs -->
@@ -993,7 +1040,26 @@ class InferenceStudioWebview {
     <div class="panel">
       <div class="panel-title">
         <span>Inference Controls</span>
-        <span class="badge-pill" id="modelTypeBadge">CPU Nano</span>
+        <span class="badge-pill" id="modelTypeBadge">YOLOv8 Nano</span>
+      </div>
+
+      <!-- Step Guidance Card -->
+      <div class="guidance-card">
+        <div class="guidance-title">Workflow Guidance</div>
+        <div class="guidance-steps">
+          <div class="guidance-step">
+            <span class="guidance-num">1</span>
+            <span><b>Select Model:</b> Upload custom <code>.pt</code> weights, choose a sample, or select built-in YOLO.</span>
+          </div>
+          <div class="guidance-step">
+            <span class="guidance-num">2</span>
+            <span><b>Select Image:</b> Click to choose a test image or click a sample below.</span>
+          </div>
+          <div class="guidance-step">
+            <span class="guidance-num">3</span>
+            <span><b>Run Inference:</b> Click <b>Run Inference</b> to view detected boxes and scores.</span>
+          </div>
+        </div>
       </div>
 
       <!-- Model Selection Mode (Tabs) -->
@@ -1115,7 +1181,7 @@ class InferenceStudioWebview {
 
       <!-- Primary Inference Button -->
       <button class="btn-primary" id="btnRunInference" onclick="runImageInference()">
-        Run CPU Inference
+        Run Inference
       </button>
     </div>
 
@@ -1161,17 +1227,29 @@ class InferenceStudioWebview {
   <!-- TAB 2: LIVE WEBCAM STREAM -->
   <div id="webcamTabSection" class="main-grid" style="\${initialTab === 'webcam' ? '' : 'display:none;'}">
     <div class="panel">
-      <div class="panel-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+      <div class="panel-title">
         <span>Webcam Controls</span>
-        <div style="display:flex; align-items:center; gap:6px;">
-          <span class="badge-pill" style="background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.4); color:#34D399; font-size:0.68rem;">Multi-Tab Open (No Restrictions)</span>
-          <button type="button" class="btn-secondary" onclick="openAnotherCameraTab()" style="padding:2px 8px; font-size:0.7rem; border-color:var(--accent-cyan); color:#38BDF8; font-weight:700; cursor:pointer;" title="Open an additional live camera stream tab concurrently">Open Another Camera Tab</button>
-        </div>
+        <span class="badge-pill" id="webcamStatusBadge">Ready</span>
       </div>
 
-      <p style="font-size: 0.76rem; color: var(--text-muted); line-height: 1.4;">
-        Streams live camera frames directly through the CPU YOLO engine using lightweight 416px resolution for fluid framerates.
-      </p>
+      <!-- Step Guidance Card -->
+      <div class="guidance-card">
+        <div class="guidance-title">Live Stream Guidance</div>
+        <div class="guidance-steps">
+          <div class="guidance-step">
+            <span class="guidance-num">1</span>
+            <span><b>Select Model:</b> Upload custom <code>.pt</code> weights or use built-in YOLO model.</span>
+          </div>
+          <div class="guidance-step">
+            <span class="guidance-num">2</span>
+            <span><b>Parameters:</b> Adjust confidence threshold and resolution for real-time throughput.</span>
+          </div>
+          <div class="guidance-step">
+            <span class="guidance-num">3</span>
+            <span><b>Start Feed:</b> Click <b>Start Live Stream</b> to process live camera frames.</span>
+          </div>
+        </div>
+      </div>
 
       <!-- Model Weights for Webcam -->
       <div class="control-group" style="margin-bottom:6px;">
@@ -1276,7 +1354,26 @@ class InferenceStudioWebview {
     <div class="panel">
       <div class="panel-title">
         <span>Training Setup</span>
-        <span class="badge-pill">CPU Engine</span>
+        <span class="badge-pill" id="trainEngineBadge">YOLOv8 Engine</span>
+      </div>
+
+      <!-- Step Guidance Card -->
+      <div class="guidance-card">
+        <div class="guidance-title">Training Guidance</div>
+        <div class="guidance-steps">
+          <div class="guidance-step">
+            <span class="guidance-num">1</span>
+            <span><b>Dataset:</b> Upload a dataset <code>.ZIP</code> (Roboflow / YOLO format) or select local folder with <code>data.yaml</code>.</span>
+          </div>
+          <div class="guidance-step">
+            <span class="guidance-num">2</span>
+            <span><b>Parameters:</b> Configure architecture, target epochs (1-10), and batch size.</span>
+          </div>
+          <div class="guidance-step">
+            <span class="guidance-num">3</span>
+            <span><b>Launch:</b> Click <b>Launch Training</b> to monitor live progress and export trained weights (<code>best.pt</code>).</span>
+          </div>
+        </div>
       </div>
 
       <!-- Segmented Input Mode Selector -->
@@ -1366,7 +1463,7 @@ class InferenceStudioWebview {
 
       <!-- Primary Training Button -->
       <button class="btn-primary" id="btnStartTraining" onclick="startTraining()">
-        Launch CPU Training
+        Launch Training
       </button>
 
       <button class="btn-danger" id="btnCancelTraining" onclick="cancelTraining()" style="display:none;">
@@ -1379,7 +1476,7 @@ class InferenceStudioWebview {
       <div class="training-dashboard">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <div>
-            <h3 style="font-size:0.95rem; font-weight:800; color:#FFFFFF;">CPU Training Progress</h3>
+            <h3 style="font-size:0.95rem; font-weight:800; color:#FFFFFF;">Training Progress</h3>
             <span id="jobIdLabel" style="font-size:0.72rem; color:var(--text-muted); font-family:var(--font-mono);">No active training job</span>
           </div>
           <span class="badge-pill" id="jobStatusBadge">Ready</span>
@@ -1418,9 +1515,7 @@ class InferenceStudioWebview {
             Download Weights (.pt)
           </a>
         </div>
-        <a id="downloadModelBtnLegacy" style="display:none;"
-          Download Trained Model (.pt)
-        </a>
+
 
         <!-- Terminal Console -->
         <div class="terminal-container">
@@ -1476,8 +1571,26 @@ class InferenceStudioWebview {
         if (res.ok) {
           const data = await res.json();
           dot.className = "status-dot online";
-          document.getElementById('cpuSpecsBadge').innerText = \`\${data.cpu_cores} Cores • \${data.engine}\`;
-          showToast(\`Backend online: \${data.engine} (\${data.cpu_cores} Cores)\`);
+          const isGpu = !!data.cuda_available;
+          const engineLabel = isGpu ? (data.gpu_name ? ('GPU: ' + data.gpu_name) : 'NVIDIA CUDA GPU') : (data.engine || 'CPU Engine');
+          document.getElementById('cpuSpecsBadge').innerText = engineLabel;
+          const devB = document.getElementById('deviceBadge');
+          if (devB) {
+            devB.innerText = isGpu ? (data.gpu_name || 'NVIDIA CUDA GPU') : \`\${data.cpu_cores || 4} Cores CPU\`;
+          }
+          const trnB = document.getElementById('trainEngineBadge');
+          if (trnB) {
+            trnB.innerText = isGpu ? 'CUDA GPU' : 'CPU Engine';
+          }
+          const runB = document.getElementById('btnRunInference');
+          if (runB) {
+            runB.innerText = isGpu ? 'Run GPU Inference' : 'Run Inference';
+          }
+          const trnStartB = document.getElementById('btnStartTraining');
+          if (trnStartB) {
+            trnStartB.innerText = isGpu ? 'Launch GPU Training' : 'Launch Training';
+          }
+          showToast(\`Backend online: \${engineLabel}\`);
           refreshModelList();
         } else {
           throw new Error('Status not ok');
@@ -1975,7 +2088,7 @@ class InferenceStudioWebview {
       if (overlay) overlay.style.display = 'flex';
 
       btn.disabled = true;
-      btn.innerText = "Analyzing on CPU...";
+      btn.innerText = "Analyzing...";
       btn.style.boxShadow = "0 0 20px rgba(6, 182, 212, 0.8)";
       showToast("Running CPU inference with " + (targetModel || "YOLO") + "...");
 
@@ -2076,14 +2189,14 @@ class InferenceStudioWebview {
           previewData.image_base64 = \`[base64 string: \${Math.round(previewData.image_base64.length / 1024)} KB]\`;
         }
         document.getElementById('rawJsonOutput').innerText = JSON.stringify(previewData, null, 2);
-        showToast(\`Real CPU Inference: \${detections.length} object(s) detected with \${data.model_used} (\${data.latency_ms}ms)\`);
+        showToast(\`Inference complete: \${detections.length} object(s) detected with \${data.model_used} (\${data.latency_ms}ms)\`);
       } catch (err) {
         showToast("Error: " + err.message, true);
       } finally {
         const overlay = document.getElementById('inferenceLoadingOverlay');
         if (overlay) overlay.style.display = 'none';
         btn.disabled = false;
-        btn.innerText = "Run CPU Inference";
+        btn.innerText = "Run Inference";
         btn.style.boxShadow = "";
       }
     }
@@ -2091,13 +2204,7 @@ class InferenceStudioWebview {
     // Live Webcam (Multi-Tab Concurrent Broadcast Hub)
     const webcamClientId = 'cam_' + Math.random().toString(36).substring(2, 9);
 
-    function openAnotherCameraTab() {
-      if (typeof vscode !== 'undefined') {
-        vscode.postMessage({ command: 'openAnotherCameraTab' });
-      } else {
-        window.open(getBackendUrl() + '/?tab=webcam', '_blank');
-      }
-    }
+
 
     async function startWebcam() {
       const base = getBackendUrl();
@@ -2147,7 +2254,7 @@ class InferenceStudioWebview {
 
       feed.src = \`\${base}/video_feed?client_id=\${webcamClientId}&model_name=\${encodeURIComponent(model)}&conf=\${conf}&imgsz=\${imgsz}&t=\${Date.now()}\`;
       isWebcamRunning = true;
-      showToast("Live Webcam Stream started on CPU (Multi-Tab Active)");
+      showToast("Live Webcam Stream started");
     }
 
     function stopWebcam() {
@@ -2243,7 +2350,7 @@ class InferenceStudioWebview {
         btnStart.style.display = 'none';
         btnCancel.style.display = 'block';
 
-        showToast(\`CPU Training launched for \${epochs} epoch(s)!\`);
+        showToast(\`Training launched for \${epochs} epoch(s)!\`);
         startTrainingPolling(d.job_id);
       } catch (err) {
         showToast("Training launch failed: " + err.message, true);

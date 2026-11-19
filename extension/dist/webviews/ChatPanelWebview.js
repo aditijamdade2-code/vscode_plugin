@@ -416,7 +416,6 @@ class ChatPanelWebview {
 <body>
   <div class="chat-header">
     <div class="header-title">
-      <span></span>
       <span>LYRA AI ASSISTANT</span>
     </div>
     <div class="header-actions">
@@ -427,7 +426,7 @@ class ChatPanelWebview {
 
   <div class="studio-banner">
     <button class="btn-studio" onclick="openWorkshopAction()">
-      <span></span> Open CPU Vision & Training Studio
+      Open AI Vision & Training Studio
     </button>
   </div>
 
@@ -437,15 +436,15 @@ class ChatPanelWebview {
 
   <div class="typing-indicator" id="typingIndicator">
     <div class="spinner"></div>
-    <span>Lyra AI is thinking...</span>
+    <span>Lyra AI is processing...</span>
   </div>
 
   <div class="error-banner" id="errorBanner"></div>
 
   <div class="quick-chips">
-    <div class="chip" onclick="explainCodeAction()"> Explain Code</div>
-    <div class="chip" onclick="sendQuickPrompt('How does YOLOv8-OBB training work on CPU?')"> YOLO-OBB Info</div>
-    <div class="chip" onclick="sendQuickPrompt('How do I upload a .zip dataset for CPU training?')"> Dataset Zip Guide</div>
+    <div class="chip" onclick="explainCodeAction()">Explain Code</div>
+    <div class="chip" onclick="sendQuickPrompt('How does YOLOv8-OBB training work in Lyra?')">YOLO-OBB Info</div>
+    <div class="chip" onclick="sendQuickPrompt('How do I upload a .zip dataset for training?')">Dataset Zip Guide</div>
   </div>
 
   <div class="chat-footer">
@@ -455,7 +454,7 @@ class ChatPanelWebview {
     </div>
     <div class="footer-hints">
       <span>Enter: Send | Shift+Enter: New line</span>
-      <span style="color: var(--primary-light);"> CPU Engine</span>
+      <span style="color: var(--primary-light);">Hardware Accelerated</span>
     </div>
   </div>
 

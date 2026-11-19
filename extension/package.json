@@ -52,7 +52,7 @@
         },
         {
           "id": "lyra-devices",
-          "name": "Compute Engine (CPU)"
+          "name": "Compute Engine"
         }
       ]
     },
@@ -84,17 +84,17 @@
       },
       {
         "command": "lyra.openTrainingDashboard",
-        "title": "Lyra: Open Live Training Dashboard & Charts",
+        "title": "Lyra: Open Model Training Dashboard",
         "icon": "$(graph-line)"
       },
       {
         "command": "lyra.openInferenceStudio",
-        "title": "Lyra: Open OBB Inference Visualizer",
+        "title": "Lyra: Open Inference Studio",
         "icon": "$(eye)"
       },
       {
         "command": "lyra.openCameraTab",
-        "title": "Lyra: Open Live Camera / Webcam Tab (Unrestricted)",
+        "title": "Lyra: Open Live Camera Feed",
         "icon": "$(device-camera-video)"
       },
       {

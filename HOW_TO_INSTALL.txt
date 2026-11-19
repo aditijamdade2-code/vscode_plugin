@@ -1,61 +1,107 @@
 ========================================================================
        ARENESHA AI LABS — LYRA CPU VISION & TRAINING STUDIO
+       Cross-Platform Guide: Windows, macOS, and Linux
 ========================================================================
+
+>>> FASTEST 1-CLICK LAUNCH (RUN THIS 1 SCRIPT):
+------------------------------------------------------------------------
+• On Windows:       Double-click "how_to_run.bat"  (or: python how_to_run.py)
+• On macOS & Linux: Run "./how_to_run.sh"          (or: python3 how_to_run.py)
+
+This 1 master script handles everything:
+  - Verifies & installs dependencies
+  - Checks & frees Port 8000
+  - Installs the VS Code plugin (optional)
+  - Starts the backend engine
+  - Automatically pops up the studio in your browser!
+------------------------------------------------------------------------
 
 CLIENT SETUP & USAGE GUIDE (3 EASY STEPS)
 ------------------------------------------------------------------------
 
-STEP 1: Install the VS Code Plugin
+STEP 1: Install Dependencies & Setup Environment
 ------------------------------------------------------------------------
-Method A (Automated):
-  - Simply double-click "install_plugin.bat".
-  - The plugin is installed into Visual Studio Code automatically.
+• On macOS & Linux:
+  Open terminal in this directory and run:
+    chmod +x *.sh
+    ./setup.sh
+  This automatically:
+    - Creates a Python virtual environment (./venv)
+    - Installs PyTorch (with Apple Silicon Metal/MPS on Mac, or CPU on Linux)
+    - Installs all dependencies (Flask, Ultralytics YOLOv8, OpenCV, psutil)
+    - Sets execution permissions on all scripts
 
-Method B (Manual inside VS Code):
-  - Open Visual Studio Code.
-  - Press Ctrl + Shift + X (Opens Extensions panel).
-  - Click the "..." (three dots) icon at the top-right of the Extensions panel.
-  - Click "Install from VSIX...".
-  - Select "lyra-ai-1.1.0.vsix" (or "lyra-ai-1.0.0.vsix").
-  - IMPORTANT: Close any open "Lyra" tabs and reload the window:
-    Press Ctrl + Shift + P -> type "Reload Window" -> press Enter
-    (or restart VS Code) so the new version is loaded!
+• On Windows:
+  Open Command Prompt or PowerShell in this directory:
+    python -m venv venv
+    venv\Scripts\activate
+    pip install -r backend\requirements.txt
 
 
 STEP 2: Start the Local CPU Vision & Training Engine
 ------------------------------------------------------------------------
-- Double-click "run_backend.bat" (or run: .\run_backend.ps1).
-- The CPU-optimized engine starts on http://127.0.0.1:8000.
-  (Note: You can also start it directly from inside VS Code by clicking
-   "Start Backend Engine" in the sidebar).
+• On macOS & Linux:
+    ./run_backend.sh
+    (OR run directly with Python: python3 run_app.py)
+
+• On Windows:
+    Double-click run_backend.bat
+    (OR in PowerShell: .\run_backend.ps1)
+    (OR run directly with Python: python run_app.py)
+
+The CPU-optimized engine will start on http://127.0.0.1:8000.
+(Port 8000 is automatically checked and freed cross-platform).
 
 
-STEP 3: Open the Studio in VS Code
+STEP 3: Install the VS Code Plugin
 ------------------------------------------------------------------------
-- In VS Code, look at the bottom-right status bar:
-  Click: "$(zap) Lyra: CPU Studio"
-  OR
-  Click the Lyra AI icon on the left Activity Bar -> click "⚡ Open Lyra CPU Vision & Training Studio".
+Method A (Automated script):
+  • macOS & Linux:  ./install_plugin.sh
+  • Windows:        Double-click install_plugin.bat
 
-- The 3-tab Studio opens inside your VS Code editor tab:
-  1. 🖼️ Image Inference (CPU Nano):
-     - Choose target model: Preloaded YOLOv8n-OBB, YOLOv8n, or upload a custom .pt / .zip.
+Method B (Manual inside VS Code):
+  1. Open Visual Studio Code.
+  2. Press:
+     - Windows / Linux: Ctrl + Shift + X
+     - macOS:           Cmd + Shift + X
+  3. Click the "..." (three dots) icon at the top-right of Extensions panel.
+  4. Select "Install from VSIX...".
+  5. Choose "lyra-ai-1.1.0.vsix" (in the project root).
+  6. Reload VS Code (Cmd+Shift+P / Ctrl+Shift+P -> "Developer: Reload Window").
+
+
+STEP 4: Open & Use the Studio in VS Code
+------------------------------------------------------------------------
+- Look at the bottom-right status bar in VS Code:
+  Click: "⚡ Lyra: CPU Studio"
+  OR
+  Click the Lyra AI icon in the left Activity Bar -> click "⚡ Open Lyra CPU Vision & Training Studio".
+
+- The 3-tab Studio runs inside your VS Code tab:
+  1. Image Inference (CPU Nano):
+     - Choose target model: YOLOv8n, YOLOv8n-OBB, or upload your custom .pt / .zip.
      - Drag & drop or select any image (JPG, PNG, WEBP).
-     - Adjust Confidence & IOU thresholds.
-     - Click "⚡ Run CPU Inference" -> Instant detections & bounding boxes (<30ms cached).
-  2. 📹 Live Webcam Stream:
-     - Select target model.
-     - Click "▶️ Start Webcam" -> Real-time CPU YOLO camera stream starts inside VS Code.
-     - Click "⏹️ Stop Webcam" -> Stops streaming and releases the camera.
-  3. 🚀 CPU Model Training:
-     - Dataset Input (Two options supported):
-       * Option A: 📦 Direct .ZIP Upload (Drag & drop or select your dataset .zip
-         exported from Label Studio, Roboflow, CVAT, or standard YOLO format).
-       * Option B: 📂 Local Path (Enter directory path or data.yaml path, or click
-         "Load Demo" for instant built-in sample dataset).
-     - Model Architecture: Select "Auto-detect" (automatically matches dataset to
-       standard bounding boxes or OBB polygons), or choose yolov8n.pt / yolov8n-obb.pt.
-     - Select epochs (1 to 10 for fast CPU training) and batch size (4).
-     - Click "🚀 Launch CPU Training" -> Watch real-time progress bar, loss, and elapsed time.
-     - Download the trained weights (.pt) with 1 click when complete.
+     - Adjust Confidence & IOU sliders.
+     - Click "Run CPU Inference" -> Instant detections & bounding boxes (<30ms).
+  2. Live Webcam Stream:
+     - Real-time CPU YOLO camera stream (DirectShow on Windows, AVFoundation on macOS, V4L2 on Linux).
+     - Multi-tab concurrent streams supported without camera lockouts.
+  3. CPU Model Training:
+     - Upload dataset .ZIP or point to a local directory / data.yaml.
+     - Click "Launch CPU Training" -> Watch real-time epoch telemetry and loss curves.
+     - Click "Test Trained Model in Inference Studio" or "Download Weights (.pt)".
+
+------------------------------------------------------------------------
+ZERO-PLUGIN OPTION: Live Link Sharing (Share with Anyone in 5 Seconds)
+------------------------------------------------------------------------
+If the other person cannot or does not want to install any .vsix files:
+  1. Run:
+     • macOS & Linux: ./share_link.sh
+     • Windows:       share_link.bat (or .\share_link.ps1)
+  2. A secure public HTTPS link is created and copied to your clipboard.
+  3. Send the link to the other person.
+  4. They open it inside their VS Code in 5 seconds:
+     - Press: Ctrl + Shift + P (or Cmd + Shift + P on Mac)
+     - Type: Simple Browser: Show
+     - Paste the link!
 ========================================================================

@@ -3,12 +3,13 @@ import shutil
 import zipfile
 from pathlib import Path
 
-WORKSPACE = Path(r"c:\Users\Admin\Desktop\vs_code_plugin_for_lyra")
-DEST_DESKTOP = Path(r"C:\Users\Admin\Desktop\Lyra_AI_Package.zip")
-DEST_DOWNLOADS = Path(r"C:\Users\Admin\Downloads\Lyra_AI_Package.zip")
+WORKSPACE = Path(__file__).resolve().parent
+HOME = Path.home()
+DEST_DESKTOP = HOME / "Desktop" / "Lyra_AI_Package.zip"
+DEST_DOWNLOADS = HOME / "Downloads" / "Lyra_AI_Package.zip"
 DEST_STATIC = WORKSPACE / "backend" / "static" / "Lyra_AI_Package.zip"
 
-EXCLUDE_DIRS = {"node_modules", ".git", ".vscode-test", ".system_generated", ".tempmediaStorage", "__pycache__"}
+EXCLUDE_DIRS = {"node_modules", ".git", ".vscode-test", ".system_generated", ".tempmediaStorage", "__pycache__", "outputs", "tmp_det", "runs", "extracted_*"}
 EXCLUDE_EXTS = {".pyc", ".log", ".tmp"}
 
 print("Packaging project into zip...")
@@ -29,15 +30,20 @@ with zipfile.ZipFile(temp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.write(file_path, arcname=str(rel_path))
 
 # Copy to final destinations
-shutil.copyfile(temp_zip, DEST_DESKTOP)
-shutil.copyfile(temp_zip, DEST_DOWNLOADS)
+DEST_STATIC.parent.mkdir(parents=True, exist_ok=True)
 shutil.copyfile(temp_zip, DEST_STATIC)
+print(f"Created: {DEST_STATIC} ({round(DEST_STATIC.stat().st_size / (1024*1024), 2)} MB)")
+
+for dest in [DEST_DESKTOP, DEST_DOWNLOADS]:
+    try:
+        if dest.parent.exists():
+            shutil.copyfile(temp_zip, dest)
+            print(f"Created: {dest} ({round(dest.stat().st_size / (1024*1024), 2)} MB)")
+    except Exception as e:
+        pass
+
 try:
     if os.path.exists(temp_zip):
         os.remove(temp_zip)
 except Exception:
     pass
-
-print(f"Created: {DEST_DESKTOP} ({round(DEST_DESKTOP.stat().st_size / (1024*1024), 2)} MB)")
-print(f"Created: {DEST_DOWNLOADS} ({round(DEST_DOWNLOADS.stat().st_size / (1024*1024), 2)} MB)")
-print(f"Created: {DEST_STATIC} ({round(DEST_STATIC.stat().st_size / (1024*1024), 2)} MB)")

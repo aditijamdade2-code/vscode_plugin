@@ -35,6 +35,7 @@ from pathlib import Path
 from arenesha_engine import (
     resolve_yolo_weights,
     get_yolo_model,
+    get_optimal_device,
     infer_yolo_detect,
     infer_yolo_predict,
     infer_yolo_save,
@@ -237,6 +238,7 @@ def run_image_inference():
 
     output_name = f"result_{uuid.uuid4().hex}.jpg"
     output_path = os.path.join(OUTPUT_DIR, output_name)
+    device_req = request.form.get("device") or request.form.get("device_used") or "auto"
 
     try:
         det_result = infer_yolo_detect(
@@ -245,7 +247,8 @@ def run_image_inference():
             output_path=output_path,
             conf=conf,
             iou=iou,
-            imgsz=imgsz
+            imgsz=imgsz,
+            device=device_req
         )
 
         b64_str = ""
@@ -284,7 +287,7 @@ def run_image_inference():
             "latency_ms": det_result.get("latency_ms", 0.0),
             "model_used": det_result.get("model", model_basename),
             "is_custom_model": is_custom,
-            "device_used": "cpu",
+            "device_used": det_result.get("device", "cuda:0" if (hasattr(cv2, "cuda") or ("torch" in sys.modules and getattr(sys.modules["torch"], "cuda", None) and sys.modules["torch"].cuda.is_available())) else "cpu"),
             "suggestion": suggestion,
             "suggested_model": suggested_model
         })
@@ -332,8 +335,19 @@ class CameraBroadcastHub:
         if self.camera is not None and self.camera.isOpened():
             self.hardware_opened = True
             return
-        # Try DirectShow first on Windows, then default ANY
-        for backend in [cv2.CAP_DSHOW, cv2.CAP_ANY]:
+
+        # Select best camera backend based on operating system (Windows, macOS, Linux)
+        backends = []
+        if sys.platform == "win32":
+            backends = [cv2.CAP_DSHOW, cv2.CAP_ANY]
+        elif sys.platform == "darwin":
+            backends = [cv2.CAP_AVFOUNDATION, cv2.CAP_ANY]
+        elif sys.platform.startswith("linux"):
+            backends = [cv2.CAP_V4L2, cv2.CAP_ANY]
+        else:
+            backends = [cv2.CAP_ANY]
+
+        for backend in backends:
             try:
                 cap = cv2.VideoCapture(0, backend)
                 if cap.isOpened():
@@ -436,9 +450,10 @@ def generate_frames(client_id: str, model_name: str, conf: float = 0.25, imgsz: 
 
             last_sent_ts = ts
             annotated = raw_frame
+            active_dev = get_optimal_device()
             if model is not None:
                 try:
-                    results = model.predict(source=raw_frame, conf=conf, imgsz=imgsz, verbose=False, device="cpu")
+                    results = model.predict(source=raw_frame, conf=conf, imgsz=imgsz, verbose=False, device=active_dev)
                     res = results[0]
                     raw_dets = []
                     if hasattr(res, "obb") and res.obb is not None and len(res.obb) > 0:
@@ -473,7 +488,8 @@ def generate_frames(client_id: str, model_name: str, conf: float = 0.25, imgsz: 
 
             with camera_hub.lock:
                 tab_count = len(camera_hub.active_clients)
-            cv2.putText(annotated, f"CPU Engine | {os.path.basename(model_name)} | {tab_count} Active Stream(s)", (15, 460), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 200), 1)
+            dev_label = "CUDA GPU" if str(active_dev).startswith("cuda") else "CPU"
+            cv2.putText(annotated, f"{dev_label} Engine | {os.path.basename(model_name)} | {tab_count} Active Stream(s)", (15, 460), cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0, 255, 200), 1)
 
             ret, buffer = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 80])
             if ret:
@@ -519,11 +535,12 @@ def start_webcam():
 
         model = get_yolo_model(resolved_weights)
         camera_hub.register_client(client_id)
+        active_dev = get_optimal_device()
         return jsonify({
             "status": "Webcam started",
             "client_id": client_id,
             "model": os.path.basename(resolved_weights),
-            "device": "cpu",
+            "device": active_dev,
             "active_streams": len(camera_hub.active_clients),
             "camera_open": camera_hub.is_hardware_camera_open()
         })
@@ -604,7 +621,8 @@ def api_webcam_frame():
             return jsonify({"error": "Failed to decode frame"}), 400
 
         start_t = time.time()
-        results = model.predict(source=img, conf=conf, imgsz=imgsz, verbose=False, device="cpu")
+        active_dev = get_optimal_device()
+        results = model.predict(source=img, conf=conf, imgsz=imgsz, verbose=False, device=active_dev)
         latency = round((time.time() - start_t) * 1000, 1)
 
         raw_dets = []
@@ -637,7 +655,8 @@ def api_webcam_frame():
 
         detections = filter_highest_confidence_per_object(raw_dets, iou_thresh=0.40, containment_thresh=0.60)
         annotated = draw_prominent_detections(img.copy(), detections)
-        cv2.putText(annotated, f"CPU Engine | {latency}ms", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 200), 2)
+        dev_label = "CUDA GPU" if str(active_dev).startswith("cuda") else "CPU"
+        cv2.putText(annotated, f"{dev_label} Engine | {latency}ms", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 200), 2)
 
         _, buf = cv2.imencode(".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, 80])
         b64 = base64.b64encode(buf.tobytes()).decode("utf-8")
@@ -647,7 +666,8 @@ def api_webcam_frame():
             "annotated_image": f"data:image/jpeg;base64,{b64}",
             "count": len(detections),
             "detections": detections,
-            "latency_ms": latency
+            "latency_ms": latency,
+            "device": active_dev
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -695,6 +715,8 @@ def api_train_start():
         else:
             dataset_source = create_sample_dataset_if_missing(sample_dir)
 
+    device_choice = data.get("device") or "auto"
+
     try:
         job = start_cpu_training(
             dataset_source=dataset_source,
@@ -702,13 +724,17 @@ def api_train_start():
             batch_size=batch_size,
             imgsz=imgsz,
             base_model=base_model,
-            output_dir=OUTPUT_DIR
+            output_dir=OUTPUT_DIR,
+            device=device_choice
         )
+        dev_label = job.get("device_info", "CUDA / CPU Engine")
         return jsonify({
             "success": True,
             "job_id": job["id"],
             "job": job,
-            "message": f"CPU Training launched for {epochs} epochs on {base_model}"
+            "device": job.get("device"),
+            "device_info": dev_label,
+            "message": f"Training launched on {dev_label} for {epochs} epochs on {base_model}"
         })
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400
@@ -761,27 +787,86 @@ def api_dataset_validate():
     return jsonify({"valid": valid, "message": msg})
 
 
-# ---------------- SYSTEM & MODELS INFO (CPU) ----------------
+# ---------------- SYSTEM & MODELS INFO (GPU & CPU) ----------------
 @app.route("/api/health")
 def api_health():
+    cuda_avail = False
+    gpu_name = None
+    vram_gb = None
+    try:
+        import torch
+        cuda_avail = torch.cuda.is_available()
+        if cuda_avail:
+            gpu_name = torch.cuda.get_device_name(0)
+            props = torch.cuda.get_device_properties(0)
+            vram_gb = round(props.total_memory / (1024 ** 3), 1)
+    except Exception:
+        pass
+
+    if cuda_avail:
+        engine_str = f"NVIDIA CUDA Acceleration ({gpu_name} • {vram_gb} GB VRAM)"
+        active_dev = "cuda:0"
+    else:
+        engine_str = "Ultra-Fast CPU Engine"
+        active_dev = "cpu"
+
     return jsonify({
         "status": "ok",
         "service": "AreneSha AI Labs",
         "platform": "Lyra Inference & Training Studio",
-        "engine": "Ultra-Fast CPU Engine",
+        "engine": engine_str,
+        "cuda_available": cuda_avail,
+        "gpu_name": gpu_name,
+        "vram_gb": vram_gb,
+        "active_device": active_dev,
         "cpu_cores": os.cpu_count() or 4
     })
 
 
 @app.route("/api/devices")
 def get_devices():
+    cuda_avail = False
+    devs = []
+    active_dev = "cpu"
+    mode = "CPU Mode • Intel/AMD Optimized"
+    torch_ver = "unknown"
+    try:
+        import torch
+        torch_ver = torch.__version__
+        cuda_avail = torch.cuda.is_available()
+        if cuda_avail:
+            active_dev = "cuda:0"
+            for i in range(torch.cuda.device_count()):
+                props = torch.cuda.get_device_properties(i)
+                total_gb = round(props.total_memory / (1024 ** 3), 2)
+                devs.append({
+                    "index": i,
+                    "id": f"cuda:{i}",
+                    "name": props.name,
+                    "total_memory_gb": total_gb,
+                    "type": "NVIDIA GPU"
+                })
+            mode = f"CUDA GPU Mode • {devs[0]['name']} ({devs[0]['total_memory_gb']} GB VRAM)"
+        else:
+            devs.append({
+                "index": 0,
+                "id": "cpu",
+                "name": f"CPU Host ({os.cpu_count() or 4} Cores)",
+                "total_memory_gb": 16.0,
+                "type": "CPU"
+            })
+    except Exception:
+        pass
+
     return jsonify({
-        "cuda_available": False,
-        "device_count": 0,
-        "active_device": "cpu",
-        "mode": "CPU Mode • Intel/AMD Optimized",
+        "cuda_available": cuda_avail,
+        "device_count": len(devs) if cuda_avail else 0,
+        "active_device": active_dev,
+        "devices": devs,
+        "mode": mode,
         "cpu_cores": os.cpu_count() or 4,
-        "torch_threads": min(4, os.cpu_count() or 4)
+        "torch_threads": min(4, os.cpu_count() or 4),
+        "torch_version": torch_ver
     })
 
 
@@ -891,6 +976,41 @@ def download_package():
     return jsonify({"error": "Lyra_AI_Package.zip not found"}), 404
 
 
+def free_port_cross_platform(port: int = 8000):
+    """Ensure port is clean on Windows, macOS, or Linux before binding."""
+    import socket
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        if s.connect_ex(("127.0.0.1", port)) != 0:
+            return  # Port is free
+
+    print(f"[Lyra Engine] Port {port} is occupied. Cleaning up previous instance...")
+    if sys.platform == "win32":
+        import subprocess
+        subprocess.run(
+            f'for /f "tokens=5" %a in (\'netstat -aon ^| findstr :{port} ^| findstr LISTENING\') do taskkill /F /PID %a',
+            shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+    else:
+        import subprocess
+        try:
+            res = subprocess.run(["lsof", "-ti", f":{port}"], capture_output=True, text=True)
+            if res.stdout.strip():
+                for pid in res.stdout.strip().split():
+                    if pid != str(os.getpid()):
+                        try:
+                            os.kill(int(pid), 9)
+                        except Exception:
+                            pass
+        except Exception:
+            pass
+        if sys.platform.startswith("linux"):
+            try:
+                subprocess.run(["fuser", "-k", f"{port}/tcp"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except Exception:
+                pass
+    time.sleep(0.8)
+
+
 def auto_open_browser():
     time.sleep(1.2)
     try:
@@ -900,5 +1020,6 @@ def auto_open_browser():
 
 
 if __name__ == "__main__":
+    free_port_cross_platform(8000)
     threading.Thread(target=auto_open_browser, daemon=True).start()
     app.run(host="0.0.0.0", port=8000, debug=False)

@@ -27,18 +27,30 @@ class DeviceTreeProvider {
             connItem.tooltip = 'Click to configure backend URL';
             connItem.command = { command: 'lyra.connectBackend', title: 'Change Backend URL' };
             items.push(connItem);
-            // Compute Engine Item
-            const computeItem = new vscode.TreeItem('Engine: CPU Mode', vscode.TreeItemCollapsibleState.None);
-            computeItem.iconPath = new vscode.ThemeIcon('server-process');
-            computeItem.description = 'CPU Host';
-            items.push(computeItem);
-            // CPU Cores & Memory
-            const cores = info.cpu_cores || 4;
-            const ram = info.ram_gb || 16;
-            const cpuItem = new vscode.TreeItem(`Cores: ${cores} vCPUs`, vscode.TreeItemCollapsibleState.None);
-            cpuItem.iconPath = new vscode.ThemeIcon('circuit-board');
-            cpuItem.description = `${ram} GB RAM`;
-            items.push(cpuItem);
+            // Compute Engine Item (Dynamic GPU / CPU)
+            if (info.cuda_available && info.devices && info.devices.length > 0) {
+                const primaryGpu = info.devices[0];
+                const computeItem = new vscode.TreeItem(`Engine: CUDA GPU Acceleration`, vscode.TreeItemCollapsibleState.None);
+                computeItem.iconPath = new vscode.ThemeIcon('zap');
+                computeItem.description = primaryGpu.name;
+                items.push(computeItem);
+                const vramItem = new vscode.TreeItem(`GPU VRAM: ${primaryGpu.total_memory_gb || 'Dedicated'} GB`, vscode.TreeItemCollapsibleState.None);
+                vramItem.iconPath = new vscode.ThemeIcon('dashboard');
+                vramItem.description = 'NVIDIA CUDA Active';
+                items.push(vramItem);
+            }
+            else {
+                const computeItem = new vscode.TreeItem('Engine: CPU Mode', vscode.TreeItemCollapsibleState.None);
+                computeItem.iconPath = new vscode.ThemeIcon('server-process');
+                computeItem.description = 'CPU Host';
+                items.push(computeItem);
+                const cores = info.cpu_cores || 4;
+                const ram = info.ram_gb || 16;
+                const cpuItem = new vscode.TreeItem(`Cores: ${cores} vCPUs`, vscode.TreeItemCollapsibleState.None);
+                cpuItem.iconPath = new vscode.ThemeIcon('circuit-board');
+                cpuItem.description = `${ram} GB RAM`;
+                items.push(cpuItem);
+            }
             // PyTorch runtime
             const torchItem = new vscode.TreeItem(`PyTorch: ${info.torch_version}`, vscode.TreeItemCollapsibleState.None);
             torchItem.iconPath = new vscode.ThemeIcon('file-code');

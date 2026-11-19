@@ -41,28 +41,19 @@ export function activate(context: vscode.ExtensionContext) {
   // Status Bar Item
   statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
   statusBarItem.command = 'lyra.openInferenceStudio';
-  statusBarItem.text = 'Lyra: CPU Studio';
-  statusBarItem.tooltip = 'Click to open Lyra CPU Vision & Training Studio';
+  statusBarItem.text = '$(zap) Lyra AI Studio';
+  statusBarItem.tooltip = 'Click to open Lyra AI Vision & Training Studio';
   statusBarItem.show();
   context.subscriptions.push(statusBarItem);
 
   updateStatusBar();
 
-  // 1. Command: Open Lyra CPU Vision & Training Studio
+  // 1. Command: Open Lyra AI Vision & Training Studio
   context.subscriptions.push(
     vscode.commands.registerCommand('lyra.openPlatform', () => {
       InferenceStudioWebview.createOrShow(context.extensionUri);
     })
   );
-
-  // Automatically open Vision & Training Studio tab on activation so client sees it immediately
-  setTimeout(() => {
-    try {
-      InferenceStudioWebview.createOrShow(context.extensionUri);
-    } catch (e) {
-      console.error('Failed to auto-open Vision Studio', e);
-    }
-  }, 600);
 
   // 2. Command: Start New Chat
   context.subscriptions.push(
@@ -159,7 +150,7 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
-  // Command: Open Camera Tab (Live Webcam - Multi-Tab Concurrent, No Restrictions)
+  // Command: Open Camera Tab (Reveals studio in webcam view without opening extra tabs)
   context.subscriptions.push(
     vscode.commands.registerCommand('lyra.openCameraTab', () => {
       InferenceStudioWebview.createOrShow(
@@ -167,7 +158,7 @@ export function activate(context: vscode.ExtensionContext) {
         undefined,
         'webcam',
         undefined,
-        true // forceNew: allows opening multiple camera tabs without restriction
+        false
       );
     })
   );
@@ -270,16 +261,22 @@ export function activate(context: vscode.ExtensionContext) {
 
   async function updateStatusBar() {
     try {
-      await LyraApiClient.getDevices();
-      statusBarItem.text = `$(zap) Lyra: CPU Studio (Online)`;
+      const dev = await LyraApiClient.getDevices();
+      if (dev && dev.cuda_available && dev.devices && dev.devices.length > 0) {
+        statusBarItem.text = `$(zap) Lyra: GPU (${dev.devices[0].name})`;
+        statusBarItem.tooltip = `NVIDIA CUDA Active: ${dev.devices[0].name} (${dev.devices[0].total_memory_gb} GB VRAM)`;
+      } else {
+        statusBarItem.text = `$(zap) Lyra: CPU Studio (Online)`;
+        statusBarItem.tooltip = 'Lyra Engine Online (CPU Multi-threading)';
+      }
       statusBarItem.backgroundColor = undefined;
     } catch {
-      statusBarItem.text = `$(zap) Lyra: CPU Studio`;
+      statusBarItem.text = `$(zap) Lyra: Studio`;
       statusBarItem.backgroundColor = undefined;
     }
   }
 
-  // 13. Command: Start Backend Server from VS Code
+  // 13. Command: Start Backend Server from VS Code (Cross-platform: Windows, macOS, Linux)
   context.subscriptions.push(
     vscode.commands.registerCommand('lyra.startBackend', () => {
       let terminal = vscode.window.terminals.find(t => t.name === 'AreneSha Engine');
@@ -287,7 +284,11 @@ export function activate(context: vscode.ExtensionContext) {
         terminal = vscode.window.createTerminal('AreneSha Engine');
       }
       terminal.show();
-      terminal.sendText('cd backend; python app.py');
+      const isWin = process.platform === 'win32';
+      const cmd = isWin 
+        ? 'cd backend && python app.py' 
+        : 'cd backend && (command -v python3 >/dev/null 2>&1 && python3 app.py || python app.py)';
+      terminal.sendText(cmd);
       vscode.window.showInformationMessage('Starting Lyra CPU Engine on http://127.0.0.1:8000...');
     })
   );
@@ -301,19 +302,19 @@ class TrainingLaunchpadProvider implements vscode.TreeDataProvider<vscode.TreeIt
     return element;
   }
   async getChildren(): Promise<vscode.TreeItem[]> {
-    const studioItem = new vscode.TreeItem('Open Lyra CPU Vision & Training Studio', vscode.TreeItemCollapsibleState.None);
+    const studioItem = new vscode.TreeItem('Open Lyra AI Studio', vscode.TreeItemCollapsibleState.None);
     studioItem.iconPath = new vscode.ThemeIcon('zap');
     studioItem.command = { command: 'lyra.openInferenceStudio', title: 'Open Studio' };
 
-    const cameraItem = new vscode.TreeItem('Live Camera Feed (Multi-Tab / No Restrictions)', vscode.TreeItemCollapsibleState.None);
+    const cameraItem = new vscode.TreeItem('Live Camera Stream', vscode.TreeItemCollapsibleState.None);
     cameraItem.iconPath = new vscode.ThemeIcon('device-camera-video');
-    cameraItem.command = { command: 'lyra.openCameraTab', title: 'Open Live Camera Tab' };
+    cameraItem.command = { command: 'lyra.openCameraTab', title: 'Open Camera' };
 
-    const trainItem = new vscode.TreeItem('Model Training (ZIP Upload / Local Path)', vscode.TreeItemCollapsibleState.None);
+    const trainItem = new vscode.TreeItem('Model Training Launchpad', vscode.TreeItemCollapsibleState.None);
     trainItem.iconPath = new vscode.ThemeIcon('rocket');
     trainItem.command = { command: 'lyra.openTrainingDashboard', title: 'Open Training' };
 
-    const startServerItem = new vscode.TreeItem('Start Backend Engine (Port 8000)', vscode.TreeItemCollapsibleState.None);
+    const startServerItem = new vscode.TreeItem('Start Backend Server (Port 8000)', vscode.TreeItemCollapsibleState.None);
     startServerItem.iconPath = new vscode.ThemeIcon('play');
     startServerItem.command = { command: 'lyra.startBackend', title: 'Start Backend' };
 

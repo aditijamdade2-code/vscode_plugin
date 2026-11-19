@@ -25,7 +25,7 @@ class ChatService {
             {
                 id: 'msg_welcome',
                 sender: 'assistant',
-                text: `### Welcome to Lyra AI Platform! \n\nI am your **Lyra CPU Vision & Training Assistant**.\n\n> **CPU Optimized Mode**: All operations run locally on your CPU with zero GPU dependencies and instant response times.\n\n**Here is what you can do:**\n-  **Image Inference**: Run YOLOv8 Nano & OBB inference in under 30ms on CPU.\n-  **Live Webcam**: Stream live object detection directly through your local webcam.\n-  **CPU Model Training**: Fine-tune custom YOLOv8 Nano models on CPU in 1-10 epochs.\n-  **Code & Format Help**: Ask how Oriented Bounding Box polygons or Label Studio datasets work.\n\nHow can I help you today?`,
+                text: `### Welcome to Lyra AI Platform\n\nI am your **Lyra AI Vision & Training Assistant**.\n\n> **Hardware Accelerated**: Real-time YOLOv8 object detection and model training supporting both NVIDIA CUDA GPU and multi-core CPU execution.\n\n**Quick Guidance:**\n- **Image Inference**: Test custom .pt weights or built-in models with real-time bounding boxes and confidence scores.\n- **Live Webcam**: Stream real-time object detection directly through your local camera.\n- **Model Training**: Fine-tune custom YOLOv8 models using uploaded .ZIP datasets or local directories.\n- **Datasets & OBB**: Ask how Oriented Bounding Box polygons or Label Studio datasets work.\n\nHow can I help you today?`,
                 timestamp: Date.now(),
                 isDemoResponse: true
             }
@@ -105,15 +105,15 @@ class ChatService {
     generateDemoResponse(prompt, codeSnippet) {
         const lower = prompt.toLowerCase();
         if (codeSnippet || (lower.includes('explain') && (lower.includes('code') || lower.includes('this')))) {
-            return `###  Lyra CPU Code Analysis\n\n**Summary**:\nAnalyzed selected snippet with the local Lyra engine.\n\n**Observations**:\n1. **Thread Efficiency**: Operations are safe for multi-core CPU architectures.\n2. **Memory Footprint**: Fits within standard RAM constraints without requiring dedicated VRAM.\n3. **Recommendation**: For YOLO inference on CPU, pass \`device="cpu"\` and \`imgsz=416\` for optimal frames per second.`;
+            return `### Lyra Code Analysis\n\n**Summary**:\nAnalyzed selected snippet with the local Lyra engine.\n\n**Observations**:\n1. **Hardware Acceleration**: Automatically selects CUDA GPU when available or multi-threaded CPU.\n2. **Memory Footprint**: Efficient memory usage tuned for PyTorch execution.\n3. **Recommendation**: For YOLO inference, pass \`conf=0.25\` and \`imgsz=416\` for optimal framerates.`;
         }
         if (lower.includes('train') || lower.includes('epoch') || lower.includes('dataset')) {
-            return `###  CPU Model Training Guide\n\n**Training on CPU**:\n- **Base Model**: Always start with \`yolov8n.pt\` (Nano, ~6 MB). It uses ~500MB RAM and runs smoothly on 4+ CPU cores.\n- **Epochs**: 3-10 epochs provide rapid fine-tuning on CPU without waiting hours.\n- **Batch Size**: 4 is optimal on CPU to prevent page thrashing.\n- **Resolution**: 416px is up to 2.5x faster than 640px on CPU.`;
+            return `### Model Training Guide\n\n**Step-by-Step Training**:\n1. **Dataset**: Upload a .ZIP archive or specify a local folder containing your images and \`data.yaml\`.\n2. **Base Model**: Choose \`yolov8n.pt\` (Nano architecture) for fast convergence and lightweight deployment.\n3. **Epochs**: 3-10 epochs provide rapid fine-tuning.\n4. **Batch Size**: 4-8 is recommended depending on available VRAM / system memory.\n5. **Resolution**: 416px provides 2x faster iterations; 640px provides high-detail accuracy.`;
         }
         if (lower.includes('obb') || lower.includes('yolo') || lower.includes('box')) {
-            return `###  YOLOv8-OBB & Detection Architecture\n\n- **Oriented Bounding Boxes (OBB)**: Annotate rotated items using 4 polygon points (\`x1 y1 x2 y2 x3 y4\`).\n- **Standard Boxes**: Axis-aligned rectangles (\`x_center y_center w h\`).\n- **Inference Speed**: Preloaded Nano models achieve 20-35ms per image on modern CPUs.`;
+            return `### YOLOv8-OBB & Detection Architecture\n\n- **Oriented Bounding Boxes (OBB)**: Annotate rotated items using 4 polygon points (\`x1 y1 x2 y2 x3 y4\`).\n- **Standard Boxes**: Axis-aligned rectangles (\`x_center y_center w h\`).\n- **Inference Speed**: Preloaded Nano models achieve 15-35ms per image on modern hardware.`;
         }
-        return `###  Lyra CPU Vision Assistant\n\nReceived: *"${prompt}"*\n\n**Status**:\n- **Engine**: Pure CPU Execution Engine.\n- **Latency**: <30ms cached inference.\n- **Webcam**: MJPEG stream active.\n\nOpen the **Inference & Training Studio** via the bottom status bar or command palette to test images, launch webcam, or fine-tune models!`;
+        return `### Lyra Vision Assistant\n\nReceived: *"${prompt}"*\n\n**Status**:\n- **Engine**: Local PyTorch Execution Engine (GPU / CPU).\n- **Latency**: Sub-30ms inference.\n- **Live Stream**: Real-time webcam processing ready.\n\nOpen the **Vision & Training Studio** via the bottom status bar or command palette to test images, launch webcam, or fine-tune models.`;
     }
 }
 exports.ChatService = ChatService;

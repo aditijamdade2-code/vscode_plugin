@@ -1,13 +1,16 @@
+# Universal Requirements for Lyra AI (Windows, macOS, Linux)
 --extra-index-url https://download.pytorch.org/whl/cpu
-torchvision==0.22.1+cpu
-torch==2.7.1+cpu
+torch>=2.2.0
+torchvision>=0.17.0
 ultralytics>=8.3.0
 flask>=2.2.0
 opencv-python>=4.8.0
-pillow
-requests
+pillow>=10.0.0
+requests>=2.28.0
+psutil>=5.9.0
 fastapi>=0.110.0
 uvicorn[standard]>=0.28.0
 pydantic>=2.0.0
 python-multipart
-pyyaml
+pyyaml>=6.0
+

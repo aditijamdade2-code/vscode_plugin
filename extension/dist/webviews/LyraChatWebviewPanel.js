@@ -336,7 +336,6 @@ class LyraChatWebviewPanel {
 <body>
   <div class="chat-header">
     <div class="header-title">
-      <span></span>
       <span>Lyra AI Platform Assistant</span>
     </div>
     <div class="header-actions">
@@ -349,15 +348,15 @@ class LyraChatWebviewPanel {
 
   <div class="typing-indicator" id="typingIndicator">
     <div class="spinner"></div>
-    <span>Lyra AI is analyzing...</span>
+    <span>Lyra AI is processing...</span>
   </div>
 
   <div class="error-banner" id="errorBanner"></div>
 
   <div class="quick-chips">
-    <div class="chip" onclick="explainCodeAction()"> Explain Selected Code</div>
-    <div class="chip" onclick="sendQuickPrompt('How does YOLOv8-OBB training work in Lyra?')"> YOLO-OBB Info</div>
-    <div class="chip" onclick="sendQuickPrompt('What commands and sidebars does Lyra AI Platform provide?')"> Platform Features</div>
+    <div class="chip" onclick="explainCodeAction()">Explain Selected Code</div>
+    <div class="chip" onclick="sendQuickPrompt('How does YOLOv8-OBB training work in Lyra?')">YOLO-OBB Info</div>
+    <div class="chip" onclick="sendQuickPrompt('What features does Lyra AI Platform provide?')">Platform Features</div>
   </div>
 
   <div class="chat-footer">
@@ -367,7 +366,7 @@ class LyraChatWebviewPanel {
     </div>
     <div class="footer-hints">
       <span>Enter: Send | Shift+Enter: New line</span>
-      <span style="color: var(--tag-demo);">Local Demo Mode (Safe Offline Sandbox)</span>
+      <span style="color: var(--primary-light);">Hardware Accelerated Engine</span>
     </div>
   </div>
 
