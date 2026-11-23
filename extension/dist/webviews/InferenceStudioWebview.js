@@ -1360,13 +1360,13 @@ class InferenceStudioWebview {
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
           <span style="font-size:0.75rem; font-weight:700; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.04em;">Model Weights</span>
           <div style="display:flex; gap:4px;">
-            <button type="button" id="btnModelModeUpload" onclick="setModelSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Upload .pt</button>
-            <button type="button" id="btnModelModeBuiltin" onclick="setModelSourceMode('builtin')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; color:var(--text-muted);">Built-in</button>
+            <button type="button" id="btnModelModeBuiltin" onclick="setModelSourceMode('builtin')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Built-in Models (5)</button>
+            <button type="button" id="btnModelModeUpload" onclick="setModelSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; color:var(--text-muted);">Custom .pt</button>
           </div>
         </div>
 
         <!-- Section A: Upload Custom .pt Model -->
-        <div id="modelUploadSection">
+        <div id="modelUploadSection" style="display:none;">
           <div class="upload-zone" id="modelDropZone" onclick="triggerModelPicker()" style="border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.06); min-height:54px;">
             <svg style="width:20px; height:20px; color:var(--accent-cyan);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -1398,10 +1398,9 @@ class InferenceStudioWebview {
         </div>
 
         <!-- Section B: Built-in / Saved Models Dropdown -->
-        <div id="modelBuiltinSection" style="display:none;">
+        <div id="modelBuiltinSection" style="display:block;">
           <select id="modelSelect" class="control-select" onchange="handleModelChange(this.value)">
-            <option value="" disabled selected>-- Select a Built-in Model --</option>
-            <option value="yolov8n.pt">YOLOv8 Standard (80 Everyday Classes: Person, Car, etc.)</option>
+            <option value="yolov8n.pt" selected>YOLOv8 Standard (80 Everyday Classes: Person, Car, etc.)</option>
             <option value="yolov8n-seg.pt">YOLOv8-Seg Instance Segmentation (Polygon Masks)</option>
             <option value="yolov8n-pose.pt">YOLOv8-Pose Human Pose Estimation (17 Skeletal Keypoints)</option>
             <option value="yolov8n-obb.pt">YOLOv8n-OBB (Oriented Rotated Boxes)</option>
@@ -1561,13 +1560,13 @@ class InferenceStudioWebview {
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <span style="font-size:0.75rem; font-weight:700; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.04em;">Webcam Model Weights</span>
           <div style="display:flex; gap:4px;">
-            <button type="button" id="btnWebcamModeUpload" onclick="setWebcamSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Upload .pt</button>
-            <button type="button" id="btnWebcamModeBuiltin" onclick="setWebcamSourceMode('builtin')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; color:var(--text-muted);">Built-in</button>
+            <button type="button" id="btnWebcamModeBuiltin" onclick="setWebcamSourceMode('builtin')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Built-in Models (5)</button>
+            <button type="button" id="btnWebcamModeUpload" onclick="setWebcamSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; color:var(--text-muted);">Custom .pt</button>
           </div>
         </div>
 
         <!-- Section A: Upload Custom .pt Model for Webcam -->
-        <div id="webcamUploadSection">
+        <div id="webcamUploadSection" style="display:none;">
           <div class="upload-zone" id="webcamDropZone" onclick="document.getElementById('webcamCustomModelInput').click()" style="border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.06); min-height:54px;">
             <svg style="width:20px; height:20px; color:var(--accent-cyan);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -1599,7 +1598,7 @@ class InferenceStudioWebview {
         </div>
 
         <!-- Section B: Built-in / Saved Models Dropdown for Webcam -->
-        <div id="webcamBuiltinSection" style="display:none;">
+        <div id="webcamBuiltinSection" style="display:block;">
           <select id="webcamModelSelect" class="control-select">
             <option value="" disabled selected>-- Select a Built-in Model --</option>
             <option value="yolov8n.pt">YOLOv8 Standard (80 Everyday Classes: Person, Car, etc.)</option>
@@ -2055,7 +2054,7 @@ class InferenceStudioWebview {
     let currentSelectedSample = null;
     let customModelFile = null;
     let uploadedModelData = null;
-    let modelSourceMode = 'upload'; // 'upload' or 'builtin'
+    let modelSourceMode = 'builtin'; // 'upload' or 'builtin'
     let currentSelectedTrainZip = null;
     let selectedTrainZipPath = null;
     let trainSourceMode = 'zip';
@@ -2282,7 +2281,7 @@ class InferenceStudioWebview {
       }
     }
 
-    let webcamSourceMode = 'upload';
+    let webcamSourceMode = 'builtin';
     function setWebcamSourceMode(mode) {
       webcamSourceMode = mode;
       const upSec = document.getElementById('webcamUploadSection');
