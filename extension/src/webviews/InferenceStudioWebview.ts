@@ -1773,10 +1773,15 @@ export class InferenceStudioWebview {
       <div class="compact-grid">
         <div class="control-group">
           <div class="control-label">
-            <span>Architecture</span>
+            <span>Base Architecture</span>
           </div>
           <select id="trainBaseModel" class="control-select">
-            <option value="yolov8n.pt" selected>YOLOv8</option>
+            <option value="yolov8n.pt" selected>YOLOv8 Standard Object Detection (yolov8n.pt)</option>
+            <option value="yolov8n-seg.pt">YOLOv8-Seg Instance Segmentation (yolov8n-seg.pt)</option>
+            <option value="yolov8n-pose.pt">YOLOv8-Pose Human Pose Estimation (yolov8n-pose.pt)</option>
+            <option value="yolov8n-obb.pt">YOLOv8n-OBB Oriented Bounding Boxes (yolov8n-obb.pt)</option>
+            <option value="yolov8s-worldv2.pt">YOLO-World Zero-Shot Fine-Tuning (yolov8s-worldv2.pt)</option>
+            <option value="auto">Auto-Detect (Matches dataset format)</option>
           </select>
         </div>
 
@@ -2168,30 +2173,37 @@ export class InferenceStudioWebview {
         const models = await res.json();
         const sel = document.getElementById('modelSelect');
         const selW = document.getElementById('webcamModelSelect');
-        const existingVal = sel ? sel.value : '';
-        const existingValW = selW ? selW.value : '';
+        const selT = document.getElementById('trainBaseModel');
 
-        if (sel) {
-          sel.innerHTML = '';
+        function populateGroupedSelect(selectEl, defaultVal) {
+          if (!selectEl) return;
+          const curVal = selectEl.value || defaultVal || '';
+          selectEl.innerHTML = '';
+
+          const groupBuiltin = document.createElement('optgroup');
+          groupBuiltin.label = 'Official Built-in AI Models';
+          const groupCustom = document.createElement('optgroup');
+          groupCustom.label = 'Trained & Custom Models';
+
           models.forEach(m => {
             const opt = document.createElement('option');
             opt.value = m.path || m.id;
             opt.innerText = m.name;
-            sel.appendChild(opt);
+            if (m.type === 'base') {
+              groupBuiltin.appendChild(opt);
+            } else {
+              groupCustom.appendChild(opt);
+            }
           });
-          if (existingVal) sel.value = existingVal;
+
+          if (groupBuiltin.children.length > 0) selectEl.appendChild(groupBuiltin);
+          if (groupCustom.children.length > 0) selectEl.appendChild(groupCustom);
+          if (curVal) selectEl.value = curVal;
         }
 
-        if (selW) {
-          selW.innerHTML = '';
-          models.forEach(m => {
-            const opt = document.createElement('option');
-            opt.value = m.path || m.id;
-            opt.innerText = m.name;
-            selW.appendChild(opt);
-          });
-          if (existingValW) selW.value = existingValW;
-        }
+        populateGroupedSelect(sel, 'yolov8n.pt');
+        populateGroupedSelect(selW, 'yolov8n.pt');
+        populateGroupedSelect(selT, 'yolov8n.pt');
       } catch (e) {}
     }
 

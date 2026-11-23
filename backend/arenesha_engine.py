@@ -1170,13 +1170,20 @@ def start_cpu_training(
 
             # 2. Select appropriate model
             target_model_name = base_model
+            if base_model and base_model != "auto":
+                try:
+                    resolved_w, _ = resolve_yolo_weights(base_model)
+                    target_model_name = resolved_w
+                except Exception:
+                    target_model_name = base_model
+
             if base_model == "auto" or not base_model:
                 target_model_name = "yolov8n-obb.pt" if task_type == "obb" else "yolov8n.pt"
-            elif task_type == "obb" and "obb" not in base_model.lower():
+            elif task_type == "obb" and "obb" not in str(target_model_name).lower():
                 # Dataset has OBB polygons, switch to OBB model
                 target_model_name = "yolov8n-obb.pt"
                 job_record["logs"].append("Note: Dataset has 4-point OBB polygons. Switched model to yolov8n-obb.pt")
-            elif task_type == "detect" and "obb" in base_model.lower():
+            elif task_type == "detect" and "obb" in str(target_model_name).lower():
                 target_model_name = "yolov8n.pt"
                 job_record["logs"].append("Note: Dataset has standard bounding boxes. Switched model to yolov8n.pt")
 
