@@ -4,6 +4,8 @@
 *.pth
 *.zip
 backend/models_ocr/
+backend/models_clip/
+backend/yolo_config/
 
 # Python cache
 __pycache__/

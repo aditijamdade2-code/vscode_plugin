@@ -175,6 +175,7 @@ def run_image_inference():
     conf = float(request.form.get("conf", 0.20))
     iou = float(request.form.get("iou", 0.45))
     imgsz = int(request.form.get("imgsz", 640))
+    classes_prompt = request.form.get("classes_prompt") or request.form.get("prompt") or request.form.get("query")
 
     # 1. Resolve Model: Strictly prioritize user's uploaded or requested model!
     model_path = None
@@ -254,7 +255,8 @@ def run_image_inference():
             conf=conf,
             iou=iou,
             imgsz=imgsz,
-            device=device_req
+            device=device_req,
+            classes_prompt=classes_prompt
         )
 
         b64_str = ""
@@ -878,25 +880,56 @@ def get_devices():
 
 _MODEL_INFO_CACHE = {}
 
+_BUILTIN_MODELS = [
+    {
+        "id": "yolov8n.pt",
+        "name": "YOLOv8 Standard (80 Everyday Classes: Person, Car, etc.)",
+        "path": "yolov8n.pt",
+        "type": "base",
+        "task": "detect"
+    },
+    {
+        "id": "yolov8n-seg.pt",
+        "name": "YOLOv8-Seg Instance Segmentation (Pixel-Level Polygon Masks)",
+        "path": "yolov8n-seg.pt",
+        "type": "base",
+        "task": "segment"
+    },
+    {
+        "id": "yolov8n-pose.pt",
+        "name": "YOLOv8-Pose Human Pose Estimation (17 Skeletal Keypoints)",
+        "path": "yolov8n-pose.pt",
+        "type": "base",
+        "task": "pose"
+    },
+    {
+        "id": "yolov8n-obb.pt",
+        "name": "YOLOv8-OBB Oriented Bounding Boxes (Rotated Aerial & Industrial)",
+        "path": "yolov8n-obb.pt",
+        "type": "base",
+        "task": "obb"
+    },
+    {
+        "id": "yolov8s-worldv2.pt",
+        "name": "YOLO-World Open-Vocabulary Zero-Shot (Prompt Any Classes Without Training)",
+        "path": "yolov8s-worldv2.pt",
+        "type": "base",
+        "task": "world"
+    }
+]
+
 @app.route("/api/models")
 def get_models():
     global _MODEL_INFO_CACHE
-    models = [
-        {
-            "id": "yolov8n.pt",
-            "name": "YOLOv8 (Standard Nano - Detects 80 Everyday Classes: Person, Car, etc.)",
-            "path": "yolov8n.pt",
-            "type": "base",
-            "task": "detect"
-        }
-    ]
+    models = list(_BUILTIN_MODELS)
+    builtin_ids = {m["id"] for m in _BUILTIN_MODELS}
 
     # Combine custom models from both OUTPUT_DIR and USER_UPLOADS_DIR
     found_files = {}
     for d in [OUTPUT_DIR, USER_UPLOADS_DIR]:
         if os.path.exists(d):
             for f in os.listdir(d):
-                if f.endswith((".pt", ".zip")) and f not in ["yolov8n.pt", "yolov8n-obb.pt"]:
+                if f.endswith((".pt", ".zip")) and f not in builtin_ids:
                     full_p = os.path.join(d, f)
                     if f not in found_files or os.path.getmtime(full_p) > os.path.getmtime(found_files[f]):
                         found_files[f] = full_p

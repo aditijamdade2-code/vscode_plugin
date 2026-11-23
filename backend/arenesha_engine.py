@@ -48,6 +48,21 @@ try:
 except Exception:
     pass
 
+# Configure Ultralytics settings directory inside workspace to avoid WinError 5 on AppData
+_backend_dir = os.path.dirname(os.path.abspath(__file__))
+_yolo_cfg = os.path.join(_backend_dir, "yolo_config")
+os.makedirs(_yolo_cfg, exist_ok=True)
+os.environ["YOLO_CONFIG_DIR"] = _yolo_cfg
+
+# Configure offline CLIP model loader for YOLO-World
+try:
+    import clip.clip
+    _clip_pt = os.path.join(_backend_dir, "models_clip", "ViT-B-32.pt")
+    if os.path.exists(_clip_pt):
+        clip.clip._download = lambda url, root: _clip_pt
+except Exception:
+    pass
+
 logger = logging.getLogger("arenesha_engine")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 
@@ -115,16 +130,38 @@ def resolve_yolo_weights(model_path: str) -> tuple[str, str | None]:
     output_dir = os.path.join(backend_dir, "static", "outputs")
     user_uploads_dir = os.path.join(backend_dir, "static", "user_uploads")
 
-    # If explicitly asking for standard base YOLOv8
-    if str(model_path).lower() in ["yolov8n.pt", "base", "builtin", "default"]:
+    # Check for built-in models (standard detect, OBB, segmentation, pose, world)
+    req_lower = str(model_path).strip().lower()
+    builtin_map = {
+        "yolov8n.pt": "yolov8n.pt",
+        "base": "yolov8n.pt",
+        "builtin": "yolov8n.pt",
+        "default": "yolov8n.pt",
+        "yolov8n-obb.pt": "yolov8n-obb.pt",
+        "obb": "yolov8n-obb.pt",
+        "yolov8n-seg.pt": "yolov8n-seg.pt",
+        "seg": "yolov8n-seg.pt",
+        "segment": "yolov8n-seg.pt",
+        "segmentation": "yolov8n-seg.pt",
+        "yolov8n-pose.pt": "yolov8n-pose.pt",
+        "pose": "yolov8n-pose.pt",
+        "keypoint": "yolov8n-pose.pt",
+        "yolov8s-worldv2.pt": "yolov8s-worldv2.pt",
+        "world": "yolov8s-worldv2.pt",
+        "yolo_world": "yolov8s-worldv2.pt",
+        "yolov8s-world": "yolov8s-worldv2.pt",
+    }
+    if req_lower in builtin_map:
+        target_name = builtin_map[req_lower]
         for cand in [
-            os.path.join(backend_dir, "yolov8n.pt"),
-            os.path.join(backend_dir, "..", "yolov8n.pt"),
-            "yolov8n.pt",
+            os.path.join(backend_dir, target_name),
+            os.path.join(backend_dir, "..", target_name),
+            os.path.join(output_dir, target_name),
+            target_name,
         ]:
             if os.path.exists(cand):
                 return os.path.abspath(cand), None
-        return os.path.abspath(os.path.join(backend_dir, "yolov8n.pt")), None
+        return os.path.abspath(os.path.join(backend_dir, target_name)), None
 
     # If generic request for latest custom model (__upload__ or latest)
     if model_path in ["__upload__", "latest"]:
@@ -402,7 +439,7 @@ def draw_prominent_detections(img, detections):
 
         # OBB polygon
         poly = d.get("polygon_pixels")
-        if poly and len(poly) >= 8:
+        if poly and len(poly) >= 8 and d.get("type") == "obb":
             pts = np.array(poly[:8], dtype=np.int32).reshape((-1, 1, 2))
             cv2.polylines(img, [pts], isClosed=True, color=(0, 0, 0), thickness=thickness + 2)
             cv2.polylines(img, [pts], isClosed=True, color=color, thickness=thickness)
@@ -420,6 +457,40 @@ def draw_prominent_detections(img, detections):
             cv2.rectangle(img, (tx1, ty1), (tx2, ty2), color, 2)
             cv2.putText(img, label, (tx1 + 4, ty2 - baseline - 2), cv2.FONT_HERSHEY_SIMPLEX, font_scale, (255, 255, 255), text_thick, cv2.LINE_AA)
 
+        # Instance Segmentation Mask
+        seg_pts = d.get("segmentation_points")
+        if seg_pts and len(seg_pts) >= 3 and d.get("type") == "segmentation":
+            s_pts = np.array(seg_pts, dtype=np.int32).reshape((-1, 1, 2))
+            overlay = img.copy()
+            cv2.fillPoly(overlay, [s_pts], color)
+            cv2.addWeighted(overlay, 0.35, img, 0.65, 0, img)
+            cv2.polylines(img, [s_pts], isClosed=True, color=(0, 0, 0), thickness=thickness + 1)
+            cv2.polylines(img, [s_pts], isClosed=True, color=color, thickness=thickness)
+
+        # Human Pose Keypoints and Skeleton
+        kpts = d.get("keypoints")
+        if kpts and len(kpts) >= 17 and d.get("type") == "pose":
+            skeleton_links = [
+                (0, 1), (0, 2), (1, 3), (2, 4),           # Head
+                (5, 6), (5, 7), (7, 9), (6, 8), (8, 10),  # Upper body / Arms
+                (5, 11), (6, 12), (11, 12),               # Torso
+                (11, 13), (13, 15), (12, 14), (14, 16)   # Legs
+            ]
+            for idx1, idx2 in skeleton_links:
+                kp1, kp2 = kpts[idx1], kpts[idx2]
+                if kp1.get("conf", 1.0) > 0.25 and kp2.get("conf", 1.0) > 0.25:
+                    kx1, ky1 = int(kp1["x"]), int(kp1["y"])
+                    kx2, ky2 = int(kp2["x"]), int(kp2["y"])
+                    if kx1 > 0 and ky1 > 0 and kx2 > 0 and ky2 > 0:
+                        cv2.line(img, (kx1, ky1), (kx2, ky2), (0, 0, 0), thickness + 2)
+                        cv2.line(img, (kx1, ky1), (kx2, ky2), color, thickness)
+            for kp in kpts:
+                if kp.get("conf", 1.0) > 0.25:
+                    kx, ky = int(kp["x"]), int(kp["y"])
+                    if kx > 0 and ky > 0:
+                        cv2.circle(img, (kx, ky), max(3, int(thickness * 1.5)), (0, 0, 0), -1)
+                        cv2.circle(img, (kx, ky), max(2, int(thickness * 1.2)), (0, 255, 255), -1)
+
     return img
 
 
@@ -431,11 +502,12 @@ def infer_yolo_detect(
     iou: float = 0.45,
     imgsz: int = 640,
     device: str | None = None,
+    classes_prompt: str | None = None,
 ) -> dict:
     """Run YOLO inference once and return detections, saving annotation if requested.
 
     High-speed execution with automatic hardware acceleration (NVIDIA CUDA GPU, Apple MPS, or CPU).
-    Supports rotated bounding boxes (OBB) and standard boxes.
+    Supports standard boxes, rotated bounding boxes (OBB), instance segmentation, pose estimation, and zero-shot YOLO-World.
     """
     import cv2
 
@@ -454,6 +526,15 @@ def infer_yolo_detect(
 
     try:
         model = get_yolo_model(weights)
+
+        # Handle YOLO-World custom prompt classes
+        if classes_prompt and hasattr(model, "set_classes"):
+            prompt_clss = [c.strip() for c in str(classes_prompt).split(",") if c.strip()]
+            if prompt_clss:
+                try:
+                    model.set_classes(prompt_clss)
+                except Exception as ex:
+                    logger.warning("[YOLO-World] set_classes notice: %s", str(ex))
 
         predict_kwargs = dict(
             source=image_path,
@@ -477,13 +558,20 @@ def infer_yolo_detect(
         # show their bounding boxes and confidence rather than appearing blank!
         has_boxes = getattr(result, "boxes", None) is not None and len(result.boxes) > 0
         has_obb = getattr(result, "obb", None) is not None and len(result.obb) > 0
-        if not has_boxes and not has_obb and conf > 0.05:
+        has_masks = getattr(result, "masks", None) is not None and len(result.masks) > 0
+        has_kpts = getattr(result, "keypoints", None) is not None and len(result.keypoints) > 0
+        if not (has_boxes or has_obb or has_masks or has_kpts) and conf > 0.05:
             predict_kwargs["conf"] = 0.05
             retry_res = model.predict(**predict_kwargs)
-            if retry_res and ((getattr(retry_res[0], "boxes", None) and len(retry_res[0].boxes) > 0) or (getattr(retry_res[0], "obb", None) and len(retry_res[0].obb) > 0)):
+            if retry_res and any([
+                getattr(retry_res[0], "boxes", None) and len(retry_res[0].boxes) > 0,
+                getattr(retry_res[0], "obb", None) and len(retry_res[0].obb) > 0,
+                getattr(retry_res[0], "masks", None) and len(retry_res[0].masks) > 0,
+                getattr(retry_res[0], "keypoints", None) and len(retry_res[0].keypoints) > 0,
+            ]):
                 result = retry_res[0]
 
-        # Parse Detections (supports both OBB polygons and standard boxes)
+        # Parse Detections (supports boxes, OBB, segmentation, and pose)
         raw_detections = []
 
         # 1. Rotated Bounding Boxes (OBB)
@@ -501,22 +589,73 @@ def infer_yolo_detect(
                     "polygon_pixels": [round(float(p), 2) for pt in pts[i] for p in pt]
                 })
 
-        # 2. Standard Boxes
-        boxes = getattr(result, "boxes", None)
-        if boxes is not None and len(boxes) > 0:
+        # 2. Instance Segmentation Masks
+        if hasattr(result, "masks") and result.masks is not None and len(result.masks) > 0:
             names = result.names
-            confs = boxes.conf.cpu().numpy() if boxes.conf is not None else [1.0] * len(boxes)
-            clss = boxes.cls.cpu().numpy()
-            xyxy = boxes.xyxy.cpu().numpy() if boxes.xyxy is not None else []
-            for i in range(len(confs)):
+            xy_polys = result.masks.xy
+            boxes = getattr(result, "boxes", None)
+            confs = boxes.conf.cpu().numpy() if (boxes is not None and boxes.conf is not None) else [1.0] * len(xy_polys)
+            clss = boxes.cls.cpu().numpy() if (boxes is not None and boxes.cls is not None) else [0] * len(xy_polys)
+            xyxy = boxes.xyxy.cpu().numpy() if (boxes is not None and boxes.xyxy is not None) else []
+            for i in range(len(xy_polys)):
+                if len(xy_polys[i]) < 3:
+                    continue
                 c_name = names.get(int(clss[i]), f"class_{int(clss[i])}")
                 box_coords = [round(float(c), 2) for c in xyxy[i]] if len(xyxy) > i else []
+                pts_list = [[round(float(pt[0]), 2), round(float(pt[1]), 2)] for pt in xy_polys[i]]
+                flat_poly = [round(float(coord), 2) for pt in xy_polys[i] for coord in pt]
                 raw_detections.append({
                     "class_name": c_name,
                     "confidence": round(float(confs[i]), 4),
-                    "type": "box",
-                    "box": box_coords
+                    "type": "segmentation",
+                    "box": box_coords,
+                    "segmentation_points": pts_list,
+                    "polygon_pixels": flat_poly
                 })
+
+        # 3. Human Pose Keypoints
+        elif hasattr(result, "keypoints") and result.keypoints is not None and len(result.keypoints) > 0:
+            names = result.names
+            kpts = result.keypoints.xy.cpu().numpy()
+            kconfs = result.keypoints.conf.cpu().numpy() if result.keypoints.conf is not None else np.ones((len(kpts), 17))
+            boxes = getattr(result, "boxes", None)
+            confs = boxes.conf.cpu().numpy() if (boxes is not None and boxes.conf is not None) else [1.0] * len(kpts)
+            clss = boxes.cls.cpu().numpy() if (boxes is not None and boxes.cls is not None) else [0] * len(kpts)
+            xyxy = boxes.xyxy.cpu().numpy() if (boxes is not None and boxes.xyxy is not None) else []
+            for i in range(len(kpts)):
+                c_name = names.get(int(clss[i]), "person")
+                box_coords = [round(float(c), 2) for c in xyxy[i]] if len(xyxy) > i else []
+                kpt_list = []
+                for j in range(len(kpts[i])):
+                    kpt_list.append({
+                        "x": round(float(kpts[i][j][0]), 2),
+                        "y": round(float(kpts[i][j][1]), 2),
+                        "conf": round(float(kconfs[i][j]), 3) if len(kconfs[i]) > j else 1.0
+                    })
+                raw_detections.append({
+                    "class_name": c_name,
+                    "confidence": round(float(confs[i]), 4),
+                    "type": "pose",
+                    "box": box_coords,
+                    "keypoints": kpt_list
+                })
+
+        # 4. Standard Boxes (when not segmentation or pose)
+        elif boxes := getattr(result, "boxes", None):
+            if len(boxes) > 0:
+                names = result.names
+                confs = boxes.conf.cpu().numpy() if boxes.conf is not None else [1.0] * len(boxes)
+                clss = boxes.cls.cpu().numpy()
+                xyxy = boxes.xyxy.cpu().numpy() if boxes.xyxy is not None else []
+                for i in range(len(confs)):
+                    c_name = names.get(int(clss[i]), f"class_{int(clss[i])}")
+                    box_coords = [round(float(c), 2) for c in xyxy[i]] if len(xyxy) > i else []
+                    raw_detections.append({
+                        "class_name": c_name,
+                        "confidence": round(float(confs[i]), 4),
+                        "type": "box",
+                        "box": box_coords
+                    })
 
         # Filter to keep ONLY the highest-confidence bounding box for each distinct object
         # (removes lower-confidence duplicate overlapping proposals and competing classes)
@@ -534,7 +673,17 @@ def infer_yolo_detect(
 
         latency_ms = round((time.time() - start_time) * 1000, 1)
         classes_in_model = list(model.names.values()) if hasattr(model, "names") else []
-        model_task = getattr(model, "task", "obb" if "obb" in str(weights).lower() else "detect")
+
+        if hasattr(result, "masks") and result.masks is not None and len(result.masks) > 0:
+            model_task = "segment"
+        elif hasattr(result, "keypoints") and result.keypoints is not None and len(result.keypoints) > 0:
+            model_task = "pose"
+        elif "world" in str(weights).lower():
+            model_task = "world"
+        elif hasattr(result, "obb") and result.obb is not None and len(result.obb) > 0:
+            model_task = "obb"
+        else:
+            model_task = getattr(model, "task", "detect")
 
         if not detections:
             return {

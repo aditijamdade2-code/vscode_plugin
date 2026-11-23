@@ -1401,9 +1401,21 @@ class InferenceStudioWebview {
         <div id="modelBuiltinSection" style="display:none;">
           <select id="modelSelect" class="control-select" onchange="handleModelChange(this.value)">
             <option value="" disabled selected>-- Select a Built-in Model --</option>
-            <option value="yolov8n.pt">YOLOv8n (Standard Nano - Detects 80 Everyday Classes)</option>
-            <option value="yolov8n-obb.pt">YOLOv8n-OBB (Pretrained Nano - Satellite/Aerial Objects)</option>
+            <option value="yolov8n.pt">YOLOv8 Standard (80 Everyday Classes: Person, Car, etc.)</option>
+            <option value="yolov8n-seg.pt">YOLOv8-Seg Instance Segmentation (Polygon Masks)</option>
+            <option value="yolov8n-pose.pt">YOLOv8-Pose Human Pose Estimation (17 Skeletal Keypoints)</option>
+            <option value="yolov8n-obb.pt">YOLOv8n-OBB (Oriented Rotated Boxes)</option>
+            <option value="yolov8s-worldv2.pt">YOLO-World Open-Vocabulary Zero-Shot (Prompt Any Classes)</option>
           </select>
+        </div>
+
+        <!-- Section C: YOLO-World Prompt Row (Shown only when YOLO-World model is selected) -->
+        <div id="worldPromptRow" style="display:none; margin-top:8px;">
+          <div class="control-label" style="display:flex; justify-content:space-between; align-items:center;">
+            <span>Zero-Shot Classes Prompt</span>
+            <span style="font-size:10px; color:#38bdf8;">Comma-separated</span>
+          </div>
+          <input type="text" id="worldPromptInput" class="control-input" placeholder="e.g. person, car, dog, helmet, crack, screw" value="person, car, tree" style="width:100%; margin-top:4px; background:rgba(15,23,42,0.8); border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:6px 10px; color:#f8fafc; font-size:12px;" />
         </div>
       </div>
 
@@ -1590,8 +1602,11 @@ class InferenceStudioWebview {
         <div id="webcamBuiltinSection" style="display:none;">
           <select id="webcamModelSelect" class="control-select">
             <option value="" disabled selected>-- Select a Built-in Model --</option>
-            <option value="yolov8n.pt">YOLOv8n (Standard Nano - Persons, Everyday Objects)</option>
-            <option value="yolov8n-obb.pt">YOLOv8n-OBB (Pretrained Nano - Satellite/Aerial Objects)</option>
+            <option value="yolov8n.pt">YOLOv8 Standard (80 Everyday Classes: Person, Car, etc.)</option>
+            <option value="yolov8n-seg.pt">YOLOv8-Seg Instance Segmentation (Polygon Masks)</option>
+            <option value="yolov8n-pose.pt">YOLOv8-Pose Human Pose Estimation (17 Skeletal Keypoints)</option>
+            <option value="yolov8n-obb.pt">YOLOv8n-OBB (Oriented Rotated Boxes)</option>
+            <option value="yolov8s-worldv2.pt">YOLO-World Open-Vocabulary Zero-Shot (Prompt Any Classes)</option>
           </select>
         </div>
       </div>
@@ -2108,17 +2123,30 @@ class InferenceStudioWebview {
         if (!res.ok) return;
         const models = await res.json();
         const sel = document.getElementById('modelSelect');
-        const existingVal = sel.value;
-        sel.innerHTML = '';
-        models.forEach(m => {
-          const opt = document.createElement('option');
-          opt.value = m.path || m.id;
-          opt.innerText = m.name;
-          sel.appendChild(opt);
-        });
+        const selW = document.getElementById('webcamModelSelect');
+        const existingVal = sel ? sel.value : '';
+        const existingValW = selW ? selW.value : '';
 
-        if (existingVal) {
-          sel.value = existingVal;
+        if (sel) {
+          sel.innerHTML = '';
+          models.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.path || m.id;
+            opt.innerText = m.name;
+            sel.appendChild(opt);
+          });
+          if (existingVal) sel.value = existingVal;
+        }
+
+        if (selW) {
+          selW.innerHTML = '';
+          models.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.path || m.id;
+            opt.innerText = m.name;
+            selW.appendChild(opt);
+          });
+          if (existingValW) selW.value = existingValW;
         }
       } catch (e) {}
     }
@@ -2237,7 +2265,21 @@ class InferenceStudioWebview {
     }
 
     function handleModelChange(val) {
-      document.getElementById('modelTypeBadge').innerText = val.includes('obb') ? 'OBB Nano' : 'CPU Nano';
+      const v = (val || '').toLowerCase();
+      let badge = 'CPU Vision';
+      if (v.includes('seg')) badge = 'Segmentation';
+      else if (v.includes('pose')) badge = 'Pose Keypoints';
+      else if (v.includes('world')) badge = 'Zero-Shot World';
+      else if (v.includes('obb')) badge = 'OBB Rotated';
+      else badge = 'YOLOv8 Standard';
+
+      const badgeEl = document.getElementById('modelTypeBadge');
+      if (badgeEl) badgeEl.innerText = badge;
+
+      const worldRow = document.getElementById('worldPromptRow');
+      if (worldRow) {
+        worldRow.style.display = v.includes('world') ? 'block' : 'none';
+      }
     }
 
     let webcamSourceMode = 'upload';
@@ -2615,6 +2657,11 @@ class InferenceStudioWebview {
       formData.append("conf", conf);
       formData.append("iou", iou);
       formData.append("imgsz", imgsz);
+
+      const worldInput = document.getElementById('worldPromptInput');
+      if (worldInput && worldInput.value) {
+        formData.append("classes_prompt", worldInput.value);
+      }
 
       if (modelSourceMode === 'upload' && customModelFile && !uploadedModelData) {
         formData.append("custom_model", customModelFile);
