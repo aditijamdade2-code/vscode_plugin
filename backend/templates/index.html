@@ -847,6 +847,285 @@
     .guidance-step b {
       color: #FFFFFF;
     }
+
+    /* Ultra-Premium Table OCR Studio Aesthetics */
+    .ocr-card {
+      background: linear-gradient(180deg, rgba(20, 27, 58, 0.72) 0%, rgba(11, 15, 36, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(95, 185, 221, 0.22);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+      transition: all 0.25s ease;
+    }
+
+    .ocr-card:hover {
+      border-color: rgba(95, 185, 221, 0.35);
+      box-shadow: 0 6px 24px -2px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .ocr-step-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(37, 99, 235, 0.2) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #38BDF8;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ocr-step-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #F8FAFC;
+      letter-spacing: -0.01em;
+    }
+
+    .ocr-format-pill {
+      font-size: 0.67rem;
+      color: #64748B;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .ocr-dropzone-premium {
+      background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.09) 0%, rgba(9, 13, 30, 0.7) 100%);
+      border: 1.5px dashed rgba(6, 182, 212, 0.38);
+      border-radius: 10px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+
+    .ocr-dropzone-premium:hover, .ocr-dropzone-premium.dragover {
+      border-color: #22D3EE;
+      background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.16) 0%, rgba(9, 13, 30, 0.85) 100%);
+      box-shadow: 0 0 24px rgba(6, 182, 212, 0.22), inset 0 0 14px rgba(6, 182, 212, 0.08);
+      transform: translateY(-1px);
+    }
+
+    .ocr-sample-chip {
+      flex: 1;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.02) 100%);
+      border: 1px solid rgba(95, 185, 221, 0.25);
+      border-radius: 8px;
+      color: #E2E8F0;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 9px 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+    }
+
+    .ocr-sample-chip:hover {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.22) 0%, rgba(37, 99, 235, 0.18) 100%);
+      border-color: #38BDF8;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(6, 182, 212, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .ocr-rule-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(13, 17, 38, 0.5);
+      border: 1px solid rgba(95, 185, 221, 0.12);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .ocr-rule-row:hover {
+      background: rgba(6, 182, 212, 0.08);
+      border-color: rgba(6, 182, 212, 0.35);
+    }
+
+    .ocr-custom-checkbox {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 17px;
+      height: 17px;
+      border: 1.5px solid rgba(95, 185, 221, 0.45);
+      border-radius: 4px;
+      background: rgba(8, 12, 28, 0.85);
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .ocr-custom-checkbox:checked {
+      background: linear-gradient(135deg, #06B6D4 0%, #2563EB 100%);
+      border-color: #38BDF8;
+      box-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+    }
+
+    .ocr-custom-checkbox:checked::after {
+      content: "";
+      position: absolute;
+      top: 1.5px;
+      left: 5px;
+      width: 4px;
+      height: 8px;
+      border: solid #FFFFFF;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .ocr-btn-extract {
+      width: 100%;
+      background: linear-gradient(135deg, #06B6D4 0%, #2563EB 60%, #1D4ED8 100%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      border-radius: 10px;
+      color: #FFFFFF;
+      font-size: 0.88rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 12px 18px;
+      cursor: pointer;
+      box-shadow: 0 4px 22px rgba(6, 182, 212, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+    }
+
+    .ocr-btn-extract:hover {
+      box-shadow: 0 6px 30px rgba(6, 182, 212, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    .ocr-btn-extract:active {
+      transform: scale(0.99);
+    }
+
+    .ocr-btn-extract:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+      transform: none;
+      filter: grayscale(0.2);
+    }
+
+    .ocr-status-pill {
+      font-size: 0.72rem;
+      color: #94A3B8;
+      font-family: var(--font-mono);
+      text-align: center;
+      margin-top: 10px;
+      padding: 5px 12px;
+      background: rgba(8, 12, 28, 0.65);
+      border-radius: 6px;
+      border: 1px solid rgba(95, 185, 221, 0.15);
+      min-height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .ocr-info-card {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(13, 17, 38, 0.5) 100%);
+      border-left: 3px solid #06B6D4;
+      border-top: 1px solid rgba(6, 182, 212, 0.18);
+      border-right: 1px solid rgba(6, 182, 212, 0.18);
+      border-bottom: 1px solid rgba(6, 182, 212, 0.18);
+      border-radius: 0 10px 10px 0;
+      padding: 12px 14px;
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* Right Panel Ultra-Premium Metrics & Tables */
+    .ocr-stat-card {
+      background: linear-gradient(180deg, rgba(20, 27, 58, 0.7) 0%, rgba(10, 14, 34, 0.85) 100%);
+      border: 1px solid rgba(95, 185, 221, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .ocr-stat-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, #06B6D4 0%, transparent 100%);
+    }
+
+    .ocr-tab-btn-pill {
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid rgba(95, 185, 221, 0.2);
+      background: rgba(13, 17, 38, 0.6);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .ocr-tab-btn-pill:hover {
+      color: #FFFFFF;
+      background: rgba(6, 182, 212, 0.15);
+      border-color: rgba(6, 182, 212, 0.4);
+    }
+
+    .ocr-tab-btn-pill.active {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.3) 0%, rgba(37, 99, 235, 0.25) 100%);
+      border-color: #38BDF8;
+      color: #FFFFFF;
+      box-shadow: 0 2px 10px rgba(6, 182, 212, 0.3);
+    }
+
+    .ocr-export-btn {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(95, 185, 221, 0.25);
+      color: #E2E8F0;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .ocr-export-btn:hover {
+      background: rgba(6, 182, 212, 0.18);
+      border-color: #38BDF8;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(6, 182, 212, 0.2);
+    }
   </style>
 </head>
 <body>
@@ -870,6 +1149,9 @@
       </button>
       <button class="tab-btn" id="tabTrainBtn" onclick="switchTab('train')">
         Model Training
+      </button>
+      <button class="tab-btn" id="tabOcrBtn" onclick="switchTab('ocr')">
+        Table OCR Studio
       </button>
     </div>
 
@@ -1373,6 +1655,213 @@
     </div>
   </div>
 
+  <!-- TAB 4: TABLE OCR & EXTRACTION STUDIO -->
+  <div id="ocrTabSection" class="main-grid" style="display:none;">
+    
+    <!-- LEFT PANEL: OCR Controls & Step-by-Step Guidance -->
+    <div class="glass-panel" style="padding:16px;">
+      
+      <!-- Panel Header & Badge -->
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid rgba(95, 185, 221, 0.14);">
+        <div>
+          <h2 style="font-size:1.25rem; font-weight:800; background:linear-gradient(135deg, #FFFFFF 30%, #A5F3FC 75%, #38BDF8 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:4px; letter-spacing:-0.02em;">
+            Table OCR & Cleaning Studio
+          </h2>
+          <p style="font-size:0.75rem; color:#94A3B8; line-height:1.45;">
+            Extract document tables, detect cell grids, clean tabular data, and export RFC-compliant CSV & JSON.
+          </p>
+        </div>
+        <span class="badge-pill" style="border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.12); color:#38BDF8; display:inline-flex; align-items:center; gap:6px; padding:4px 10px; font-weight:800; box-shadow:0 0 12px rgba(6,182,212,0.18);">
+          <span style="width:6px; height:6px; border-radius:50%; background:#06B6D4; box-shadow:0 0 8px #06B6D4;"></span>
+          Offline Neural OCR
+        </span>
+      </div>
+
+      <!-- Step 1: Input Document Card -->
+      <div class="ocr-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="ocr-step-badge">STEP 1</span>
+            <span class="ocr-step-title">Select Document Image</span>
+          </div>
+          <span class="ocr-format-pill">PNG • JPG • WEBP • BMP</span>
+        </div>
+
+        <!-- Dropzone / File Picker -->
+        <div id="ocrDropZone" class="ocr-dropzone-premium" onclick="triggerOcrImageSelect()">
+          <input type="file" id="ocrFileInput" accept="image/*" style="display:none;" onchange="handleOcrFileSelected(event)" />
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 8px; display:block; color:#38BDF8; opacity:0.95;">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <div style="font-weight:700; font-size:0.86rem; color:#F8FAFC; margin-bottom:4px;">
+            Click to Browse or Drag & Drop Document Image
+          </div>
+          <div id="ocrSelectedFileLabel" style="font-size:0.72rem; color:#94A3B8; font-family:var(--font-mono);">
+            No file chosen (or select a preloaded sample below)
+          </div>
+        </div>
+
+        <!-- 1-Click Preloaded Industrial Samples -->
+        <div>
+          <span style="font-size:0.70rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:8px;">
+            Or Load Preloaded Industrial Sample:
+          </span>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="ocr-sample-chip" onclick="loadOcrSample('sample_bom_table.png', 'Electronic BOM Table')">
+              Sample BOM Table
+            </button>
+            <button type="button" class="ocr-sample-chip" onclick="loadOcrSample('sample_spec_sheet.png', 'Hardware Pinout Spec')">
+              Sample Spec Matrix
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Extraction & Cleaning Settings Card -->
+      <div class="ocr-card">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+          <span class="ocr-step-badge">STEP 2</span>
+          <span class="ocr-step-title">Table Cleaning & Filtering Rules</span>
+        </div>
+        
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <label class="ocr-rule-row">
+            <input type="checkbox" id="ocrCleanHeaders" class="ocr-custom-checkbox" checked />
+            <span style="font-size:0.76rem; color:#E2E8F0; font-weight:500;">Auto-detect headers and normalize column names</span>
+          </label>
+          <label class="ocr-rule-row">
+            <input type="checkbox" id="ocrCleanNumbers" class="ocr-custom-checkbox" checked />
+            <span style="font-size:0.76rem; color:#E2E8F0; font-weight:500;">Fix common OCR digit misreads in quantity & pricing (I/l to 1, O to 0)</span>
+          </label>
+          <label class="ocr-rule-row">
+            <input type="checkbox" id="ocrNormalizeRows" class="ocr-custom-checkbox" checked />
+            <span style="font-size:0.76rem; color:#E2E8F0; font-weight:500;">Strip empty rows and pad missing cell delimiters</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Step 3: Run Extraction Card -->
+      <div class="ocr-card">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
+          <span class="ocr-step-badge">STEP 3</span>
+          <span class="ocr-step-title">Extract & Export</span>
+        </div>
+        <button type="button" id="btnRunOcr" class="ocr-btn-extract" onclick="runTableOcr()">
+          Extract & Clean Table
+        </button>
+        <div id="ocrStatusMsg" class="ocr-status-pill">
+          Ready to extract document table.
+        </div>
+      </div>
+
+      <!-- Guidance Info Box -->
+      <div class="ocr-info-card">
+        <strong style="color:#38BDF8; display:block; margin-bottom:4px; font-weight:700;">How Table OCR Works:</strong>
+        1. Morphological kernels detect horizontal & vertical cell borders.<br/>
+        2. Neural OCR extracts character tokens from each coordinate cell.<br/>
+        3. Automated cleaner normalizes data into structured CSV, JSON, and Markdown.
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL: Visual Inspection & Structured Table Output -->
+    <div class="glass-panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+      
+      <!-- Top Metrics HUD -->
+      <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom:0; gap:10px;">
+        <div class="ocr-stat-card">
+          <div class="stat-label">Rows</div>
+          <div class="stat-value" id="ocrStatRows" style="color:#38BDF8; font-weight:800; font-size:1.3rem;">0</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Columns</div>
+          <div class="stat-value" id="ocrStatCols" style="color:#F8FAFC; font-weight:800; font-size:1.3rem;">0</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Cells Detected</div>
+          <div class="stat-value" id="ocrStatCells" style="color:#A78BFA; font-weight:800; font-size:1.3rem;">0</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Engine Latency</div>
+          <div class="stat-value" id="ocrStatLatency" style="color:#10B981; font-weight:800; font-size:1.3rem;">0 ms</div>
+        </div>
+      </div>
+
+      <!-- Action Toolbar (Copy & Export) -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
+        <!-- Sub-view switcher -->
+        <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
+          <button type="button" id="ocrSubViewTableBtn" class="ocr-tab-btn-pill active" onclick="switchOcrSubView('table')">
+            Clean Table
+          </button>
+          <button type="button" id="ocrSubViewOverlayBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('overlay')">
+            Cell Grid Overlay
+          </button>
+          <button type="button" id="ocrSubViewCsvBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('csv')">
+            Raw CSV
+          </button>
+          <button type="button" id="ocrSubViewJsonBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('json')">
+            JSON Records
+          </button>
+        </div>
+
+        <!-- Export Action Buttons -->
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="ocr-export-btn" onclick="copyOcrCsv()" title="Copy RFC CSV">
+            Copy CSV
+          </button>
+          <button type="button" class="ocr-export-btn" onclick="copyOcrJson()" title="Copy JSON Array">
+            Copy JSON
+          </button>
+          <button type="button" class="ocr-export-btn" onclick="copyOcrMarkdown()" title="Copy Markdown">
+            Copy Markdown
+          </button>
+          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
+            Download CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Display Area (Scrollable) -->
+      <div style="flex:1; min-height:440px; background:linear-gradient(180deg, #070A18 0%, #0A0D1F 100%); border-radius:10px; border:1px solid rgba(95,185,221,0.18); overflow:auto; position:relative; padding:14px; box-shadow:inset 0 2px 12px rgba(0,0,0,0.5);">
+        
+        <!-- View 1: Clean Styled Table -->
+        <div id="ocrTableView" style="display:block; width:100%;">
+          <div id="ocrTablePlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
+            Select a document image or click "Sample BOM Table" and click "Extract & Clean Table" to see the extracted tabular data.
+          </div>
+          <div id="ocrTableContainer" style="display:none; overflow-x:auto;">
+            <table id="ocrRenderedTable" style="width:100%; border-collapse:collapse; font-size:0.78rem; text-align:left;">
+              <thead id="ocrRenderedThead">
+              </thead>
+              <tbody id="ocrRenderedTbody">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- View 2: Annotated Image with Cell Grid Overlay -->
+        <div id="ocrOverlayView" style="display:none; text-align:center; padding:10px;">
+          <img id="ocrAnnotatedImg" src="" alt="OCR Cell Grid Overlay" style="max-width:100%; height:auto; border-radius:8px; border:1px solid rgba(95,185,221,0.25); box-shadow:0 8px 30px rgba(0,0,0,0.7);" />
+        </div>
+
+        <!-- View 3: Raw CSV View -->
+        <div id="ocrCsvView" style="display:none;">
+          <textarea id="ocrCsvTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
+        </div>
+
+        <!-- View 4: JSON Records View -->
+        <div id="ocrJsonView" style="display:none;">
+          <textarea id="ocrJsonTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
 
@@ -1750,27 +2239,35 @@
       const imgSec = document.getElementById('imageTabSection');
       const camSec = document.getElementById('webcamTabSection');
       const trainSec = document.getElementById('trainTabSection');
+      const ocrSec = document.getElementById('ocrTabSection');
 
       const imgBtn = document.getElementById('tabImageBtn');
       const camBtn = document.getElementById('tabWebcamBtn');
       const trainBtn = document.getElementById('tabTrainBtn');
+      const ocrBtn = document.getElementById('tabOcrBtn');
 
-      imgSec.style.display = 'none';
-      camSec.style.display = 'none';
-      trainSec.style.display = 'none';
-      imgBtn.classList.remove('active');
-      camBtn.classList.remove('active');
-      trainBtn.classList.remove('active');
+      if (imgSec) imgSec.style.display = 'none';
+      if (camSec) camSec.style.display = 'none';
+      if (trainSec) trainSec.style.display = 'none';
+      if (ocrSec) ocrSec.style.display = 'none';
+
+      if (imgBtn) imgBtn.classList.remove('active');
+      if (camBtn) camBtn.classList.remove('active');
+      if (trainBtn) trainBtn.classList.remove('active');
+      if (ocrBtn) ocrBtn.classList.remove('active');
 
       if (tab === 'image') {
-        imgSec.style.display = 'grid';
-        imgBtn.classList.add('active');
+        if (imgSec) imgSec.style.display = 'grid';
+        if (imgBtn) imgBtn.classList.add('active');
       } else if (tab === 'webcam') {
-        camSec.style.display = 'grid';
-        camBtn.classList.add('active');
+        if (camSec) camSec.style.display = 'grid';
+        if (camBtn) camBtn.classList.add('active');
       } else if (tab === 'train') {
-        trainSec.style.display = 'grid';
-        trainBtn.classList.add('active');
+        if (trainSec) trainSec.style.display = 'grid';
+        if (trainBtn) trainBtn.classList.add('active');
+      } else if (tab === 'ocr') {
+        if (ocrSec) ocrSec.style.display = 'grid';
+        if (ocrBtn) ocrBtn.classList.add('active');
       }
     }
 
@@ -2228,11 +2725,243 @@
       showToast("Training cancellation requested");
     }
 
+    // ---------------- TABLE OCR & EXTRACTION ENGINE ----------------
+    let currentOcrFile = null;
+    let currentOcrImagePath = null;
+    let currentOcrSampleId = null;
+    let latestOcrData = null;
+
+    function triggerOcrImageSelect() {
+      const inp = document.getElementById('ocrFileInput');
+      if (inp) inp.click();
+    }
+
+    function handleOcrFileSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      currentOcrFile = file;
+      currentOcrImagePath = null;
+      currentOcrSampleId = null;
+      const lbl = document.getElementById('ocrSelectedFileLabel');
+      if (lbl) lbl.textContent = 'Selected: ' + file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
+      showToast('Loaded image: ' + file.name);
+    }
+
+    function loadOcrSample(sampleId, sampleName) {
+      currentOcrSampleId = sampleId;
+      currentOcrFile = null;
+      currentOcrImagePath = null;
+      const lbl = document.getElementById('ocrSelectedFileLabel');
+      if (lbl) lbl.textContent = 'Preloaded: ' + sampleName;
+      showToast('Selected ' + sampleName + '. Click Extract & Clean Table to run.');
+    }
+
+    async function runTableOcr() {
+      const btn = document.getElementById('btnRunOcr');
+      const statusMsg = document.getElementById('ocrStatusMsg');
+      const base = getBackendUrl();
+
+      btn.disabled = true;
+      btn.innerText = 'Extracting & Cleaning Table...';
+      if (statusMsg) statusMsg.textContent = 'Detecting cell grid coordinates & running OCR engine...';
+
+      try {
+        let response;
+        if (currentOcrFile) {
+          const formData = new FormData();
+          formData.append('image', currentOcrFile);
+          response = await fetch(base + '/api/ocr/extract_table', {
+            method: 'POST',
+            body: formData
+          });
+        } else {
+          const payload = {};
+          if (currentOcrSampleId) {
+            payload.sample_id = currentOcrSampleId;
+          } else if (currentOcrImagePath) {
+            payload.image_path = currentOcrImagePath;
+          } else {
+            payload.sample_id = 'sample_bom_table.png';
+          }
+          response = await fetch(base + '/api/ocr/extract_table', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+        }
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error || ('Server responded with status ' + response.status));
+        }
+
+        const data = await response.json();
+        latestOcrData = data;
+
+        // Update Stat Counters
+        document.getElementById('ocrStatRows').textContent = data.rows_count ?? (data.rows ? data.rows.length : 0);
+        document.getElementById('ocrStatCols').textContent = data.cols_count ?? (data.headers ? data.headers.length : 0);
+        document.getElementById('ocrStatCells').textContent = data.cells_count ?? 0;
+        document.getElementById('ocrStatLatency').textContent = (data.latency_ms ?? 0) + ' ms';
+
+        // Render HTML Table
+        const thead = document.getElementById('ocrRenderedThead');
+        const tbody = document.getElementById('ocrRenderedTbody');
+        thead.innerHTML = '';
+        tbody.innerHTML = '';
+
+        if (data.headers && data.headers.length > 0) {
+          const trH = document.createElement('tr');
+          data.headers.forEach(h => {
+            const th = document.createElement('th');
+            th.textContent = h;
+            th.style.padding = '8px 10px';
+            trH.appendChild(th);
+          });
+          thead.appendChild(trH);
+        }
+
+        if (data.rows && data.rows.length > 0) {
+          data.rows.forEach(row => {
+            const tr = document.createElement('tr');
+            row.forEach(cell => {
+              const td = document.createElement('td');
+              td.textContent = cell;
+              td.style.padding = '7px 10px';
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          });
+        }
+
+        document.getElementById('ocrTablePlaceholder').style.display = 'none';
+        document.getElementById('ocrTableContainer').style.display = 'block';
+
+        // Update Annotated Image
+        if (data.annotated_image) {
+          document.getElementById('ocrAnnotatedImg').src = data.annotated_image;
+        }
+
+        // Update CSV & JSON Views
+        if (data.csv) {
+          document.getElementById('ocrCsvTextArea').value = data.csv;
+        }
+        if (data.records) {
+          document.getElementById('ocrJsonTextArea').value = JSON.stringify(data.records, null, 2);
+        }
+
+        if (statusMsg) {
+          statusMsg.textContent = 'Completed in ' + data.latency_ms + ' ms (' + data.rows_count + ' rows x ' + data.cols_count + ' cols)';
+        }
+        showToast('Extracted table with ' + data.rows_count + ' rows and ' + data.cols_count + ' columns!');
+        switchOcrSubView('table');
+
+      } catch (err) {
+        if (statusMsg) statusMsg.textContent = 'Extraction failed: ' + err.message;
+        showToast('Table OCR Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Extract & Clean Table';
+      }
+    }
+
+    function switchOcrSubView(view) {
+      const views = {
+        table: document.getElementById('ocrTableView'),
+        overlay: document.getElementById('ocrOverlayView'),
+        csv: document.getElementById('ocrCsvView'),
+        json: document.getElementById('ocrJsonView')
+      };
+      const btns = {
+        table: document.getElementById('ocrSubViewTableBtn'),
+        overlay: document.getElementById('ocrSubViewOverlayBtn'),
+        csv: document.getElementById('ocrSubViewCsvBtn'),
+        json: document.getElementById('ocrSubViewJsonBtn')
+      };
+
+      Object.keys(views).forEach(k => {
+        if (views[k]) views[k].style.display = (k === view) ? 'block' : 'none';
+      });
+      Object.keys(btns).forEach(k => {
+        if (btns[k]) {
+          if (k === view) {
+            btns[k].classList.add('active');
+          } else {
+            btns[k].classList.remove('active');
+          }
+        }
+      });
+    }
+
+    function copyOcrCsv() {
+      if (!latestOcrData || !latestOcrData.csv) {
+        showToast('No table extracted yet. Run extraction first.', true);
+        return;
+      }
+      navigator.clipboard.writeText(latestOcrData.csv).then(() => {
+        showToast('Copied RFC CSV to clipboard!');
+      });
+    }
+
+    function copyOcrJson() {
+      if (!latestOcrData || !latestOcrData.records) {
+        showToast('No table extracted yet. Run extraction first.', true);
+        return;
+      }
+      navigator.clipboard.writeText(JSON.stringify(latestOcrData.records, null, 2)).then(() => {
+        showToast('Copied JSON records to clipboard!');
+      });
+    }
+
+    function copyOcrMarkdown() {
+      if (!latestOcrData || !latestOcrData.markdown) {
+        showToast('No table extracted yet. Run extraction first.', true);
+        return;
+      }
+      navigator.clipboard.writeText(latestOcrData.markdown).then(() => {
+        showToast('Copied Markdown table to clipboard!');
+      });
+    }
+
+    function downloadOcrCsv() {
+      if (!latestOcrData || !latestOcrData.csv) {
+        showToast('No table extracted yet. Run extraction first.', true);
+        return;
+      }
+      const blob = new Blob([latestOcrData.csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'extracted_table_' + Date.now() + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded CSV file!');
+    }
+
+    const ocrDropZone = document.getElementById('ocrDropZone');
+    if (ocrDropZone) {
+      ['dragenter', 'dragover'].forEach(name => {
+        ocrDropZone.addEventListener(name, (e) => { e.preventDefault(); ocrDropZone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        ocrDropZone.addEventListener(name, (e) => { e.preventDefault(); ocrDropZone.classList.remove('dragover'); });
+      });
+      ocrDropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleOcrFileSelected({ target: { files: e.dataTransfer.files } });
+        }
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       const urlParams = new URLSearchParams(window.location.search);
       if (urlParams.get('tab') === 'webcam' || window.location.pathname.includes('camera') || window.location.pathname.includes('webcam')) {
         switchTab('webcam');
+      } else if (urlParams.get('tab') === 'ocr' || window.location.pathname.includes('ocr')) {
+        switchTab('ocr');
       }
     });
   </script>

@@ -99,6 +99,10 @@ function activate(context) {
     context.subscriptions.push(vscode.commands.registerCommand('lyra.openCameraTab', () => {
         InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, undefined, 'webcam', undefined, false);
     }));
+    // Command: Open Table OCR Studio (Reveals studio in OCR tab without opening extra tabs)
+    context.subscriptions.push(vscode.commands.registerCommand('lyra.openTableOcr', () => {
+        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, undefined, 'ocr', undefined, false);
+    }));
     // 8. Command: Generate Demo YOLO-OBB Dataset
     context.subscriptions.push(vscode.commands.registerCommand('lyra.createSampleDataset', async () => {
         try {
@@ -224,6 +228,9 @@ class TrainingLaunchpadProvider {
         const trainItem = new vscode.TreeItem('Model Training Launchpad', vscode.TreeItemCollapsibleState.None);
         trainItem.iconPath = new vscode.ThemeIcon('rocket');
         trainItem.command = { command: 'lyra.openTrainingDashboard', title: 'Open Training' };
+        const ocrItem = new vscode.TreeItem('Table OCR & Extraction Studio', vscode.TreeItemCollapsibleState.None);
+        ocrItem.iconPath = new vscode.ThemeIcon('table');
+        ocrItem.command = { command: 'lyra.openTableOcr', title: 'Open Table OCR' };
         const startServerItem = new vscode.TreeItem('Start Backend Server (Port 8000)', vscode.TreeItemCollapsibleState.None);
         startServerItem.iconPath = new vscode.ThemeIcon('play');
         startServerItem.command = { command: 'lyra.startBackend', title: 'Start Backend' };
@@ -233,7 +240,7 @@ class TrainingLaunchpadProvider {
         const dashItem = new vscode.TreeItem('Open Web Browser Studio', vscode.TreeItemCollapsibleState.None);
         dashItem.iconPath = new vscode.ThemeIcon('globe');
         dashItem.command = { command: 'lyra.openWebDashboard', title: 'Open Web Dashboard' };
-        return [studioItem, cameraItem, trainItem, startServerItem, chatItem, dashItem];
+        return [studioItem, cameraItem, trainItem, ocrItem, startServerItem, chatItem, dashItem];
     }
 }
 function deactivate() {

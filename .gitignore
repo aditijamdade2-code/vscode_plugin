@@ -1,7 +1,9 @@
 
 # Model and archive files
 *.pt
+*.pth
 *.zip
+backend/models_ocr/
 
 # Python cache
 __pycache__/
@@ -45,6 +47,7 @@ extension/dist/
 
 # Uploaded user data
 backend/data/uploads/
+backend/static/user_uploads/
 
 # Test screenshots and generated images
 test_*.png

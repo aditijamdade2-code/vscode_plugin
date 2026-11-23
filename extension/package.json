@@ -98,6 +98,11 @@
         "icon": "$(device-camera-video)"
       },
       {
+        "command": "lyra.openTableOcr",
+        "title": "Lyra: Open Table OCR & Extraction Studio",
+        "icon": "$(table)"
+      },
+      {
         "command": "lyra.createSampleDataset",
         "title": "Lyra: Generate Demo YOLOv8-OBB Dataset",
         "icon": "$(database)"

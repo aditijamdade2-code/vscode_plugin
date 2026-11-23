@@ -13,4 +13,5 @@ uvicorn[standard]>=0.28.0
 pydantic>=2.0.0
 python-multipart
 pyyaml>=6.0
+easyocr>=1.7.0
 

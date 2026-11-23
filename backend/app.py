@@ -6,6 +6,10 @@
 import os
 import sys
 
+_backend_dir = os.path.dirname(os.path.abspath(__file__))
+if _backend_dir not in sys.path:
+    sys.path.insert(0, _backend_dir)
+
 # Suppress Windows modal "Entry Point Not Found" or missing DLL dialogs
 if os.name == "nt":
     try:
@@ -74,6 +78,8 @@ webcam_cleanup_dir = None
 @app.route("/")
 @app.route("/camera")
 @app.route("/webcam")
+@app.route("/ocr")
+@app.route("/table")
 def index():
     return render_template("index.html")
 
@@ -957,6 +963,103 @@ def api_chat():
         )
 
     return jsonify({"reply": reply})
+
+
+# ---------------- TABLE OCR & EXTRACTION ENGINE ----------------
+try:
+    from table_ocr_engine import process_image_table_ocr
+except ImportError:
+    try:
+        from backend.table_ocr_engine import process_image_table_ocr
+    except ImportError:
+        process_image_table_ocr = None
+
+
+@app.route("/api/ocr/samples", methods=["GET", "OPTIONS"])
+def api_ocr_samples():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    samples = [
+        {
+            "id": "sample_bom_table.png",
+            "name": "Electronic BOM (Bill of Materials)",
+            "description": "Component part numbers, packages, quantities, and pricing matrix",
+            "url": "/static/samples/sample_bom_table.png"
+        },
+        {
+            "id": "sample_spec_sheet.png",
+            "name": "Hardware Pinout Specification Matrix",
+            "description": "MCU pin mappings, alternate functions, voltages, and I/O status",
+            "url": "/static/samples/sample_spec_sheet.png"
+        }
+    ]
+    return jsonify({"samples": samples})
+
+
+@app.route("/api/ocr/extract_table", methods=["POST", "OPTIONS"])
+def api_extract_table():
+    """
+    Extracts table structure, cells, and cleans tabular data from an uploaded document image.
+    Outputs structured JSON records, clean CSV, and Markdown table.
+    """
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    if process_image_table_ocr is None:
+        return jsonify({"error": "OCR engine is not loaded on this backend."}), 500
+
+    try:
+        image_input = None
+        # 1. Check multipart file
+        uploaded_file = request.files.get("image") or request.files.get("file")
+        if uploaded_file and uploaded_file.filename:
+            save_name = f"ocr_{uuid.uuid4().hex[:8]}_{os.path.basename(uploaded_file.filename)}"
+            dest = os.path.join(USER_UPLOADS_DIR, save_name)
+            uploaded_file.save(dest)
+            image_input = dest
+
+        # 2. Check JSON payload
+        elif request.is_json:
+            data = request.get_json(silent=True) or {}
+            img_path = data.get("image_path") or data.get("path")
+            sample_id = data.get("sample_id")
+            b64_data = data.get("image_base64") or data.get("image")
+
+            if sample_id:
+                sample_path = os.path.join(os.path.dirname(__file__), "static", "samples", os.path.basename(sample_id))
+                if os.path.exists(sample_path):
+                    image_input = sample_path
+
+            if not image_input and img_path:
+                if os.path.exists(img_path):
+                    image_input = img_path
+                else:
+                    cand = os.path.join(os.path.dirname(__file__), "static", img_path.lstrip("/\\"))
+                    if os.path.exists(cand):
+                        image_input = cand
+
+            if not image_input and b64_data:
+                if "," in b64_data:
+                    b64_data = b64_data.split(",", 1)[1]
+                img_bytes = base64.b64decode(b64_data)
+                np_arr = np.frombuffer(img_bytes, np.uint8)
+                image_input = cv2.imdecode(np_arr, cv2.IMREAD_COLOR)
+
+        if image_input is None:
+            sample_path = os.path.join(os.path.dirname(__file__), "static", "samples", "sample_bom_table.png")
+            if os.path.exists(sample_path):
+                image_input = sample_path
+            else:
+                return jsonify({"error": "No image provided. Please upload an image or select a sample."}), 400
+
+        result = process_image_table_ocr(image_input)
+        return jsonify(result)
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": f"OCR extraction error: {str(e)}"}), 500
 
 
 # ---------------- PACKAGE DOWNLOAD ROUTE ----------------

@@ -77,8 +77,8 @@ STEP 4: Open & Use the Studio in VS Code
   OR
   Click the Lyra AI icon in the left Activity Bar -> click "⚡ Open Lyra CPU Vision & Training Studio".
 
-- The 3-tab Studio runs inside your VS Code tab:
-  1. Image Inference (CPU Nano):
+- The 4-tab Studio runs inside your VS Code tab:
+  1. Image Inference (YOLO Vision):
      - Choose target model: YOLOv8n, YOLOv8n-OBB, or upload your custom .pt / .zip.
      - Drag & drop or select any image (JPG, PNG, WEBP).
      - Adjust Confidence & IOU sliders.
@@ -90,6 +90,10 @@ STEP 4: Open & Use the Studio in VS Code
      - Upload dataset .ZIP or point to a local directory / data.yaml.
      - Click "Launch CPU Training" -> Watch real-time epoch telemetry and loss curves.
      - Click "Test Trained Model in Inference Studio" or "Download Weights (.pt)".
+  4. Table OCR & Cleaning Studio:
+     - 1-Click test samples: Sample BOM Table, Sample Spec Sheet.
+     - Detects cell coordinates, runs neural text OCR, cleans tabular formatting.
+     - 1-Click export to CSV, JSON records, and Markdown table.
 
 ------------------------------------------------------------------------
 ZERO-PLUGIN OPTION: Live Link Sharing (Share with Anyone in 5 Seconds)

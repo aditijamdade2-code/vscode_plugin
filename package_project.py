@@ -9,7 +9,7 @@ DEST_DESKTOP = HOME / "Desktop" / "Lyra_AI_Package.zip"
 DEST_DOWNLOADS = HOME / "Downloads" / "Lyra_AI_Package.zip"
 DEST_STATIC = WORKSPACE / "backend" / "static" / "Lyra_AI_Package.zip"
 
-EXCLUDE_DIRS = {"node_modules", ".git", ".vscode-test", ".system_generated", ".tempmediaStorage", "__pycache__", "outputs", "tmp_det", "runs", "extracted_*"}
+EXCLUDE_DIRS = {"node_modules", ".git", ".vscode-test", ".system_generated", ".tempmediaStorage", "__pycache__", "outputs", "tmp_det", "runs", "extracted_*", "models_ocr"}
 EXCLUDE_EXTS = {".pyc", ".log", ".tmp"}
 
 print("Packaging project into zip...")
