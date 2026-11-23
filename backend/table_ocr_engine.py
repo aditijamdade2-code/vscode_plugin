@@ -44,9 +44,15 @@ def get_easyocr_reader():
             os.makedirs(user_dir, exist_ok=True)
             craft_file = os.path.join(model_dir, "craft_mlt_25k.pth")
             need_download = not os.path.exists(craft_file)
+            use_gpu = False
+            try:
+                import torch
+                use_gpu = torch.cuda.is_available()
+            except Exception:
+                pass
             _EASYOCR_READER = easyocr.Reader(
                 ['en'],
-                gpu=False,
+                gpu=use_gpu,
                 verbose=False,
                 model_storage_directory=model_dir,
                 user_network_directory=user_dir,
