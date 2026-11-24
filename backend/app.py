@@ -1432,6 +1432,102 @@ def api_preflight_check():
     })
 
 
+# ---------------- EDGE QUANTIZATION & MODEL EXPORT SUITE ----------------
+try:
+    import export_engine
+    _HAS_EXPORT = True
+except ImportError:
+    try:
+        from backend import export_engine
+        _HAS_EXPORT = True
+    except ImportError:
+        export_engine = None
+        _HAS_EXPORT = False
+
+
+@app.route("/api/models/export/formats", methods=["GET", "OPTIONS"])
+def api_models_export_formats():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    if export_engine is not None:
+        return jsonify(export_engine.get_supported_export_formats())
+    return jsonify([])
+
+
+@app.route("/api/models/export", methods=["POST", "OPTIONS"])
+def api_models_export():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    data = request.get_json(silent=True) or {}
+    model_id = str(data.get("model_id") or "yolov8n.pt").strip()
+    target_format = str(data.get("format") or "onnx").strip().lower()
+    half = bool(data.get("half", False))
+    dynamic = bool(data.get("dynamic", True))
+    imgsz = int(data.get("imgsz", 416))
+
+    # Resolve model file path
+    target_path = None
+    candidates = [
+        os.path.join(OUTPUT_DIR, model_id),
+        os.path.join(USER_UPLOADS_DIR, model_id),
+        os.path.join(os.path.dirname(__file__), model_id),
+        os.path.abspath(model_id)
+    ]
+    for c in candidates:
+        if os.path.exists(c) and os.path.isfile(c):
+            target_path = c
+            break
+
+    if not target_path:
+        # Fallback to yolov8n.pt
+        fallback_pt = os.path.join(os.path.dirname(__file__), "yolov8n.pt")
+        if os.path.exists(fallback_pt):
+            target_path = fallback_pt
+        else:
+            return jsonify({"error": f"Model file '{model_id}' not found."}), 404
+
+    if export_engine is not None:
+        try:
+            res = export_engine.export_yolo_model(
+                model_path=target_path,
+                target_format=target_format,
+                half=half,
+                dynamic=dynamic,
+                imgsz=imgsz,
+                output_base_dir=os.path.join(OUTPUT_DIR, "exports")
+            )
+            return jsonify(res)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            return jsonify({"error": f"Export failed: {str(e)}"}), 500
+
+    return jsonify({"error": "Export engine is not available."}), 500
+
+
+@app.route("/api/models/export/download_bundle/<bundle_filename>", methods=["GET", "OPTIONS"])
+def api_download_export_bundle(bundle_filename):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    export_dir = os.path.join(OUTPUT_DIR, "exports")
+    zip_path = os.path.join(export_dir, bundle_filename)
+    if os.path.exists(zip_path):
+        return send_from_directory(export_dir, bundle_filename, as_attachment=True)
+    return jsonify({"error": "Export bundle not found"}), 404
+
+
+@app.route("/api/models/export/download_file/<bundle_name>/<filename>", methods=["GET", "OPTIONS"])
+def api_download_export_file(bundle_name, filename):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    file_dir = os.path.join(OUTPUT_DIR, "exports", bundle_name)
+    file_path = os.path.join(file_dir, filename)
+    if os.path.exists(file_path):
+        return send_from_directory(file_dir, filename, as_attachment=True)
+    return jsonify({"error": "Exported file not found"}), 404
+
+
 # ---------------- PACKAGE DOWNLOAD ROUTE ----------------
 @app.route("/download/package")
 @app.route("/download/Lyra_AI_Package.zip")

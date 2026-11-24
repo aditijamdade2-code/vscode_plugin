@@ -55,3 +55,7 @@ backend/static/user_uploads/
 
 # Test screenshots and generated images
 test_*.png
+# Model exports and test bundles
+*.onnx
+*.torchscript
+backend/output/

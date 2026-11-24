@@ -238,6 +238,12 @@ class TrainingLaunchpadProvider {
         const ocrItem = new vscode.TreeItem('Table OCR & Extraction Studio', vscode.TreeItemCollapsibleState.None);
         ocrItem.iconPath = new vscode.ThemeIcon('table');
         ocrItem.command = { command: 'lyra.openTableOcr', title: 'Open Table OCR' };
+        const whisperItem = new vscode.TreeItem('Whisper Speech Studio', vscode.TreeItemCollapsibleState.None);
+        whisperItem.iconPath = new vscode.ThemeIcon('unmute');
+        whisperItem.command = { command: 'lyra.openWhisperStudio', title: 'Open Whisper Studio' };
+        const llmItem = new vscode.TreeItem('LLM Reasoning Studio', vscode.TreeItemCollapsibleState.None);
+        llmItem.iconPath = new vscode.ThemeIcon('hubot');
+        llmItem.command = { command: 'lyra.openLlmStudio', title: 'Open LLM Studio' };
         const startServerItem = new vscode.TreeItem('Start Backend Server (Port 8000)', vscode.TreeItemCollapsibleState.None);
         startServerItem.iconPath = new vscode.ThemeIcon('play');
         startServerItem.command = { command: 'lyra.startBackend', title: 'Start Backend' };
@@ -247,7 +253,7 @@ class TrainingLaunchpadProvider {
         const dashItem = new vscode.TreeItem('Open Web Browser Studio', vscode.TreeItemCollapsibleState.None);
         dashItem.iconPath = new vscode.ThemeIcon('globe');
         dashItem.command = { command: 'lyra.openWebDashboard', title: 'Open Web Dashboard' };
-        return [studioItem, cameraItem, trainItem, ocrItem, startServerItem, chatItem, dashItem];
+        return [studioItem, llmItem, whisperItem, ocrItem, trainItem, cameraItem, startServerItem, chatItem, dashItem];
     }
 }
 function deactivate() {
