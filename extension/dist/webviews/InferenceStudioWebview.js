@@ -134,6 +134,17 @@ class InferenceStudioWebview {
                 case 'startBackend':
                     vscode.commands.executeCommand('lyra.startBackend');
                     break;
+                case 'selectAudio':
+                    const audioUris = await vscode.window.showOpenDialog({
+                        canSelectFiles: true,
+                        canSelectFolders: false,
+                        filters: { 'Audio Files': ['wav', 'mp3', 'm4a', 'ogg', 'flac', 'aac', 'wma'] },
+                        openLabel: 'Select Audio File'
+                    });
+                    if (audioUris && audioUris.length > 0) {
+                        this.setAudioPath(audioUris[0].fsPath);
+                    }
+                    break;
                 case 'openExternalBrowser':
                     const url = apiClient_1.LyraApiClient.getBaseUrl();
                     vscode.env.openExternal(vscode.Uri.parse(url));
@@ -143,6 +154,9 @@ class InferenceStudioWebview {
     }
     setImagePath(path) {
         this._panel.webview.postMessage({ command: 'setImagePath', path });
+    }
+    setAudioPath(path) {
+        this._panel.webview.postMessage({ command: 'setAudioPath', path });
     }
     setTab(tab) {
         this._panel.webview.postMessage({ command: 'switchTab', tab });
@@ -1290,6 +1304,123 @@ class InferenceStudioWebview {
       color: #FFFFFF;
       box-shadow: 0 2px 8px rgba(6, 182, 212, 0.2);
     }
+
+    /* Ultra-Premium Whisper Speech Studio Aesthetics */
+    .whisper-card {
+      background: linear-gradient(180deg, rgba(20, 27, 58, 0.72) 0%, rgba(11, 15, 36, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(95, 185, 221, 0.22);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+      transition: all 0.25s ease;
+    }
+    .whisper-card:hover {
+      border-color: rgba(95, 185, 221, 0.35);
+      box-shadow: 0 6px 24px -2px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .whisper-step-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(59, 130, 246, 0.2) 100%);
+      border: 1px solid rgba(167, 139, 250, 0.4);
+      color: #A78BFA;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .whisper-dropzone {
+      background: radial-gradient(circle at 50% 0%, rgba(167, 139, 250, 0.09) 0%, rgba(9, 13, 30, 0.7) 100%);
+      border: 1.5px dashed rgba(167, 139, 250, 0.38);
+      border-radius: 10px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 12px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .whisper-dropzone:hover, .whisper-dropzone.dragover {
+      border-color: #C084FC;
+      background: radial-gradient(circle at 50% 0%, rgba(167, 139, 250, 0.16) 0%, rgba(9, 13, 30, 0.85) 100%);
+      box-shadow: 0 0 24px rgba(167, 139, 250, 0.22), inset 0 0 14px rgba(167, 139, 250, 0.08);
+      transform: translateY(-1px);
+    }
+    .whisper-mic-btn {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.18) 0%, rgba(185, 28, 28, 0.28) 100%);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #FCA5A5;
+      font-weight: 750;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      padding: 10px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .whisper-mic-btn:hover {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.3) 0%, rgba(185, 28, 28, 0.45) 100%);
+      border-color: #EF4444;
+      color: #FFFFFF;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.35);
+    }
+    .whisper-mic-btn.recording {
+      background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+      border-color: #F87171;
+      color: #FFFFFF;
+      box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+      animation: pulse-mic 1.2s infinite;
+    }
+    @keyframes pulse-mic {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      70% { box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .whisper-segment-card {
+      background: linear-gradient(180deg, rgba(17, 24, 39, 0.75) 0%, rgba(11, 15, 30, 0.85) 100%);
+      border: 1px solid rgba(95, 185, 221, 0.16);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .whisper-segment-card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      background: linear-gradient(180deg, rgba(20, 28, 48, 0.85) 0%, rgba(13, 18, 36, 0.95) 100%);
+      transform: translateY(-1px);
+    }
+    .whisper-timestamp-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #38BDF8;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 4px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+    .whisper-timestamp-badge:hover {
+      background: rgba(56, 189, 248, 0.25);
+      color: #FFFFFF;
+    }
   </style>
 </head>
 <body>
@@ -1316,6 +1447,9 @@ class InferenceStudioWebview {
       </button>
       <button class="tab-btn \${initialTab === 'ocr' ? 'active' : ''}" id="tabOcrBtn" onclick="switchTab('ocr')">
         Table OCR Studio
+      </button>
+      <button class="tab-btn \${initialTab === 'whisper' ? 'active' : ''}" id="tabWhisperBtn" onclick="switchTab('whisper')">
+        Whisper Speech Studio
       </button>
     </div>
 
@@ -2048,6 +2182,264 @@ class InferenceStudioWebview {
 
   </div>
 
+  <!-- TAB 5: WHISPER SPEECH-TO-TEXT STUDIO -->
+  <div id="whisperTabSection" class="main-grid" style="${initialTab === 'whisper' ? '' : 'display:none;'}">
+    
+    <!-- LEFT PANEL: Audio Input & Transcription Controls -->
+    <div class="glass-panel" style="padding:16px;">
+      
+      <!-- Section Header -->
+      <div style="margin-bottom:12px; border-bottom:1px solid rgba(95,185,221,0.12); padding-bottom:8px;">
+        <span class="whisper-step-badge">SPEECH-TO-TEXT STUDIO</span>
+        <h2 style="font-size:1.05rem; font-weight:800; color:#F8FAFC; margin:4px 0 2px 0;">Neural Audio Transcription</h2>
+        <p style="font-size:0.75rem; color:#94A3B8; margin:0;">
+          Offline speech-to-text and cross-lingual translation powered by OpenAI Whisper.
+        </p>
+      </div>
+
+      <!-- Step 1: Input Mode (Upload / Benchmark Samples / Microphone) -->
+      <div class="whisper-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 1: Audio Source</span>
+          <span style="font-size:0.65rem; color:#A78BFA; font-family:var(--font-mono);">WAV / MP3 / M4A / FLAC / OGG</span>
+        </div>
+
+        <!-- Mode Toggle Tabs -->
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <button type="button" id="whisperModeUploadBtn" class="ocr-tab-btn-pill active" style="flex:1;" onclick="setWhisperInputMode('upload')">
+            Upload Audio
+          </button>
+          <button type="button" id="whisperModeSampleBtn" class="ocr-tab-btn-pill" style="flex:1;" onclick="setWhisperInputMode('sample')">
+            Samples
+          </button>
+          <button type="button" id="whisperModeMicBtn" class="ocr-tab-btn-pill" style="flex:1;" onclick="setWhisperInputMode('mic')">
+            Microphone
+          </button>
+        </div>
+
+        <!-- Mode 1: File Upload -->
+        <div id="whisperUploadSection" style="display:block;">
+          <div class="whisper-dropzone" id="whisperDropZone" onclick="triggerWhisperAudioSelect()">
+            <div style="font-size:0.85rem; font-weight:700; color:#E2E8F0; margin-bottom:4px;">
+              Drop voice recording or audio file here
+            </div>
+            <div style="font-size:0.72rem; color:#94A3B8;">
+              Supports WAV, MP3, M4A, OGG, FLAC (or click to browse)
+            </div>
+            <input type="file" id="whisperFileInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.aac,.wma" style="display:none;" onchange="handleWhisperFileSelect(event)" />
+          </div>
+          <div id="whisperSelectedFileInfo" style="display:none; font-size:0.75rem; color:#38BDF8; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.25); border-radius:6px; padding:6px 10px; margin-bottom:6px;">
+            Selected: <span id="whisperFileName" style="font-weight:700;"></span> (<span id="whisperFileSize"></span>)
+          </div>
+        </div>
+
+        <!-- Mode 2: Benchmark Samples -->
+        <div id="whisperSampleSection" style="display:none;">
+          <div style="display:flex; flex-direction:column; gap:8px;">
+            <div class="ocr-sample-chip" id="whisperSample1Chip" onclick="selectWhisperSample('sample_tech_briefing.wav')" style="text-align:left; justify-content:flex-start; padding:10px 12px; border-color:#38BDF8; background:rgba(56,189,248,0.12);">
+              <div>
+                <div style="font-weight:800; color:#38BDF8; font-size:0.78rem;">Lyra Technical Briefing (10s)</div>
+                <div style="font-size:0.68rem; color:#94A3B8; margin-top:2px;">Offline edge neural architecture & low-latency inference overview</div>
+              </div>
+            </div>
+            <div class="ocr-sample-chip" id="whisperSample2Chip" onclick="selectWhisperSample('sample_meeting_notes.wav')" style="text-align:left; justify-content:flex-start; padding:10px 12px;">
+              <div>
+                <div style="font-weight:800; color:#A78BFA; font-size:0.78rem;">Multimodal Sync Meeting Notes (10s)</div>
+                <div style="font-size:0.68rem; color:#94A3B8; margin-top:2px;">Edge deployment action items & pipeline synchronization notes</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 3: Live Microphone Recording -->
+        <div id="whisperMicSection" style="display:none;">
+          <div style="text-align:center; padding:10px 6px;">
+            <button type="button" id="whisperMicBtn" class="whisper-mic-btn" onclick="toggleWhisperRecording()">
+              <span id="whisperMicIcon" style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#EF4444;"></span>
+              <span id="whisperMicBtnText">Record from Microphone</span>
+            </button>
+            <div id="whisperMicTimer" style="font-size:0.85rem; font-family:var(--font-mono); font-weight:700; color:#F8FAFC; margin-top:8px; display:none;">
+              00:00
+            </div>
+            <div id="whisperMicStatus" style="font-size:0.7rem; color:#94A3B8; margin-top:4px;">
+              Click button to begin voice recording
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Step 2: Model & Task Configuration -->
+      <div class="whisper-card">
+        <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">
+          Step 2: Model & Task Configuration
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div>
+            <label style="font-size:0.7rem; color:#94A3B8; display:block; margin-bottom:3px; font-weight:600;">Whisper Model Architecture</label>
+            <select id="whisperModelSelect" class="input-backend" style="width:100%; padding:6px 10px; font-size:0.76rem;">
+              <option value="tiny" selected>Whisper Tiny (39M Params - High Speed CPU)</option>
+              <option value="base">Whisper Base (74M Params - High Accuracy)</option>
+            </select>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+            <div>
+              <label style="font-size:0.7rem; color:#94A3B8; display:block; margin-bottom:3px; font-weight:600;">Operation Mode</label>
+              <select id="whisperTaskSelect" class="input-backend" style="width:100%; padding:6px 8px; font-size:0.76rem;">
+                <option value="transcribe" selected>Transcribe Audio</option>
+                <option value="translate">Translate to English</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.7rem; color:#94A3B8; display:block; margin-bottom:3px; font-weight:600;">Spoken Language</label>
+              <select id="whisperLangSelect" class="input-backend" style="width:100%; padding:6px 8px; font-size:0.76rem;">
+                <option value="auto" selected>Auto-Detect</option>
+                <option value="en">English (en)</option>
+                <option value="es">Spanish (es)</option>
+                <option value="fr">French (fr)</option>
+                <option value="de">German (de)</option>
+                <option value="hi">Hindi (hi)</option>
+                <option value="zh">Chinese (zh)</option>
+                <option value="ja">Japanese (ja)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accelerator Status Badge -->
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding:6px 8px; background:rgba(0,0,0,0.3); border-radius:6px; border:1px solid rgba(95,185,221,0.12);">
+          <span style="font-size:0.68rem; color:#94A3B8;">Compute Engine:</span>
+          <span id="whisperComputeBadge" style="font-size:0.68rem; font-family:var(--font-mono); font-weight:700; color:#10B981;">CPU (Multi-Threaded)</span>
+        </div>
+      </div>
+
+      <!-- Action Button -->
+      <button type="button" id="whisperTranscribeBtn" class="btn-primary" style="margin-top:4px;" onclick="runWhisperTranscription()">
+        Transcribe Audio
+      </button>
+
+      <!-- Status Indicator -->
+      <div id="whisperStatusMsg" style="font-size:0.75rem; color:#94A3B8; text-align:center; margin-top:8px;">
+        Ready to transcribe
+      </div>
+
+      <!-- Informational Card -->
+      <div class="ocr-info-card" style="margin-top:12px; border-left-color:#A78BFA;">
+        <strong style="color:#A78BFA; display:block; margin-bottom:4px; font-weight:700;">How Offline Whisper Operates:</strong>
+        1. Audio is loaded at 16 kHz and converted to an 80-channel log-mel spectrogram.<br/>
+        2. Transformer encoder processes spectrogram frames into deep acoustic embeddings.<br/>
+        3. Autoregressive decoder outputs sub-second timestamped tokens locally on CPU or GPU.
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL: Audio Playback, Subtitles & Structured Transcription -->
+    <div class="glass-panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+      
+      <!-- Top Metrics HUD -->
+      <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom:0; gap:10px;">
+        <div class="ocr-stat-card">
+          <div class="stat-label">Duration</div>
+          <div class="stat-value" id="whisperStatDuration" style="color:#38BDF8; font-weight:800; font-size:1.3rem;">0.0 s</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Detected Language</div>
+          <div class="stat-value" id="whisperStatLang" style="color:#F8FAFC; font-weight:800; font-size:1.3rem;">--</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Word Count</div>
+          <div class="stat-value" id="whisperStatWords" style="color:#A78BFA; font-weight:800; font-size:1.3rem;">0</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Engine Latency</div>
+          <div class="stat-value" id="whisperStatLatency" style="color:#10B981; font-weight:800; font-size:1.3rem;">0 ms</div>
+        </div>
+      </div>
+
+      <!-- Audio Player Bar -->
+      <div style="background:linear-gradient(180deg, rgba(16,23,48,0.8) 0%, rgba(10,14,32,0.9) 100%); border:1px solid rgba(95,185,221,0.2); border-radius:10px; padding:10px 14px; display:flex; align-items:center; gap:12px;">
+        <span style="font-size:0.75rem; font-weight:800; color:#38BDF8; letter-spacing:0.5px; white-space:nowrap;">AUDIO STREAM</span>
+        <audio id="whisperAudioPlayer" controls style="flex:1; height:34px; outline:none; border-radius:6px;"></audio>
+      </div>
+
+      <!-- Action Toolbar (Sub-view Switcher & Exports) -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
+        
+        <!-- Sub-view switcher -->
+        <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
+          <button type="button" id="whisperSubViewSegmentsBtn" class="ocr-tab-btn-pill active" onclick="switchWhisperSubView('segments')">
+            Timestamped Segments
+          </button>
+          <button type="button" id="whisperSubViewTranscriptBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('transcript')">
+            Full Transcript
+          </button>
+          <button type="button" id="whisperSubViewSrtBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('srt')">
+            Subtitles (.SRT)
+          </button>
+          <button type="button" id="whisperSubViewVttBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('vtt')">
+            WebVTT (.VTT)
+          </button>
+          <button type="button" id="whisperSubViewJsonBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('json')">
+            JSON Metadata
+          </button>
+        </div>
+
+        <!-- Export Action Buttons -->
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="ocr-export-btn" onclick="copyWhisperText()" title="Copy Full Text">
+            Copy Text
+          </button>
+          <button type="button" class="ocr-export-btn" onclick="copyWhisperSrt()" title="Copy Subtitles (.SRT)">
+            Copy SRT
+          </button>
+          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadWhisperSrt()">
+            Download SRT
+          </button>
+          <button type="button" class="ocr-export-btn" onclick="downloadWhisperJson()" title="Download JSON Metadata">
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Display Area (Scrollable) -->
+      <div style="flex:1; min-height:440px; background:linear-gradient(180deg, #070A18 0%, #0A0D1F 100%); border-radius:10px; border:1px solid rgba(95,185,221,0.18); overflow:auto; position:relative; padding:14px; box-shadow:inset 0 2px 12px rgba(0,0,0,0.5);">
+        
+        <!-- View 1: Timestamped Segments -->
+        <div id="whisperSegmentsView" style="display:block; width:100%;">
+          <div id="whisperPlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
+            No transcription yet. Select an audio file, choose a sample, or record via microphone, then click "Transcribe Audio".
+          </div>
+          <div id="whisperSegmentsContainer" style="display:none; flex-direction:column; gap:8px;"></div>
+        </div>
+
+        <!-- View 2: Full Continuous Transcript -->
+        <div id="whisperTranscriptView" style="display:none;">
+          <div id="whisperFullTranscriptText" style="color:#F1F5F9; font-size:0.92rem; line-height:1.7; padding:12px 16px; background:rgba(0,0,0,0.35); border-radius:8px; border:1px solid rgba(95,185,221,0.18); white-space:pre-wrap;"></div>
+        </div>
+
+        <!-- View 3: Subtitles (.SRT) -->
+        <div id="whisperSrtView" style="display:none;">
+          <textarea id="whisperSrtTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
+        </div>
+
+        <!-- View 4: WebVTT (.VTT) -->
+        <div id="whisperVttView" style="display:none;">
+          <textarea id="whisperVttTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
+        </div>
+
+        <!-- View 5: JSON Metadata -->
+        <div id="whisperJsonView" style="display:none;">
+          <textarea id="whisperJsonTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
 
@@ -2495,21 +2887,25 @@ class InferenceStudioWebview {
       const camSec = document.getElementById('webcamTabSection');
       const trainSec = document.getElementById('trainTabSection');
       const ocrSec = document.getElementById('ocrTabSection');
+      const whisperSec = document.getElementById('whisperTabSection');
 
       const imgBtn = document.getElementById('tabImageBtn');
       const camBtn = document.getElementById('tabWebcamBtn');
       const trainBtn = document.getElementById('tabTrainBtn');
       const ocrBtn = document.getElementById('tabOcrBtn');
+      const whisperBtn = document.getElementById('tabWhisperBtn');
 
       if (imgSec) imgSec.style.display = 'none';
       if (camSec) camSec.style.display = 'none';
       if (trainSec) trainSec.style.display = 'none';
       if (ocrSec) ocrSec.style.display = 'none';
+      if (whisperSec) whisperSec.style.display = 'none';
 
       if (imgBtn) imgBtn.classList.remove('active');
       if (camBtn) camBtn.classList.remove('active');
       if (trainBtn) trainBtn.classList.remove('active');
       if (ocrBtn) ocrBtn.classList.remove('active');
+      if (whisperBtn) whisperBtn.classList.remove('active');
 
       if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
@@ -2523,6 +2919,9 @@ class InferenceStudioWebview {
       } else if (tab === 'ocr') {
         if (ocrSec) ocrSec.style.display = 'grid';
         if (ocrBtn) ocrBtn.classList.add('active');
+      } else if (tab === 'whisper') {
+        if (whisperSec) whisperSec.style.display = 'grid';
+        if (whisperBtn) whisperBtn.classList.add('active');
       }
     }
 
@@ -3218,12 +3617,461 @@ class InferenceStudioWebview {
       });
     }
 
+    // =========================================================================
+    // WHISPER SPEECH-TO-TEXT STUDIO LOGIC
+    // =========================================================================
+    let whisperSelectedFile = null;
+    let whisperSelectedAudioPath = null;
+    let whisperSelectedSample = 'sample_tech_briefing.wav';
+    let whisperInputMode = 'upload';
+    let latestWhisperData = null;
+    let whisperMediaRecorder = null;
+    let whisperAudioChunks = [];
+    let isWhisperRecording = false;
+    let whisperMicTimerInterval = null;
+    let whisperMicSeconds = 0;
+    let whisperRecordedBase64 = null;
+
+    function setWhisperInputMode(mode) {
+      whisperInputMode = mode;
+      const uploadSec = document.getElementById('whisperUploadSection');
+      const sampleSec = document.getElementById('whisperSampleSection');
+      const micSec = document.getElementById('whisperMicSection');
+
+      const uploadBtn = document.getElementById('whisperModeUploadBtn');
+      const sampleBtn = document.getElementById('whisperModeSampleBtn');
+      const micBtn = document.getElementById('whisperModeMicBtn');
+
+      if (uploadSec) uploadSec.style.display = (mode === 'upload') ? 'block' : 'none';
+      if (sampleSec) sampleSec.style.display = (mode === 'sample') ? 'block' : 'none';
+      if (micSec) micSec.style.display = (mode === 'mic') ? 'block' : 'none';
+
+      if (uploadBtn) uploadBtn.classList.toggle('active', mode === 'upload');
+      if (sampleBtn) sampleBtn.classList.toggle('active', mode === 'sample');
+      if (micBtn) micBtn.classList.toggle('active', mode === 'mic');
+    }
+
+    function triggerWhisperAudioSelect() {
+      if (vscode) {
+        vscode.postMessage({ command: 'selectAudio' });
+      } else {
+        const inp = document.getElementById('whisperFileInput');
+        if (inp) inp.click();
+      }
+    }
+
+    function handleWhisperFileSelect(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      whisperSelectedFile = file;
+      whisperSelectedAudioPath = null;
+      whisperRecordedBase64 = null;
+
+      const infoBox = document.getElementById('whisperSelectedFileInfo');
+      const nameEl = document.getElementById('whisperFileName');
+      const sizeEl = document.getElementById('whisperFileSize');
+
+      if (infoBox && nameEl && sizeEl) {
+        nameEl.textContent = file.name;
+        sizeEl.textContent = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+        infoBox.style.display = 'block';
+      }
+
+      // Preview in audio player
+      const player = document.getElementById('whisperAudioPlayer');
+      if (player) {
+        player.src = URL.createObjectURL(file);
+      }
+      showToast('Loaded audio file: ' + file.name);
+    }
+
+    function selectWhisperSample(sampleId) {
+      whisperSelectedSample = sampleId;
+      whisperSelectedFile = null;
+      whisperSelectedAudioPath = null;
+      whisperRecordedBase64 = null;
+
+      const chip1 = document.getElementById('whisperSample1Chip');
+      const chip2 = document.getElementById('whisperSample2Chip');
+
+      if (sampleId === 'sample_tech_briefing.wav') {
+        if (chip1) {
+          chip1.style.borderColor = '#38BDF8';
+          chip1.style.background = 'rgba(56,189,248,0.12)';
+        }
+        if (chip2) {
+          chip2.style.borderColor = 'rgba(95,185,221,0.25)';
+          chip2.style.background = 'linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)';
+        }
+      } else {
+        if (chip2) {
+          chip2.style.borderColor = '#A78BFA';
+          chip2.style.background = 'rgba(167,139,250,0.12)';
+        }
+        if (chip1) {
+          chip1.style.borderColor = 'rgba(95,185,221,0.25)';
+          chip1.style.background = 'linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.02) 100%)';
+        }
+      }
+
+      const player = document.getElementById('whisperAudioPlayer');
+      if (player) {
+        player.src = \`\${getBackendUrl()}/static/samples/\${sampleId}\`;
+      }
+      showToast('Selected sample: ' + sampleId);
+    }
+
+    async function toggleWhisperRecording() {
+      const btn = document.getElementById('whisperMicBtn');
+      const btnText = document.getElementById('whisperMicBtnText');
+      const micIcon = document.getElementById('whisperMicIcon');
+      const timerEl = document.getElementById('whisperMicTimer');
+      const statusEl = document.getElementById('whisperMicStatus');
+
+      if (!isWhisperRecording) {
+        // Start recording
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          whisperAudioChunks = [];
+          whisperMediaRecorder = new MediaRecorder(stream);
+
+          whisperMediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              whisperAudioChunks.push(e.data);
+            }
+          };
+
+          whisperMediaRecorder.onstop = () => {
+            const blob = new Blob(whisperAudioChunks, { type: 'audio/wav' });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              whisperRecordedBase64 = reader.result;
+              const player = document.getElementById('whisperAudioPlayer');
+              if (player) {
+                player.src = URL.createObjectURL(blob);
+              }
+              if (statusEl) statusEl.textContent = 'Voice note recorded (' + whisperMicSeconds + 's). Ready to transcribe.';
+              showToast('Microphone recording captured!');
+            };
+            reader.readAsDataURL(blob);
+
+            // Stop tracks
+            stream.getTracks().forEach(t => t.stop());
+          };
+
+          whisperMediaRecorder.start();
+          isWhisperRecording = true;
+          whisperMicSeconds = 0;
+          if (timerEl) {
+            timerEl.textContent = '00:00';
+            timerEl.style.display = 'block';
+          }
+          if (btn) btn.classList.add('recording');
+          if (btnText) btnText.textContent = 'Stop Recording';
+          if (micIcon) micIcon.style.background = '#FFFFFF';
+          if (statusEl) statusEl.textContent = 'Recording live voice... Speak into your microphone.';
+
+          whisperMicTimerInterval = setInterval(() => {
+            whisperMicSeconds++;
+            const mins = String(Math.floor(whisperMicSeconds / 60)).padStart(2, '0');
+            const secs = String(whisperMicSeconds % 60).padStart(2, '0');
+            if (timerEl) timerEl.textContent = \`\${mins}:\${secs}\`;
+          }, 1000);
+
+        } catch (err) {
+          showToast('Microphone access denied: ' + err.message, true);
+          if (statusEl) statusEl.textContent = 'Microphone permission error: ' + err.message;
+        }
+      } else {
+        // Stop recording
+        if (whisperMediaRecorder && whisperMediaRecorder.state !== 'inactive') {
+          whisperMediaRecorder.stop();
+        }
+        isWhisperRecording = false;
+        clearInterval(whisperMicTimerInterval);
+        if (btn) btn.classList.remove('recording');
+        if (btnText) btnText.textContent = 'Record from Microphone';
+        if (micIcon) micIcon.style.background = '#EF4444';
+      }
+    }
+
+    async function runWhisperTranscription() {
+      const btn = document.getElementById('whisperTranscribeBtn');
+      const statusMsg = document.getElementById('whisperStatusMsg');
+      const modelSize = document.getElementById('whisperModelSelect')?.value || 'tiny';
+      const task = document.getElementById('whisperTaskSelect')?.value || 'transcribe';
+      const lang = document.getElementById('whisperLangSelect')?.value || 'auto';
+
+      btn.disabled = true;
+      btn.innerText = 'Transcribing Speech on Edge Neural Model...';
+      if (statusMsg) statusMsg.textContent = 'Running local Whisper neural pipeline...';
+
+      try {
+        const base = getBackendUrl();
+        let response = null;
+
+        if (whisperSelectedAudioPath) {
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audio_path: whisperSelectedAudioPath,
+              model_size: modelSize,
+              task: task,
+              language: (lang !== 'auto') ? lang : null
+            })
+          });
+        } else if (whisperInputMode === 'upload' && whisperSelectedFile) {
+          const formData = new FormData();
+          formData.append('audio', whisperSelectedFile);
+          formData.append('model_size', modelSize);
+          formData.append('task', task);
+          if (lang && lang !== 'auto') formData.append('language', lang);
+
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+            method: 'POST',
+            body: formData
+          });
+        } else if (whisperInputMode === 'mic' && whisperRecordedBase64) {
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audio_base64: whisperRecordedBase64,
+              model_size: modelSize,
+              task: task,
+              language: (lang !== 'auto') ? lang : null
+            })
+          });
+        } else {
+          // Preloaded sample or fallback
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sample_id: whisperSelectedSample || 'sample_tech_briefing.wav',
+              model_size: modelSize,
+              task: task,
+              language: (lang !== 'auto') ? lang : null
+            })
+          });
+        }
+
+        if (!response.ok) {
+          const errData = await response.json().catch(() => ({}));
+          throw new Error(errData.error || ('Server responded with status ' + response.status));
+        }
+
+        const data = await response.json();
+        latestWhisperData = data;
+
+        // Update Stat Counters
+        document.getElementById('whisperStatDuration').textContent = (data.duration_seconds ?? 0) + ' s';
+        document.getElementById('whisperStatLang').textContent = (data.language ?? 'en').toUpperCase();
+        document.getElementById('whisperStatWords').textContent = data.word_count ?? 0;
+        document.getElementById('whisperStatLatency').textContent = (data.latency_ms ?? 0) + ' ms';
+
+        // Update Compute Badge
+        const computeBadge = document.getElementById('whisperComputeBadge');
+        if (computeBadge && data.device_info) {
+          computeBadge.textContent = data.device_info;
+        }
+
+        // Update Audio Player source if returned
+        if (data.audio_url) {
+          const fullAudioUrl = data.audio_url.startsWith('http') ? data.audio_url : \`\${base}\${data.audio_url}\`;
+          const player = document.getElementById('whisperAudioPlayer');
+          if (player && player.src !== fullAudioUrl && !whisperRecordedBase64) {
+            player.src = fullAudioUrl;
+          }
+        }
+
+        // Render Segments
+        const segContainer = document.getElementById('whisperSegmentsContainer');
+        const placeholder = document.getElementById('whisperPlaceholder');
+        if (segContainer) {
+          segContainer.innerHTML = '';
+          if (data.segments && data.segments.length > 0) {
+            data.segments.forEach(seg => {
+              const card = document.createElement('div');
+              card.className = 'whisper-segment-card';
+              card.innerHTML = \`
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <button type="button" class="whisper-timestamp-badge" onclick="seekWhisperAudio(\${seg.start})">
+                    ▶ \${seg.start_formatted} - \${seg.end_formatted}
+                  </button>
+                  <span style="font-size:0.65rem; color:#64748B; font-family:var(--font-mono);">Segment #\${seg.id}</span>
+                </div>
+                <div style="font-size:0.85rem; color:#F8FAFC; margin-top:4px; line-height:1.45;">
+                  \${seg.text}
+                </div>
+              \`;
+              segContainer.appendChild(card);
+            });
+            segContainer.style.display = 'flex';
+            if (placeholder) placeholder.style.display = 'none';
+          }
+        }
+
+        // Update Full Transcript View
+        const transcriptEl = document.getElementById('whisperFullTranscriptText');
+        if (transcriptEl) {
+          transcriptEl.textContent = data.text || 'No text recognized.';
+        }
+
+        // Update Subtitles (SRT & VTT)
+        const srtEl = document.getElementById('whisperSrtTextArea');
+        if (srtEl) srtEl.value = data.srt || '';
+
+        const vttEl = document.getElementById('whisperVttTextArea');
+        if (vttEl) vttEl.value = data.vtt || '';
+
+        // Update JSON View
+        const jsonEl = document.getElementById('whisperJsonTextArea');
+        if (jsonEl) jsonEl.value = JSON.stringify(data, null, 2);
+
+        if (statusMsg) {
+          statusMsg.textContent = 'Completed in ' + data.latency_ms + ' ms on ' + (data.device_info || 'CPU');
+        }
+        showToast('Transcribed audio with ' + (data.word_count || 0) + ' words!');
+        switchWhisperSubView('segments');
+
+      } catch (err) {
+        if (statusMsg) statusMsg.textContent = 'Transcription failed: ' + err.message;
+        showToast('Whisper Error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Transcribe Audio';
+      }
+    }
+
+    function switchWhisperSubView(view) {
+      const views = {
+        segments: document.getElementById('whisperSegmentsView'),
+        transcript: document.getElementById('whisperTranscriptView'),
+        srt: document.getElementById('whisperSrtView'),
+        vtt: document.getElementById('whisperVttView'),
+        json: document.getElementById('whisperJsonView')
+      };
+      const btns = {
+        segments: document.getElementById('whisperSubViewSegmentsBtn'),
+        transcript: document.getElementById('whisperSubViewTranscriptBtn'),
+        srt: document.getElementById('whisperSubViewSrtBtn'),
+        vtt: document.getElementById('whisperSubViewVttBtn'),
+        json: document.getElementById('whisperSubViewJsonBtn')
+      };
+
+      Object.keys(views).forEach(k => {
+        if (views[k]) views[k].style.display = (k === view) ? 'block' : 'none';
+      });
+      Object.keys(btns).forEach(k => {
+        if (btns[k]) {
+          btns[k].classList.toggle('active', k === view);
+        }
+      });
+    }
+
+    function seekWhisperAudio(seconds) {
+      const player = document.getElementById('whisperAudioPlayer');
+      if (player) {
+        player.currentTime = seconds;
+        player.play().catch(() => {});
+      }
+    }
+
+    function copyWhisperText() {
+      if (!latestWhisperData || !latestWhisperData.text) {
+        showToast('No transcript to copy', true);
+        return;
+      }
+      navigator.clipboard.writeText(latestWhisperData.text)
+        .then(() => showToast('Full transcript copied to clipboard!'))
+        .catch(() => showToast('Failed to copy', true));
+    }
+
+    function copyWhisperSrt() {
+      if (!latestWhisperData || !latestWhisperData.srt) {
+        showToast('No subtitles to copy', true);
+        return;
+      }
+      navigator.clipboard.writeText(latestWhisperData.srt)
+        .then(() => showToast('SRT subtitles copied to clipboard!'))
+        .catch(() => showToast('Failed to copy', true));
+    }
+
+    function downloadWhisperSrt() {
+      if (!latestWhisperData || !latestWhisperData.srt) {
+        showToast('No subtitles to download', true);
+        return;
+      }
+      const blob = new Blob([latestWhisperData.srt], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = \`transcript_\${Date.now()}.srt\`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .SRT subtitle file!');
+    }
+
+    function downloadWhisperJson() {
+      if (!latestWhisperData) {
+        showToast('No JSON metadata to export', true);
+        return;
+      }
+      const blob = new Blob([JSON.stringify(latestWhisperData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = \`whisper_metadata_\${Date.now()}.json\`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON metadata!');
+    }
+
+    // Whisper dropzone drag & drop
+    const whisperDropZone = document.getElementById('whisperDropZone');
+    if (whisperDropZone) {
+      ['dragenter', 'dragover'].forEach(name => {
+        whisperDropZone.addEventListener(name, (e) => { e.preventDefault(); whisperDropZone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        whisperDropZone.addEventListener(name, (e) => { e.preventDefault(); whisperDropZone.classList.remove('dragover'); });
+      });
+      whisperDropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleWhisperFileSelect({ target: { files: e.dataTransfer.files } });
+        }
+      });
+    }
+
     // Message receiver from VS Code Extension Host
     window.addEventListener('message', event => {
       const msg = event.data;
       if (!msg) return;
       if (msg.command === 'switchTab' && msg.tab) {
         switchTab(msg.tab);
+      } else if (msg.command === 'setAudioPath' && msg.path) {
+        whisperSelectedAudioPath = msg.path;
+        whisperSelectedFile = null;
+        whisperSelectedSample = null;
+        whisperRecordedBase64 = null;
+        const fname = msg.path.split(/[\\\\/]/).pop();
+        const infoBox = document.getElementById('whisperSelectedFileInfo');
+        const nameEl = document.getElementById('whisperFileName');
+        const sizeEl = document.getElementById('whisperFileSize');
+        if (infoBox && nameEl && sizeEl) {
+          nameEl.textContent = fname;
+          sizeEl.textContent = 'Local File';
+          infoBox.style.display = 'block';
+        }
+        showToast('Selected audio file: ' + fname);
+        switchTab('whisper');
       } else if (msg.command === 'setOcrImagePath' && msg.path) {
         currentOcrImagePath = msg.path;
         currentOcrFile = null;

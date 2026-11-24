@@ -80,6 +80,8 @@ webcam_cleanup_dir = None
 @app.route("/webcam")
 @app.route("/ocr")
 @app.route("/table")
+@app.route("/whisper")
+@app.route("/speech")
 def index():
     return render_template("index.html")
 
@@ -1093,6 +1095,151 @@ def api_extract_table():
         import traceback
         traceback.print_exc()
         return jsonify({"error": f"OCR extraction error: {str(e)}"}), 500
+
+
+# ---------------- WHISPER SPEECH-TO-TEXT ENGINE ----------------
+try:
+    import whisper_engine
+    _HAS_WHISPER = True
+except ImportError:
+    try:
+        from backend import whisper_engine
+        _HAS_WHISPER = True
+    except ImportError:
+        whisper_engine = None
+        _HAS_WHISPER = False
+
+
+@app.route("/api/whisper/models", methods=["GET", "OPTIONS"])
+def api_whisper_models():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    if whisper_engine is None:
+        return jsonify({"error": "Whisper engine is not loaded on this backend."}), 500
+
+    models = whisper_engine.get_available_whisper_models()
+    return jsonify({"models": models})
+
+
+@app.route("/api/whisper/samples", methods=["GET", "OPTIONS"])
+def api_whisper_samples():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    samples = [
+        {
+            "id": "sample_tech_briefing.wav",
+            "name": "Lyra Platform Technical Briefing",
+            "description": "Offline edge neural architecture, multi-modal workloads, and low-latency inference",
+            "duration": "10s",
+            "url": "/static/samples/sample_tech_briefing.wav"
+        },
+        {
+            "id": "sample_meeting_notes.wav",
+            "name": "Multimodal Synchronization Meeting Notes",
+            "description": "Edge AI deployment, pipeline synchronization, and weight distribution",
+            "duration": "10s",
+            "url": "/static/samples/sample_meeting_notes.wav"
+        }
+    ]
+    return jsonify({"samples": samples})
+
+
+@app.route("/api/whisper/transcribe", methods=["POST", "OPTIONS"])
+def api_whisper_transcribe():
+    """
+    Transcribes or translates speech from an uploaded audio file, microphone recording, or preloaded sample.
+    """
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    if whisper_engine is None:
+        return jsonify({"error": "Whisper engine is not loaded on this backend."}), 500
+
+    try:
+        audio_file_path = None
+        audio_url = None
+        model_size = "tiny"
+        task = "transcribe"
+        language = None
+        device = None
+
+        # Check multipart upload
+        uploaded_file = request.files.get("audio") or request.files.get("file")
+        if uploaded_file and uploaded_file.filename:
+            model_size = request.form.get("model_size", "tiny")
+            task = request.form.get("task", "transcribe")
+            language = request.form.get("language", None)
+            device = request.form.get("device", None)
+
+            save_name = f"audio_{uuid.uuid4().hex[:8]}_{os.path.basename(uploaded_file.filename)}"
+            dest = os.path.join(USER_UPLOADS_DIR, save_name)
+            uploaded_file.save(dest)
+            audio_file_path = dest
+            audio_url = f"/static/user_uploads/{save_name}"
+
+        elif request.is_json:
+            data = request.get_json(silent=True) or {}
+            model_size = data.get("model_size", "tiny")
+            task = data.get("task", "transcribe")
+            language = data.get("language", None)
+            device = data.get("device", None)
+
+            sample_id = data.get("sample_id")
+            if sample_id:
+                sample_path = os.path.join(os.path.dirname(__file__), "static", "samples", os.path.basename(sample_id))
+                if os.path.exists(sample_path):
+                    audio_file_path = sample_path
+                    audio_url = f"/static/samples/{os.path.basename(sample_id)}"
+
+            raw_path = data.get("audio_path") or data.get("path")
+            if not audio_file_path and raw_path:
+                if os.path.exists(raw_path):
+                    audio_file_path = raw_path
+                    audio_url = f"/static/{os.path.basename(raw_path)}"
+                else:
+                    clean_rel = raw_path.lstrip("/\\")
+                    cand = os.path.join(os.path.dirname(__file__), "static", clean_rel)
+                    if os.path.exists(cand):
+                        audio_file_path = cand
+                        audio_url = "/" + clean_rel.replace("\\", "/")
+
+            b64_audio = data.get("audio_base64") or data.get("audio")
+            if not audio_file_path and b64_audio:
+                if "," in b64_audio:
+                    b64_audio = b64_audio.split(",", 1)[1]
+                audio_bytes = base64.b64decode(b64_audio)
+                save_name = f"mic_{uuid.uuid4().hex[:8]}.wav"
+                dest = os.path.join(USER_UPLOADS_DIR, save_name)
+                with open(dest, "wb") as f:
+                    f.write(audio_bytes)
+                audio_file_path = dest
+                audio_url = f"/static/user_uploads/{save_name}"
+
+        # Default fallback to sample if nothing provided
+        if not audio_file_path:
+            sample_path = os.path.join(os.path.dirname(__file__), "static", "samples", "sample_tech_briefing.wav")
+            if os.path.exists(sample_path):
+                audio_file_path = sample_path
+                audio_url = "/static/samples/sample_tech_briefing.wav"
+            else:
+                return jsonify({"error": "No audio file provided. Please upload an audio file or select a sample."}), 400
+
+        result = whisper_engine.transcribe_audio(
+            audio_path=audio_file_path,
+            model_size=model_size,
+            task=task,
+            language=language,
+            device=device
+        )
+        result["audio_url"] = audio_url
+        return jsonify(result)
+
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return jsonify({"error": f"Transcription error: {str(e)}"}), 500
 
 
 # ---------------- PACKAGE DOWNLOAD ROUTE ----------------

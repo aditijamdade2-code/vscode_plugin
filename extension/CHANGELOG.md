@@ -2,6 +2,22 @@
 
 All notable changes to the **Lyra AI Platform** extension will be documented in this file.
 
+## [1.2.0] - Whisper Speech-to-Text & Subtitles Studio
+
+### Added
+- **Whisper Speech Studio**: Complete offline neural speech recognition and translation powered by OpenAI Whisper (`tiny` and `base` models).
+- **Multi-Modal Audio Ingestion**: Audio file upload (WAV, MP3, M4A, FLAC, OGG), preloaded benchmark audio samples, and live browser/webview microphone recording.
+- **Timestamped Transcription & Subtitle Generation**: Real-time sentence segment cards with clickable timestamp seeks, SubRip Subtitles (`.srt`), WebVTT (`.vtt`), and structured JSON metadata exports.
+- **Hardware Auto-Detection**: Seamless compute routing between multi-core CPU and NVIDIA CUDA GPU.
+- **New VS Code Command**: `Lyra: Open Whisper Speech Studio` (`lyra.openWhisperStudio`).
+
+## [1.1.0] - YOLO Vision Suite & Table OCR Studio
+
+### Added
+- **Full YOLO Vision Suite**: Support for Detect, Instance Segmentation, Pose Estimation, Oriented Bounding Boxes (OBB), and YOLO-World Open-Vocabulary Zero-Shot detection.
+- **Table OCR & Extraction Studio**: Offline document OCR, morphological table grid detection, cell extraction, and CSV/JSON/Markdown exports.
+- **Organized Model Groups**: Dropdowns separated into Official Built-in AI Models and Trained/Custom Models across Inference and Training studios.
+
 ## [1.0.0] - Initial Functional Demo Release
 
 ### Added

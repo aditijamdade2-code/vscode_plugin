@@ -103,6 +103,10 @@ function activate(context) {
     context.subscriptions.push(vscode.commands.registerCommand('lyra.openTableOcr', () => {
         InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, undefined, 'ocr', undefined, false);
     }));
+    // Command: Open Whisper Speech Studio (Reveals studio in Whisper tab without opening extra tabs)
+    context.subscriptions.push(vscode.commands.registerCommand('lyra.openWhisperStudio', () => {
+        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, undefined, 'whisper', undefined, false);
+    }));
     // 8. Command: Generate Demo YOLO-OBB Dataset
     context.subscriptions.push(vscode.commands.registerCommand('lyra.createSampleDataset', async () => {
         try {

@@ -2,7 +2,7 @@
   "name": "lyra-ai",
   "displayName": "Lyra AI Platform",
   "description": "Lyra AI Platform for VS Code: Integrated AI Chatbot assistant, YOLOv8-OBB model training, Label Studio dataset validation, and visual inference inspection.",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "publisher": "lyra-ai",
   "repository": {
     "type": "git",
@@ -107,6 +107,11 @@
         "icon": "$(table)"
       },
       {
+        "command": "lyra.openWhisperStudio",
+        "title": "Lyra: Open Whisper Speech Studio",
+        "icon": "$(unmute)"
+      },
+      {
         "command": "lyra.createSampleDataset",
         "title": "Lyra: Generate Demo YOLOv8-OBB Dataset",
         "icon": "$(database)"
@@ -188,11 +193,13 @@
   "scripts": {
     "vscode:prepublish": "npm run compile",
     "compile": "tsc -p ./",
-    "watch": "tsc -watch -p ./"
+    "watch": "tsc -watch -p ./",
+    "package": "vsce package --no-dependencies --allow-missing-repository"
   },
   "devDependencies": {
     "@types/node": "^20.11.0",
     "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^4.1.1",
     "typescript": "^5.3.3"
   }
 }

@@ -5,6 +5,7 @@
 *.zip
 backend/models_ocr/
 backend/models_clip/
+backend/models_whisper/
 backend/yolo_config/
 
 # Python cache
