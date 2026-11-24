@@ -1723,7 +1723,12 @@
       <div class="metrics-panel" id="metricsPanel" style="display:none;">
         <div class="metrics-header-row">
           <span class="metrics-header">Detection Results</span>
-          <span class="latency-badge" id="latencyBadge">0ms</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-size:0.7rem; padding:3px 8px; font-weight:800;" onclick="sendInferenceDetectionsToLlm()" title="Send detection metrics to LLM for inspection report">
+              Explain Detections with LLM
+            </button>
+            <span class="latency-badge" id="latencyBadge">0ms</span>
+          </div>
         </div>
         <div class="detections-tags" id="detectionsList"></div>
         <div class="json-preview" id="rawJsonOutput"></div>
@@ -2053,6 +2058,9 @@
           <button type="button" id="btnTestInference" class="btn-primary" onclick="testTrainedModelInInference()" style="flex:1; font-weight:700;">
             Test Trained Model in Inference Studio
           </button>
+          <button type="button" id="btnDiagnoseTrainingLlm" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800; padding:8px 14px;" onclick="sendTrainingMetricsToLlm()" title="Diagnose training convergence, loss, and get tuning advice from LLM">
+            Diagnose with LLM
+          </button>
           <a id="downloadModelBtn" class="btn-emerald" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; padding:8px 14px; font-weight:700;" href="#" download>
             Download Weights (.pt)
           </a>
@@ -2232,6 +2240,9 @@
           </button>
           <button type="button" class="ocr-export-btn" onclick="copyOcrMarkdown()" title="Copy Markdown">
             Copy Markdown
+          </button>
+          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendTableOcrToLlm()" title="Send extracted CSV table to LLM Reasoning Studio for analysis & validation">
+            Analyze with LLM
           </button>
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
             Download CSV
@@ -2490,6 +2501,9 @@
           <button type="button" class="ocr-export-btn" onclick="copyWhisperSrt()" title="Copy Subtitles (.SRT)">
             Copy SRT
           </button>
+          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendWhisperTranscriptToLlm()" title="Send full transcript to LLM Reasoning Studio for summary & analysis">
+            Send to LLM Reasoning
+          </button>
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadWhisperSrt()">
             Download SRT
           </button>
@@ -2549,6 +2563,15 @@
         <p style="font-size:0.75rem; color:#94A3B8; margin:0;">
           Offline edge neural reasoning powered by TinyLlama-1.1B and GPT-2 with CPU multi-threading and LoRA support.
         </p>
+      </div>
+
+      <!-- Cross-Tab Ingestion Pipeline Banner -->
+      <div id="llmPipelineSourceBanner" style="display:none; margin-bottom:12px; background:linear-gradient(135deg, rgba(167,139,250,0.18) 0%, rgba(56,189,248,0.15) 100%); border:1px solid rgba(167,139,250,0.45); border-radius:8px; padding:8px 12px; align-items:center; justify-content:space-between; box-shadow:0 2px 10px rgba(139,92,246,0.2);">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:0.65rem; font-weight:800; background:#8B5CF6; color:#FFF; padding:2px 8px; border-radius:4px; letter-spacing:0.04em; text-transform:uppercase;">Pipeline Ingestion</span>
+          <span id="llmPipelineSourceText" style="font-size:0.75rem; color:#F8FAFC; font-weight:600;">Ingested from Studio</span>
+        </div>
+        <button type="button" onclick="document.getElementById('llmPipelineSourceBanner').style.display='none'" style="background:transparent; border:none; color:#94A3B8; cursor:pointer; font-size:0.85rem; font-weight:700; line-height:1; padding:2px 6px;" title="Dismiss banner">X</button>
       </div>
 
       <!-- Step 1: Model Architecture & Accelerator -->
@@ -2841,6 +2864,8 @@
     let isWebcamRunning = false;
     let activeTrainingJobId = null;
     let trainingPollInterval = null;
+    let latestInferenceResult = null;
+    let latestTrainingJob = null;
 
     function getBackendUrl() {
       const urlInput = document.getElementById('backendUrl');
@@ -3450,6 +3475,7 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Inference failed");
+        latestInferenceResult = data;
 
         const preview = document.getElementById('imagePreview');
         const placeholder = document.getElementById('imagePlaceholder');
@@ -3710,6 +3736,7 @@
           }
 
           if (job.status === 'completed') {
+            latestTrainingJob = job;
             clearInterval(trainingPollInterval);
             document.getElementById('jobStatusBadge').innerText = "Completed";
             document.getElementById('jobStatusBadge').style.borderColor = "var(--badge-success)";
@@ -4960,6 +4987,125 @@
       escaped = escaped.replace(/\n/g, '<br/>');
 
       return escaped;
+    }
+
+    // ---------------- CROSS-TAB MULTI-MODAL DATA PIPELINES ----------------
+    function transferDataToLlmStudio(filename, content, ext, promptText, actionTitle, sourceLabel) {
+      // 1. Switch to LLM Reasoning tab
+      switchTab('llm');
+
+      // 2. Ingest file into LLM context
+      loadLlmFileContent(filename, content, content.length);
+
+      // 3. Set prompt input
+      const promptInp = document.getElementById('llmPromptInput');
+      if (promptInp) {
+        promptInp.value = promptText;
+        promptInp.focus();
+      }
+
+      // 4. Update Pipeline Ingestion Banner
+      const banner = document.getElementById('llmPipelineSourceBanner');
+      const bannerText = document.getElementById('llmPipelineSourceText');
+      if (banner && bannerText) {
+        bannerText.textContent = sourceLabel || `Ingested ${filename}`;
+        banner.style.display = 'flex';
+      }
+
+      // 5. Update preflight latency & memory
+      updateLlmPreflight();
+
+      // 6. Show toast
+      showToast(actionTitle || `Transferred ${filename} to LLM Reasoning Studio!`);
+    }
+
+    function sendWhisperTranscriptToLlm() {
+      if (!latestWhisperData) {
+        showToast('No transcript available to send. Run transcription first.', true);
+        return;
+      }
+      const transcript = latestWhisperData.transcript || latestWhisperData.text || '';
+      if (!transcript.trim()) {
+        showToast('Transcript is empty. Run transcription first.', true);
+        return;
+      }
+      const lang = latestWhisperData.language || 'en';
+      const duration = latestWhisperData.duration_seconds ? `${Number(latestWhisperData.duration_seconds).toFixed(1)}s` : 'Unknown';
+      const wordCount = latestWhisperData.word_count || (transcript.split(/\s+/).length);
+      
+      const fileHeader = `# Lyra Whisper Neural Audio Transcript\n# Language: ${lang.toUpperCase()} | Duration: ${duration} | Words: ${wordCount}\n\n`;
+      const fullContent = fileHeader + transcript;
+      const prompt = `Please provide a structured executive summary, extract key action items, and highlight critical technical points from this audio transcript:\n\n`;
+
+      transferDataToLlmStudio('audio_transcript.txt', fullContent, 'txt', prompt, 'Transferred audio transcript to LLM Reasoning Studio!', 'Ingested from Whisper Speech Studio');
+    }
+
+    function sendTableOcrToLlm() {
+      if (!latestOcrData || !latestOcrData.csv) {
+        showToast('No extracted table data available. Run OCR extraction first.', true);
+        return;
+      }
+      const csv = latestOcrData.csv;
+      const rowCount = latestOcrData.rows_count || (latestOcrData.table_data ? latestOcrData.table_data.length : (csv.split('\n').length - 1));
+      const colCount = latestOcrData.cols_count || (latestOcrData.headers ? latestOcrData.headers.length : 0);
+      
+      const prompt = `Please analyze this extracted tabular dataset (${rowCount} rows, ${colCount} columns). Audit calculations, flag any potential anomalies or OCR misreads, and summarize the key findings:\n\n`;
+
+      transferDataToLlmStudio('extracted_table.csv', csv, 'csv', prompt, 'Transferred table CSV to LLM Reasoning Studio!', 'Ingested from Table OCR Studio');
+    }
+
+    function sendTrainingMetricsToLlm() {
+      const jobId = (latestTrainingJob && latestTrainingJob.id) || activeTrainingJobId || 'current_job';
+      const model = document.getElementById('trainBaseModel')?.value || 'yolov8n.pt';
+      const epochs = document.getElementById('trainEpochsSlider')?.value || '3';
+      const batch = document.getElementById('trainBatchSize')?.value || '4';
+      const imgsz = document.getElementById('trainImgSize')?.value || '416';
+      const logs = document.getElementById('trainLogsBox')?.innerText || 'No logs captured.';
+
+      const lastLoss = document.getElementById('statLoss')?.innerText || '0.0000';
+      const totalTime = document.getElementById('statTime')?.innerText || '0s';
+
+      const report = `# Lyra Training Diagnostics Report\n` +
+        `- Job ID: ${jobId}\n` +
+        `- Base Architecture: ${model}\n` +
+        `- Target Epochs: ${epochs}\n` +
+        `- Batch Size: ${batch}\n` +
+        `- Resolution: ${imgsz}px\n` +
+        `- Final Loss: ${lastLoss}\n` +
+        `- Total Runtime: ${totalTime}\n\n` +
+        `## Console Log Snippet (Last 25 lines):\n` +
+        logs.split('\n').slice(-25).join('\n');
+
+      const prompt = `Please perform a detailed engineering review of this YOLOv8 model training run. Analyze convergence stability, loss curve trends, detect potential overfitting/underfitting, and recommend optimal learning rate and hyperparameter tuning for production:\n\n`;
+
+      transferDataToLlmStudio('training_diagnostics.txt', report, 'txt', prompt, 'Transferred training metrics to LLM Reasoning Studio!', 'Ingested from Model Training Studio');
+    }
+
+    function sendInferenceDetectionsToLlm() {
+      if (!latestInferenceResult || !latestInferenceResult.detections || latestInferenceResult.detections.length === 0) {
+        showToast('No detections available to send. Run inference first.', true);
+        return;
+      }
+      const res = latestInferenceResult;
+      const model = document.getElementById('modelSelect')?.value || 'yolov8n.pt';
+      const latency = document.getElementById('latencyBadge')?.innerText || '0ms';
+      
+      const summary = {
+        image: 'test_inference_image',
+        model_used: res.model_used || model,
+        latency: latency,
+        detection_count: res.detections.length,
+        detections: res.detections.map(d => ({
+          class: d.class_name || d.name || 'object',
+          confidence: d.confidence ? Number(Number(d.confidence).toFixed(4)) : 0.0,
+          box: d.box || d.bbox || [d.x1, d.y1, d.x2, d.y2]
+        }))
+      };
+
+      const jsonStr = JSON.stringify(summary, null, 2);
+      const prompt = `Please generate an automated visual inspection and scene intelligence report from these computer vision detections. Detail the detected object distribution, confidence metrics, spatial arrangement, and flag any potential anomalies:\n\n`;
+
+      transferDataToLlmStudio('visual_detections.json', jsonStr, 'json', prompt, 'Transferred vision detections to LLM Reasoning Studio!', 'Ingested from Vision Inference Studio');
     }
 
     // ---------------- PRE-FLIGHT HARDWARE FIT CHECK & ESTIMATOR ----------------
