@@ -6,6 +6,7 @@
 backend/models_ocr/
 backend/models_clip/
 backend/models_whisper/
+backend/models_llm/
 backend/yolo_config/
 
 # Python cache

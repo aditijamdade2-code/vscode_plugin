@@ -12,6 +12,7 @@ export interface ChatMessage {
 export class ChatService {
   private static instance: ChatService;
   private messages: ChatMessage[] = [];
+  private activeModel: string = 'tinyllama';
   private onDidUpdateMessagesEmitter = new vscode.EventEmitter<ChatMessage[]>();
   public readonly onDidUpdateMessages = this.onDidUpdateMessagesEmitter.event;
 
@@ -24,6 +25,14 @@ export class ChatService {
       ChatService.instance = new ChatService();
     }
     return ChatService.instance;
+  }
+
+  public setActiveModel(model: string) {
+    this.activeModel = model || 'tinyllama';
+  }
+
+  public getActiveModel(): string {
+    return this.activeModel;
   }
 
   public getMessages(): ChatMessage[] {
@@ -104,8 +113,12 @@ export class ChatService {
       const response = await fetch(`${baseUrl}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, code }),
-        signal: AbortSignal.timeout(1000)
+        body: JSON.stringify({
+          prompt,
+          code,
+          model: this.activeModel
+        }),
+        signal: AbortSignal.timeout(35000)
       });
       if (response.ok) {
         const data: any = await response.json();

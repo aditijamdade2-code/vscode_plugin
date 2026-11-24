@@ -53,6 +53,11 @@ class ChatPanelWebview {
                 case 'requestInitialMessages':
                     this.sendMessagesToWebview(this._chatService.getMessages());
                     break;
+                case 'setModel':
+                    if (data.model) {
+                        this._chatService.setActiveModel(data.model);
+                    }
+                    break;
                 case 'explainSelectedCode':
                     vscode.commands.executeCommand('lyra.explainCode');
                     break;
@@ -418,9 +423,15 @@ class ChatPanelWebview {
     <div class="header-title">
       <span>LYRA AI ASSISTANT</span>
     </div>
-    <div class="header-actions">
-      <button class="btn-icon" onclick="triggerNewChat()" title="Start New Conversation">New</button>
-      <button class="btn-icon" onclick="triggerClearChat()" title="Clear Messages">Clear</button>
+    <div style="display:flex; align-items:center; gap:6px;">
+      <select id="chatModelSelect" onchange="onModelChange(event)" style="background:rgba(10,14,32,0.8); border:1px solid rgba(95,185,221,0.25); border-radius:4px; color:#38BDF8; font-size:10px; padding:2px 5px; outline:none; font-family:inherit; cursor:pointer;">
+        <option value="tinyllama" selected>TinyLlama 1.1B</option>
+        <option value="gpt2">GPT-2 Fast</option>
+      </select>
+      <div class="header-actions">
+        <button class="btn-icon" onclick="triggerNewChat()" title="Start New Conversation">New</button>
+        <button class="btn-icon" onclick="triggerClearChat()" title="Clear Messages">Clear</button>
+      </div>
     </div>
   </div>
 
@@ -443,8 +454,9 @@ class ChatPanelWebview {
 
   <div class="quick-chips">
     <div class="chip" onclick="explainCodeAction()">Explain Code</div>
-    <div class="chip" onclick="sendQuickPrompt('How does YOLOv8-OBB training work in Lyra?')">YOLO-OBB Info</div>
-    <div class="chip" onclick="sendQuickPrompt('How do I upload a .zip dataset for training?')">Dataset Zip Guide</div>
+    <div class="chip" onclick="sendQuickPrompt('How do I run Whisper speech transcription offline in Lyra?')">Whisper Audio</div>
+    <div class="chip" onclick="sendQuickPrompt('How do YOLOv8-OBB and segmentation models work?')">YOLO Vision</div>
+    <div class="chip" onclick="sendQuickPrompt('How does Table OCR detect and clean document matrices?')">Table OCR</div>
   </div>
 
   <div class="chat-footer">
@@ -499,6 +511,11 @@ class ChatPanelWebview {
 
     function triggerClearChat() {
       vscode.postMessage({ command: 'clearChat' });
+    }
+
+    function onModelChange(event) {
+      const model = event.target.value;
+      vscode.postMessage({ command: 'setModel', model: model });
     }
 
     function explainCodeAction() {

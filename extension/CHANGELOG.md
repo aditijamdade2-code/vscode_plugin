@@ -2,6 +2,16 @@
 
 All notable changes to the **Lyra AI Platform** extension will be documented in this file.
 
+## [1.3.0] - Local LLM Engine (TinyLlama-1.1B-Chat & GPT-2)
+
+### Added
+- **Local Neural LLM Engine**: Integrated offline text and code intelligence powered by `TinyLlama-1.1B-Chat` (1.1B parameters) and `GPT-2` (124M parameters).
+- **LoRA Adapter Support**: Integrated PEFT (`peft`) adapter loading pipeline for parameter-efficient fine-tuning.
+- **Upgraded Lyra AI Chatbot**: Conversational assistant powered by local neural models instead of static responses, with multi-turn chat templates and live hardware device routing (CPU / CUDA / MPS).
+- **Code Reasoning & Explanation**: Context-aware code explanation for Python, TypeScript, and YOLO vision workflows.
+- **Model Selector**: Switch directly between `TinyLlama 1.1B` (deep reasoning) and `GPT-2 Fast` (low latency).
+- **Multi-Modal Quick Action Chips**: 1-click prompts for Whisper Speech, YOLO Vision, Table OCR, and Code Explanation.
+
 ## [1.2.0] - Whisper Speech-to-Text & Subtitles Studio
 
 ### Added

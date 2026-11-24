@@ -80,6 +80,12 @@ export class LyraChatWebviewPanel {
             this.sendMessagesToWebview(this._chatService.getMessages());
             break;
 
+          case 'setModel':
+            if (data.model) {
+              this._chatService.setActiveModel(data.model);
+            }
+            break;
+
           case 'explainSelectedCode':
             vscode.commands.executeCommand('lyra.explainCode');
             break;

@@ -6,6 +6,7 @@ const apiClient_1 = require("../apiClient");
 class ChatService {
     static instance;
     messages = [];
+    activeModel = 'tinyllama';
     onDidUpdateMessagesEmitter = new vscode.EventEmitter();
     onDidUpdateMessages = this.onDidUpdateMessagesEmitter.event;
     constructor() {
@@ -16,6 +17,12 @@ class ChatService {
             ChatService.instance = new ChatService();
         }
         return ChatService.instance;
+    }
+    setActiveModel(model) {
+        this.activeModel = model || 'tinyllama';
+    }
+    getActiveModel() {
+        return this.activeModel;
     }
     getMessages() {
         return [...this.messages];
@@ -87,8 +94,12 @@ class ChatService {
             const response = await fetch(`${baseUrl}/api/chat`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ prompt, code }),
-                signal: AbortSignal.timeout(1000)
+                body: JSON.stringify({
+                    prompt,
+                    code,
+                    model: this.activeModel
+                }),
+                signal: AbortSignal.timeout(35000)
             });
             if (response.ok) {
                 const data = await response.json();

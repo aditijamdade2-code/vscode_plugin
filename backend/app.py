@@ -967,15 +967,72 @@ def get_models():
     return jsonify(models)
 
 
-# Ultra-fast local CPU chat endpoint with zero LLM loading delay
+# ---------------- LOCAL NEURAL LLM REASONING & CHAT ENGINE ----------------
+try:
+    import llm_engine
+    _HAS_LLM = True
+except ImportError:
+    try:
+        from backend import llm_engine
+        _HAS_LLM = True
+    except ImportError:
+        llm_engine = None
+        _HAS_LLM = False
+
+
+@app.route("/api/llm/models", methods=["GET", "OPTIONS"])
+def api_llm_models():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    if llm_engine is None:
+        return jsonify({"models": []})
+    return jsonify({"models": llm_engine.get_available_llm_models()})
+
+
 @app.route("/api/chat", methods=["POST", "OPTIONS"])
 def api_chat():
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
-    data = request.get_json(silent=True) or {}
-    prompt = (data.get("prompt") or "").lower()
 
-    if "train" in prompt or "epoch" in prompt or "batch" in prompt:
+    data = request.get_json(silent=True) or {}
+    raw_prompt = data.get("prompt") or data.get("message") or ""
+    code_snippet = data.get("code") or ""
+    messages = data.get("messages")
+    model_name = data.get("model") or "tinyllama"
+    max_tokens = int(data.get("max_tokens") or 220)
+    temperature = float(data.get("temperature") or 0.6)
+
+    # Format user content with code snippet if attached
+    user_content = raw_prompt
+    if code_snippet:
+        user_content = f"{raw_prompt}\n\n```python\n{code_snippet}\n```" if raw_prompt else f"Please analyze and explain this code:\n\n```python\n{code_snippet}\n```"
+
+    if not messages:
+        messages = [{"role": "user", "content": user_content}]
+
+    if llm_engine is not None:
+        try:
+            res = llm_engine.generate_chat_response(
+                messages=messages,
+                model_name=model_name,
+                max_new_tokens=max_tokens,
+                temperature=temperature
+            )
+            return jsonify({
+                "reply": res.get("reply", ""),
+                "model": res.get("model", model_name),
+                "device": res.get("device", "cpu"),
+                "device_info": res.get("device_info", "CPU Multi-Threading"),
+                "tokens_generated": res.get("tokens_generated", 0),
+                "tokens_per_second": res.get("tokens_per_second", 0),
+                "latency_ms": res.get("latency_ms", 0)
+            })
+        except Exception as e:
+            print(f"[Lyra LLM] Generation fallback triggered: {e}")
+
+    # Fallback response if model is loading or offline
+    prompt_lower = raw_prompt.lower()
+    if "train" in prompt_lower or "epoch" in prompt_lower or "batch" in prompt_lower:
         reply = (
             "### CPU Training Guidance\n"
             "- **Recommended Model**: Use `yolov8n.pt` (YOLOv8) for fast CPU training.\n"
@@ -983,7 +1040,7 @@ def api_chat():
             "- **Batch Size**: 4 or 8 prevents CPU cache thrashing and memory bottlenecks.\n"
             "- **Resolution**: 416px is up to 2.5x faster than 640px on CPU."
         )
-    elif "obb" in prompt or "box" in prompt or "format" in prompt:
+    elif "obb" in prompt_lower or "box" in prompt_lower or "format" in prompt_lower:
         reply = (
             "### YOLOv8 Format\n"
             "- **Bounding Boxes**: Standard rectangular detections (`class_id x_center y_center width height`).\n"
@@ -991,13 +1048,32 @@ def api_chat():
         )
     else:
         reply = (
-            "### Lyra CPU Assistant\n"
-            "- **Engine**: Ultra-Fast CPU Engine active.\n"
-            "- **Capabilities**: Instant image inference, real-time live webcam, and on-device YOLOv8 training.\n"
-            "How can I assist you with your YOLO models today?"
+            "### Lyra Assistant\n"
+            "- **Engine**: Local PyTorch Neural Engine active.\n"
+            "- **Workloads**: YOLOv8 Vision Suite, Table OCR, Whisper Speech Transcription, and Local LLM Reasoning.\n"
+            "How can I assist you with your models today?"
         )
+    return jsonify({"reply": reply, "model": "rule-fallback", "device": "cpu"})
 
-    return jsonify({"reply": reply})
+
+@app.route("/api/llm/explain_code", methods=["POST", "OPTIONS"])
+def api_llm_explain_code():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    data = request.get_json(silent=True) or {}
+    code = data.get("code") or ""
+    language = data.get("language") or "python"
+    model_name = data.get("model") or "tinyllama"
+
+    if llm_engine is not None:
+        try:
+            res = llm_engine.explain_code_snippet(code, language=language, model_name=model_name)
+            return jsonify(res)
+        except Exception as e:
+            return jsonify({"error": str(e)}), 500
+
+    return jsonify({"error": "LLM engine is not loaded on this backend."}), 500
 
 
 # ---------------- TABLE OCR & EXTRACTION ENGINE ----------------
