@@ -2,6 +2,18 @@
 
 All notable changes to the **Lyra AI Platform** extension will be documented in this file.
 
+## [1.3.1] - Dedicated LLM Reasoning Studio Tab
+
+### Added
+- **LLM Reasoning Studio (Tab 6)**: Added a dedicated interactive LLM Reasoning & Code Intelligence Studio tab directly into the Lyra AI Studio navigation bar.
+- **Unified 6-Tab Studio Navigation**: Seamlessly navigate between `Inference Studio`, `Live Webcam`, `Model Training`, `Table OCR Studio`, `Whisper Speech Studio`, and `LLM Reasoning Studio`.
+- **Model & LoRA Configuration**: Interactive selection between `TinyLlama 1.1B Chat` (deep reasoning) and `GPT-2 Fast` (ultra-low latency), with auto-detection of local LoRA PEFT adapters.
+- **Inference Telemetry HUD**: Real-time generation performance display featuring Tokens Generated, Tokens/Sec generation speed, Total Latency in milliseconds, and Compute Hardware Accelerator details.
+- **Task Presets**: Instant one-click presets for YOLOv8 architecture bottlenecks, PyTorch DataLoader optimization on Windows, edge ONNX/OpenVINO INT8 quantization, and code reviews.
+- **Multi-View Reasoning Inspection**: Switch between Formatted Markdown Reasoning, Multi-Turn Conversation History, and Raw JSON debug telemetry.
+- **Code Attachment & Export**: Attach Python/C++ code snippets for explanation, with 1-click code block copying, response clipboard copy, and `.md` / `.json` downloads.
+- **New Command**: `Lyra: Open LLM Reasoning Studio` (`lyra.openLlmStudio`).
+
 ## [1.3.0] - Local LLM Engine (TinyLlama-1.1B-Chat & GPT-2)
 
 ### Added

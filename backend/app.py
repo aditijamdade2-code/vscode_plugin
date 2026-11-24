@@ -54,7 +54,9 @@ from arenesha_engine import (
     draw_prominent_detections
 )
 
-app = Flask(__name__, template_folder="templates", static_folder="static")
+_template_dir = os.path.join(_backend_dir, "templates")
+_static_dir = os.path.join(_backend_dir, "static")
+app = Flask(__name__, template_folder=_template_dir, static_folder=_static_dir)
 
 @app.after_request
 def add_cors_headers(response):
@@ -989,6 +991,23 @@ def api_llm_models():
     return jsonify({"models": llm_engine.get_available_llm_models()})
 
 
+@app.route("/api/llm/lora_adapters", methods=["GET", "OPTIONS"])
+def api_llm_lora_adapters():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    lora_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "lora_adapters")
+    os.makedirs(lora_dir, exist_ok=True)
+    adapters = []
+    try:
+        for item in os.listdir(lora_dir):
+            sub = os.path.join(lora_dir, item)
+            if os.path.isdir(sub) and (os.path.exists(os.path.join(sub, "adapter_config.json")) or os.path.exists(os.path.join(sub, "adapter_model.safetensors"))):
+                adapters.append({"id": item, "name": item, "path": sub})
+    except Exception:
+        pass
+    return jsonify({"adapters": adapters})
+
+
 @app.route("/api/chat", methods=["POST", "OPTIONS"])
 def api_chat():
     if request.method == "OPTIONS":
@@ -1001,6 +1020,9 @@ def api_chat():
     model_name = data.get("model") or "tinyllama"
     max_tokens = int(data.get("max_tokens") or 220)
     temperature = float(data.get("temperature") or 0.6)
+    top_p = float(data.get("top_p") or 0.9)
+    lora_adapter = data.get("lora_adapter") or None
+    system_prompt = data.get("system_prompt") or None
 
     # Format user content with code snippet if attached
     user_content = raw_prompt
@@ -1009,6 +1031,12 @@ def api_chat():
 
     if not messages:
         messages = [{"role": "user", "content": user_content}]
+    else:
+        # Shallow copy
+        messages = list(messages)
+
+    if system_prompt and not any(m.get("role") == "system" for m in messages):
+        messages.insert(0, {"role": "system", "content": system_prompt})
 
     if llm_engine is not None:
         try:
@@ -1016,7 +1044,9 @@ def api_chat():
                 messages=messages,
                 model_name=model_name,
                 max_new_tokens=max_tokens,
-                temperature=temperature
+                temperature=temperature,
+                top_p=top_p,
+                lora_adapter=lora_adapter
             )
             return jsonify({
                 "reply": res.get("reply", ""),

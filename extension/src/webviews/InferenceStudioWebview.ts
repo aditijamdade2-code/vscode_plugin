@@ -11,7 +11,7 @@ export class InferenceStudioWebview {
   public static createOrShow(
     extensionUri: vscode.Uri,
     initialImagePath?: string,
-    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' = 'image',
+    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' = 'image',
     initialDatasetPath?: string,
     forceNew: boolean = false
   ) {
@@ -62,7 +62,7 @@ export class InferenceStudioWebview {
     panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
     initialImagePath?: string,
-    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' = 'image',
+    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' = 'image',
     initialDatasetPath?: string
   ) {
     this._panel = panel;
@@ -202,12 +202,16 @@ export class InferenceStudioWebview {
     this._panel.webview.postMessage({ command: 'setAudioPath', path });
   }
 
-  public setTab(tab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper') {
+  public setTab(tab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm') {
     this._panel.webview.postMessage({ command: 'switchTab', tab });
   }
 
   public setDatasetPath(path: string) {
     this._panel.webview.postMessage({ command: 'setDatasetPath', path });
+  }
+
+  public setLlmPrompt(prompt: string) {
+    this._panel.webview.postMessage({ command: 'setLlmPrompt', prompt });
   }
 
   public dispose() {
@@ -1468,6 +1472,120 @@ export class InferenceStudioWebview {
       background: rgba(56, 189, 248, 0.25);
       color: #FFFFFF;
     }
+
+    /* Ultra-Premium LLM Reasoning Studio Aesthetics */
+    .llm-card {
+      background: linear-gradient(180deg, rgba(20, 27, 58, 0.72) 0%, rgba(11, 15, 36, 0.88) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(95, 185, 221, 0.22);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      position: relative;
+      transition: all 0.25s ease;
+    }
+    .llm-card:hover {
+      border-color: rgba(95, 185, 221, 0.35);
+      box-shadow: 0 6px 24px -2px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+    .llm-step-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(37, 99, 235, 0.2) 100%);
+      border: 1px solid rgba(6, 182, 212, 0.4);
+      color: #38BDF8;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .llm-param-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.75rem;
+    }
+    .llm-slider {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(95, 185, 221, 0.25);
+      outline: none;
+      transition: background 0.2s;
+    }
+    .llm-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #06B6D4;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(6, 182, 212, 0.6);
+    }
+    .llm-bubble {
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      position: relative;
+    }
+    .llm-bubble-user {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: #E2E8F0;
+      margin-left: 24px;
+    }
+    .llm-bubble-asst {
+      background: linear-gradient(180deg, rgba(17, 24, 48, 0.85) 0%, rgba(10, 14, 30, 0.95) 100%);
+      border: 1px solid rgba(95, 185, 221, 0.22);
+      color: #F8FAFC;
+      margin-right: 24px;
+    }
+    .llm-bubble-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent-light);
+    }
+    .llm-code-block-wrap {
+      background: #060913;
+      border: 1px solid rgba(95, 185, 221, 0.2);
+      border-radius: 8px;
+      margin: 8px 0;
+      overflow: hidden;
+    }
+    .llm-code-block-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(16, 23, 48, 0.9);
+      padding: 4px 10px;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      color: #94A3B8;
+      border-bottom: 1px solid rgba(95, 185, 221, 0.15);
+    }
+    .llm-code-block-pre {
+      margin: 0;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: #E2E8F0;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.5;
+    }
   </style>
 </head>
 <body>
@@ -1497,6 +1615,9 @@ export class InferenceStudioWebview {
       </button>
       <button class="tab-btn \${initialTab === 'whisper' ? 'active' : ''}" id="tabWhisperBtn" onclick="switchTab('whisper')">
         Whisper Speech Studio
+      </button>
+      <button class="tab-btn \${initialTab === 'llm' ? 'active' : ''}" id="tabLlmBtn" onclick="switchTab('llm')">
+        LLM Reasoning Studio
       </button>
     </div>
 
@@ -2487,6 +2608,229 @@ export class InferenceStudioWebview {
 
   </div>
 
+  <!-- TAB 6: LLM REASONING & CODE INTELLIGENCE STUDIO -->
+  <div id="llmTabSection" class="main-grid" style="\${initialTab === 'llm' ? '' : 'display:none;'}">
+    
+    <!-- LEFT PANEL: Model, Presets, Hyperparameters & Prompt -->
+    <div class="glass-panel" style="padding:16px;">
+      
+      <!-- Section Header -->
+      <div style="margin-bottom:12px; border-bottom:1px solid rgba(95,185,221,0.12); padding-bottom:8px;">
+        <span class="llm-step-badge">NEURAL LLM REASONING</span>
+        <h2 style="font-size:1.05rem; font-weight:800; color:#F8FAFC; margin:4px 0 2px 0;">Local Intelligence & Code Engine</h2>
+        <p style="font-size:0.75rem; color:#94A3B8; margin:0;">
+          Offline edge neural reasoning powered by TinyLlama-1.1B and GPT-2 with CPU multi-threading and LoRA support.
+        </p>
+      </div>
+
+      <!-- Step 1: Model Architecture & Accelerator -->
+      <div class="llm-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 1: Model & Hardware</span>
+          <span id="llmDeviceBadge" style="font-size:0.65rem; color:#38BDF8; font-family:var(--font-mono); background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.25); padding:2px 6px; border-radius:4px;">
+            CPU Multi-Threading
+          </span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div>
+            <label style="font-size:0.72rem; color:#94A3B8; margin-bottom:4px; display:block;">Model Architecture</label>
+            <select id="llmModelSelect" class="form-select" onchange="onLlmModelChange()" style="width:100%; font-size:0.8rem; padding:7px 10px; background:#0B0E23; border:1px solid rgba(95,185,221,0.3); border-radius:6px; color:#F8FAFC;">
+              <option value="tinyllama">TinyLlama 1.1B Chat (1.1B Params - Recommended, Deep Reasoning)</option>
+              <option value="gpt2">GPT-2 Fast (124M Params - Ultra-Low Latency, Instant Completion)</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size:0.72rem; color:#94A3B8; margin-bottom:4px; display:block;">LoRA Fine-Tuned Adapter</label>
+            <select id="llmLoraSelect" class="form-select" style="width:100%; font-size:0.8rem; padding:7px 10px; background:#0B0E23; border:1px solid rgba(95,185,221,0.3); border-radius:6px; color:#F8FAFC;">
+              <option value="">Base Model Weights (Standard Pre-Trained)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Task Persona & Prompt Presets -->
+      <div class="llm-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 2: Task Persona & Presets</span>
+          <span style="font-size:0.65rem; color:#A78BFA; font-family:var(--font-mono);">One-Click Guidance</span>
+        </div>
+
+        <div style="margin-bottom:8px;">
+          <select id="llmPresetSelect" class="form-select" onchange="applyLlmPreset(this.value)" style="width:100%; font-size:0.8rem; padding:7px 10px; background:#0B0E23; border:1px solid rgba(95,185,221,0.3); border-radius:6px; color:#F8FAFC;">
+            <option value="">-- Choose a Task Preset (or write custom below) --</option>
+            <option value="yolo_arch">YOLOv8 Architecture & Anchor Bottlenecks</option>
+            <option value="pytorch_pipeline">PyTorch Multi-Worker DataLoader Optimization</option>
+            <option value="export_onnx">Edge Export & INT8 Quantization (ONNX / OpenVINO)</option>
+            <option value="code_review">Inference Script Code Review & Performance Audit</option>
+            <option value="dataset_txt">YOLO Label Format & Polygon Annotation Math</option>
+            <option value="obb_geo">Oriented Bounding Box (OBB) Angle Calculations</option>
+          </select>
+        </div>
+
+        <!-- System Persona Input (Collapsible) -->
+        <details style="margin-top:6px; font-size:0.72rem; color:#94A3B8;">
+          <summary style="cursor:pointer; color:#38BDF8; font-weight:700; user-select:none;">System Persona & Instructions</summary>
+          <textarea id="llmSystemPrompt" rows="2" style="width:100%; margin-top:6px; background:#070916; border:1px solid rgba(95,185,221,0.2); border-radius:6px; color:#E2E8F0; font-size:0.72rem; padding:6px; resize:vertical; font-family:inherit;">You are Lyra, an expert AI software and machine learning assistant for computer vision, table intelligence, speech recognition, and edge AI. Answer technical queries concisely and use Markdown for code snippets.</textarea>
+        </details>
+      </div>
+
+      <!-- Step 3: Hyperparameter Controls -->
+      <div class="llm-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 3: Inference Hyperparameters</span>
+          <span style="font-size:0.65rem; color:#10B981; font-family:var(--font-mono);">Local Sampling</span>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div>
+            <div class="llm-param-row">
+              <span style="color:#94A3B8;">Temperature (Creativity):</span>
+              <span id="llmTempVal" style="color:#38BDF8; font-weight:700; font-family:var(--font-mono);">0.6</span>
+            </div>
+            <input type="range" id="llmTempSlider" class="llm-slider" min="0.1" max="1.0" step="0.05" value="0.6" oninput="document.getElementById('llmTempVal').innerText = this.value" />
+          </div>
+
+          <div>
+            <div class="llm-param-row">
+              <span style="color:#94A3B8;">Max New Tokens:</span>
+              <span id="llmMaxTokensVal" style="color:#A78BFA; font-weight:700; font-family:var(--font-mono);">220</span>
+            </div>
+            <input type="range" id="llmMaxTokensSlider" class="llm-slider" min="32" max="512" step="16" value="220" oninput="document.getElementById('llmMaxTokensVal').innerText = this.value" />
+          </div>
+
+          <div>
+            <div class="llm-param-row">
+              <span style="color:#94A3B8;">Top-P (Nucleus Sampling):</span>
+              <span id="llmTopPVal" style="color:#10B981; font-weight:700; font-family:var(--font-mono);">0.90</span>
+            </div>
+            <input type="range" id="llmTopPSlider" class="llm-slider" min="0.1" max="1.0" step="0.05" value="0.90" oninput="document.getElementById('llmTopPVal').innerText = parseFloat(this.value).toFixed(2)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 4: Prompt Input & Code Attachment -->
+      <div class="llm-card" style="margin-bottom:0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 4: Prompt & Reasoning Query</span>
+          <button type="button" onclick="toggleLlmCodeAttachment()" style="background:transparent; border:none; color:#38BDF8; font-size:0.7rem; cursor:pointer; font-weight:700; text-decoration:underline;">
+            + Attach Code Snippet
+          </button>
+        </div>
+
+        <textarea id="llmPromptInput" rows="4" placeholder="Ask anything about YOLOv8, PyTorch, model optimization, code debugging, dataset schemas, or edge deployments..." style="width:100%; background:#070916; border:1px solid rgba(95,185,221,0.25); border-radius:8px; color:#F8FAFC; font-size:0.8rem; padding:8px 10px; resize:vertical; font-family:inherit; margin-bottom:8px; line-height:1.4;"></textarea>
+
+        <div id="llmCodeAttachSection" style="display:none; margin-bottom:8px;">
+          <label style="font-size:0.7rem; color:#A78BFA; margin-bottom:3px; display:block; font-weight:700;">Code Snippet (Python / C++ / Shell)</label>
+          <textarea id="llmCodeInput" rows="3" placeholder="# Paste code here to analyze, explain, or refactor..." style="width:100%; background:#050711; border:1px solid rgba(167,139,250,0.3); border-radius:6px; color:#A78BFA; font-family:var(--font-mono); font-size:0.75rem; padding:6px 8px; resize:vertical;"></textarea>
+        </div>
+
+        <!-- Action Buttons -->
+        <div style="display:flex; gap:8px;">
+          <button type="button" id="llmGenerateBtn" class="btn-primary" onclick="generateLlmReasoning()" style="flex:1; height:38px; font-size:0.82rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px;">
+            <span id="llmGenerateBtnText">Generate Reasoning</span>
+            <span id="llmSpinner" style="display:none; width:12px; height:12px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite;"></span>
+          </button>
+          <button type="button" class="btn-secondary" onclick="clearLlmChat()" style="padding:0 12px; font-size:0.75rem; font-weight:700;" title="Clear conversation history">
+            Clear
+          </button>
+        </div>
+
+        <!-- Status msg -->
+        <div id="llmStatusMsg" style="font-size:0.72rem; color:#94A3B8; text-align:center; margin-top:8px;">
+          Engine ready. TinyLlama-1.1B offline weights cached locally.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL: Reasoning Output, Sub-Views & Metrics HUD -->
+    <div class="glass-panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+      
+      <!-- Top Metrics HUD -->
+      <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom:0; gap:10px;">
+        <div class="ocr-stat-card">
+          <div class="stat-label">Tokens Generated</div>
+          <div class="stat-value" id="llmStatTokens" style="color:#38BDF8; font-weight:800; font-size:1.3rem;">0</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Generation Speed</div>
+          <div class="stat-value" id="llmStatSpeed" style="color:#A78BFA; font-weight:800; font-size:1.3rem;">0.0 tok/s</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Engine Latency</div>
+          <div class="stat-value" id="llmStatLatency" style="color:#10B981; font-weight:800; font-size:1.3rem;">0 ms</div>
+        </div>
+        <div class="ocr-stat-card">
+          <div class="stat-label">Compute Device</div>
+          <div class="stat-value" id="llmStatDevice" style="color:#F8FAFC; font-weight:800; font-size:1.1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">CPU</div>
+        </div>
+      </div>
+
+      <!-- Action Toolbar (Sub-view Switcher & Exports) -->
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
+        
+        <!-- Sub-view switcher -->
+        <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
+          <button type="button" id="llmSubViewReasoningBtn" class="ocr-tab-btn-pill active" onclick="switchLlmSubView('reasoning')">
+            Formatted Reasoning
+          </button>
+          <button type="button" id="llmSubViewHistoryBtn" class="ocr-tab-btn-pill" onclick="switchLlmSubView('history')">
+            Conversation History
+          </button>
+          <button type="button" id="llmSubViewJsonBtn" class="ocr-tab-btn-pill" onclick="switchLlmSubView('json')">
+            Raw JSON Output
+          </button>
+        </div>
+
+        <!-- Export Action Buttons -->
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="ocr-export-btn" onclick="copyLlmResponse()" title="Copy Formatted Response">
+            Copy Response
+          </button>
+          <button type="button" class="ocr-export-btn" onclick="copyLlmCodeBlocks()" title="Copy Code Blocks">
+            Copy Code
+          </button>
+          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadLlmMarkdown()">
+            Download Markdown (.MD)
+          </button>
+          <button type="button" class="ocr-export-btn" onclick="downloadLlmJson()" title="Download Raw JSON">
+            Export JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Display Area (Scrollable) -->
+      <div style="flex:1; min-height:440px; background:linear-gradient(180deg, #070A18 0%, #0A0D1F 100%); border-radius:10px; border:1px solid rgba(95,185,221,0.18); overflow:auto; position:relative; padding:14px; box-shadow:inset 0 2px 12px rgba(0,0,0,0.5);">
+        
+        <!-- View 1: Formatted Reasoning -->
+        <div id="llmReasoningView" style="display:block; width:100%;">
+          <div id="llmPlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
+            No reasoning response generated yet. Select a task preset or type a question, then click "Generate Reasoning".
+          </div>
+          <div id="llmReasoningContent" style="display:none; color:#F1F5F9; font-size:0.88rem; line-height:1.65;"></div>
+        </div>
+
+        <!-- View 2: Multi-Turn Conversation History -->
+        <div id="llmHistoryView" style="display:none; width:100%;">
+          <div id="llmHistoryEmpty" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
+            No message history yet. Submit queries on the left to start a session.
+          </div>
+          <div id="llmHistoryContainer" style="display:none; flex-direction:column; gap:10px;"></div>
+        </div>
+
+        <!-- View 3: Raw JSON -->
+        <div id="llmJsonView" style="display:none;">
+          <textarea id="llmJsonTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
 
@@ -2935,24 +3279,28 @@ export class InferenceStudioWebview {
       const trainSec = document.getElementById('trainTabSection');
       const ocrSec = document.getElementById('ocrTabSection');
       const whisperSec = document.getElementById('whisperTabSection');
+      const llmSec = document.getElementById('llmTabSection');
 
       const imgBtn = document.getElementById('tabImageBtn');
       const camBtn = document.getElementById('tabWebcamBtn');
       const trainBtn = document.getElementById('tabTrainBtn');
       const ocrBtn = document.getElementById('tabOcrBtn');
       const whisperBtn = document.getElementById('tabWhisperBtn');
+      const llmBtn = document.getElementById('tabLlmBtn');
 
       if (imgSec) imgSec.style.display = 'none';
       if (camSec) camSec.style.display = 'none';
       if (trainSec) trainSec.style.display = 'none';
       if (ocrSec) ocrSec.style.display = 'none';
       if (whisperSec) whisperSec.style.display = 'none';
+      if (llmSec) llmSec.style.display = 'none';
 
       if (imgBtn) imgBtn.classList.remove('active');
       if (camBtn) camBtn.classList.remove('active');
       if (trainBtn) trainBtn.classList.remove('active');
       if (ocrBtn) ocrBtn.classList.remove('active');
       if (whisperBtn) whisperBtn.classList.remove('active');
+      if (llmBtn) llmBtn.classList.remove('active');
 
       if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
@@ -2969,6 +3317,10 @@ export class InferenceStudioWebview {
       } else if (tab === 'whisper') {
         if (whisperSec) whisperSec.style.display = 'grid';
         if (whisperBtn) whisperBtn.classList.add('active');
+      } else if (tab === 'llm') {
+        if (llmSec) llmSec.style.display = 'grid';
+        if (llmBtn) llmBtn.classList.add('active');
+        fetchLlmStatus();
       }
     }
 
@@ -4097,6 +4449,424 @@ export class InferenceStudioWebview {
       });
     }
 
+    // =========================================================================
+    // NEURAL LLM REASONING & CODE INTELLIGENCE STUDIO LOGIC
+    // =========================================================================
+    let llmChatHistory = [];
+    let latestLlmData = null;
+    let isLlmGenerating = false;
+
+    const LLM_PRESETS = {
+      yolo_arch: {
+        title: "YOLOv8 Architecture & Anchor Bottlenecks",
+        prompt: "Explain the architectural components of YOLOv8 (CSPDarknet backbone with C2f modules, PAN-FPN neck, and decoupled anchor-free head). Detail how the task-aligned assigner eliminates anchor box tuning and how this benefits custom object detection workflows."
+      },
+      pytorch_pipeline: {
+        title: "PyTorch Multi-Worker DataLoader Optimization",
+        prompt: "Provide production best practices for configuring a PyTorch DataLoader on Windows for low-latency neural training. Cover num_workers tuning, pin_memory=True, persistent_workers, and avoiding inter-process multiprocessing lockups."
+      },
+      export_onnx: {
+        title: "Edge Export & INT8 Quantization (ONNX / OpenVINO)",
+        prompt: "Guide me through exporting a trained PyTorch YOLO model to ONNX format with dynamic batching, and quantizing it to INT8 using OpenVINO. Highlight the trade-offs between FP16 latency and INT8 mAP accuracy on edge devices."
+      },
+      code_review: {
+        title: "Inference Script Code Review & Performance Audit",
+        prompt: "Review the attached Python inference loop for performance bottlenecks, redundant tensor memory copies between CPU and GPU, and missing torch.no_grad() guards. Suggest an optimized vectorized batching approach."
+      },
+      dataset_txt: {
+        title: "YOLO Label Format & Polygon Annotation Math",
+        prompt: "Describe the YOLO normalized bounding box format (class_id, x_center, y_center, width, height in [0, 1]). Provide a clear Python helper function that converts pixel bounding boxes (xmin, ymin, xmax, ymax) into YOLO normalized format."
+      },
+      obb_geo: {
+        title: "Oriented Bounding Box (OBB) Angle Calculations",
+        prompt: "Explain Oriented Bounding Box (OBB) representation with 4 corner vertices vs (center_x, center_y, width, height, angle_radians). How does loss calculation differ between standard horizontal boxes and oriented boxes for aerial or satellite imagery?"
+      }
+    };
+
+    function applyLlmPreset(presetKey) {
+      if (!presetKey || !LLM_PRESETS[presetKey]) return;
+      const p = LLM_PRESETS[presetKey];
+      const promptEl = document.getElementById('llmPromptInput');
+      if (promptEl) {
+        promptEl.value = p.prompt;
+      }
+      showToast('Loaded preset: ' + p.title);
+    }
+
+    function toggleLlmCodeAttachment() {
+      const sec = document.getElementById('llmCodeAttachSection');
+      if (!sec) return;
+      if (sec.style.display === 'none' || !sec.style.display) {
+        sec.style.display = 'block';
+        const codeInp = document.getElementById('llmCodeInput');
+        if (codeInp) codeInp.focus();
+      } else {
+        sec.style.display = 'none';
+      }
+    }
+
+    function onLlmModelChange() {
+      const select = document.getElementById('llmModelSelect');
+      const model = select ? select.value : 'tinyllama';
+      const statusMsg = document.getElementById('llmStatusMsg');
+      if (model === 'tinyllama') {
+        if (statusMsg) statusMsg.textContent = 'TinyLlama-1.1B Chat selected (Multi-turn reasoning & instruction).';
+      } else {
+        if (statusMsg) statusMsg.textContent = 'GPT-2 Fast selected (124M params, ultra-low latency).';
+      }
+    }
+
+    async function fetchLlmStatus() {
+      try {
+        const base = getBackendUrl();
+        const res = await fetch(\`\${base}/api/llm/models\`, { method: 'GET' });
+        if (res.ok) {
+          const data = await res.json();
+          const devBadge = document.getElementById('llmDeviceBadge');
+          if (data && data.models && data.models.length > 0) {
+            const installedCount = data.models.filter(m => m.installed).length;
+            if (devBadge) devBadge.textContent = \`\${installedCount} Local Models Ready\`;
+          }
+        }
+        fetchLlmAdapters();
+      } catch (err) {
+        console.warn('fetchLlmStatus warning:', err);
+      }
+    }
+
+    async function fetchLlmAdapters() {
+      try {
+        const base = getBackendUrl();
+        const res = await fetch(\`\${base}/api/llm/lora_adapters\`, { method: 'GET' });
+        if (res.ok) {
+          const data = await res.json();
+          const select = document.getElementById('llmLoraSelect');
+          if (select && data.adapters && data.adapters.length > 0) {
+            select.innerHTML = '<option value="">Base Model Weights (Standard Pre-Trained)</option>';
+            data.adapters.forEach(a => {
+              const opt = document.createElement('option');
+              opt.value = a.id;
+              opt.textContent = \`LoRA: \${a.name}\`;
+              select.appendChild(opt);
+            });
+          }
+        }
+      } catch (e) {
+        // quiet ignore
+      }
+    }
+
+    async function generateLlmReasoning() {
+      if (isLlmGenerating) return;
+
+      const promptInput = document.getElementById('llmPromptInput');
+      const userPrompt = promptInput ? promptInput.value.trim() : '';
+      const codeInput = document.getElementById('llmCodeInput');
+      const codeSnippet = codeInput ? codeInput.value.trim() : '';
+
+      if (!userPrompt && !codeSnippet) {
+        showToast('Please enter a query or attach a code snippet', true);
+        return;
+      }
+
+      const modelSelect = document.getElementById('llmModelSelect');
+      const modelName = modelSelect ? modelSelect.value : 'tinyllama';
+      const loraSelect = document.getElementById('llmLoraSelect');
+      const loraAdapter = loraSelect ? loraSelect.value : '';
+      const tempSlider = document.getElementById('llmTempSlider');
+      const temperature = tempSlider ? parseFloat(tempSlider.value) : 0.6;
+      const tokensSlider = document.getElementById('llmMaxTokensSlider');
+      const maxTokens = tokensSlider ? parseInt(tokensSlider.value, 10) : 220;
+      const topPSlider = document.getElementById('llmTopPSlider');
+      const topP = topPSlider ? parseFloat(topPSlider.value) : 0.9;
+      const sysPromptEl = document.getElementById('llmSystemPrompt');
+      const systemPrompt = sysPromptEl ? sysPromptEl.value.trim() : '';
+
+      isLlmGenerating = true;
+      const btn = document.getElementById('llmGenerateBtn');
+      const btnText = document.getElementById('llmGenerateBtnText');
+      const spinner = document.getElementById('llmSpinner');
+      const statusMsg = document.getElementById('llmStatusMsg');
+
+      if (btn) btn.disabled = true;
+      if (btnText) btnText.textContent = 'Evaluating Neural Weights...';
+      if (spinner) spinner.style.display = 'inline-block';
+      if (statusMsg) statusMsg.textContent = \`Generating tokens on local \${modelName} model... Please wait.\`;
+
+      const formattedUserMessage = codeSnippet
+        ? \`\${userPrompt}\\n\\n\`\`\`python\\n\${codeSnippet}\\n\`\`\`\`
+        : userPrompt;
+
+      llmChatHistory.push({ role: 'user', content: formattedUserMessage });
+      updateLlmHistoryView();
+
+      const startTime = performance.now();
+
+      try {
+        const base = getBackendUrl();
+        const payload = {
+          prompt: userPrompt,
+          code: codeSnippet,
+          messages: llmChatHistory,
+          model: modelName,
+          temperature: temperature,
+          max_tokens: maxTokens,
+          top_p: topP,
+          lora_adapter: loraAdapter || null,
+          system_prompt: systemPrompt || null
+        };
+
+        const res = await fetch(\`\${base}/api/chat\`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) {
+          throw new Error(\`Server returned HTTP \${res.status}\`);
+        }
+
+        const data = await res.json();
+        latestLlmData = data;
+
+        const replyText = data.reply || '(Empty response returned by neural engine)';
+        llmChatHistory.push({ role: 'assistant', content: replyText });
+
+        const statTokens = document.getElementById('llmStatTokens');
+        const statSpeed = document.getElementById('llmStatSpeed');
+        const statLatency = document.getElementById('llmStatLatency');
+        const statDev = document.getElementById('llmStatDevice');
+
+        if (statTokens) statTokens.textContent = data.tokens_generated || 0;
+        if (statSpeed) statSpeed.textContent = \`\${data.tokens_per_second || 0} tok/s\`;
+        if (statLatency) statLatency.textContent = \`\${data.latency_ms || Math.round(performance.now() - startTime)} ms\`;
+        if (statDev) statDev.textContent = data.device_info || data.device || 'CPU Multi-Threading';
+
+        const placeholder = document.getElementById('llmPlaceholder');
+        const contentEl = document.getElementById('llmReasoningContent');
+        if (placeholder) placeholder.style.display = 'none';
+        if (contentEl) {
+          contentEl.style.display = 'block';
+          contentEl.innerHTML = renderMarkdownSafe(replyText);
+        }
+
+        const jsonArea = document.getElementById('llmJsonTextArea');
+        if (jsonArea) {
+          jsonArea.value = JSON.stringify(data, null, 2);
+        }
+
+        updateLlmHistoryView();
+        switchLlmSubView('reasoning');
+
+        if (statusMsg) {
+          statusMsg.textContent = \`Generated \${data.tokens_generated || 0} tokens in \${data.latency_ms || 0} ms (\${data.tokens_per_second || 0} tok/s)\`;
+        }
+        showToast(\`Reasoning generated: \${data.tokens_generated || 0} tokens!\`);
+
+      } catch (err) {
+        if (statusMsg) statusMsg.textContent = 'Generation failed: ' + err.message;
+        showToast('LLM Generation Error: ' + err.message, true);
+      } finally {
+        isLlmGenerating = false;
+        if (btn) btn.disabled = false;
+        if (btnText) btnText.textContent = 'Generate Reasoning';
+        if (spinner) spinner.style.display = 'none';
+      }
+    }
+
+    function clearLlmChat() {
+      llmChatHistory = [];
+      latestLlmData = null;
+      const placeholder = document.getElementById('llmPlaceholder');
+      const contentEl = document.getElementById('llmReasoningContent');
+      const promptInput = document.getElementById('llmPromptInput');
+      const codeInput = document.getElementById('llmCodeInput');
+      const jsonArea = document.getElementById('llmJsonTextArea');
+      const statusMsg = document.getElementById('llmStatusMsg');
+
+      if (placeholder) placeholder.style.display = 'block';
+      if (contentEl) {
+        contentEl.style.display = 'none';
+        contentEl.innerHTML = '';
+      }
+      if (promptInput) promptInput.value = '';
+      if (codeInput) codeInput.value = '';
+      if (jsonArea) jsonArea.value = '';
+      if (statusMsg) statusMsg.textContent = 'Session reset. Ready for new prompt.';
+
+      document.getElementById('llmStatTokens').textContent = '0';
+      document.getElementById('llmStatSpeed').textContent = '0.0 tok/s';
+      document.getElementById('llmStatLatency').textContent = '0 ms';
+
+      updateLlmHistoryView();
+      showToast('Conversation cleared!');
+    }
+
+    function switchLlmSubView(view) {
+      const rView = document.getElementById('llmReasoningView');
+      const hView = document.getElementById('llmHistoryView');
+      const jView = document.getElementById('llmJsonView');
+
+      const rBtn = document.getElementById('llmSubViewReasoningBtn');
+      const hBtn = document.getElementById('llmSubViewHistoryBtn');
+      const jBtn = document.getElementById('llmSubViewJsonBtn');
+
+      if (rView) rView.style.display = 'none';
+      if (hView) hView.style.display = 'none';
+      if (jView) jView.style.display = 'none';
+
+      if (rBtn) rBtn.classList.remove('active');
+      if (hBtn) hBtn.classList.remove('active');
+      if (jBtn) jBtn.classList.remove('active');
+
+      if (view === 'reasoning') {
+        if (rView) rView.style.display = 'block';
+        if (rBtn) rBtn.classList.add('active');
+      } else if (view === 'history') {
+        if (hView) hView.style.display = 'block';
+        if (hBtn) hBtn.classList.add('active');
+      } else if (view === 'json') {
+        if (jView) jView.style.display = 'block';
+        if (jBtn) jBtn.classList.add('active');
+      }
+    }
+
+    function updateLlmHistoryView() {
+      const emptyEl = document.getElementById('llmHistoryEmpty');
+      const container = document.getElementById('llmHistoryContainer');
+      if (!container) return;
+
+      if (!llmChatHistory || llmChatHistory.length === 0) {
+        if (emptyEl) emptyEl.style.display = 'block';
+        container.style.display = 'none';
+        container.innerHTML = '';
+        return;
+      }
+
+      if (emptyEl) emptyEl.style.display = 'none';
+      container.style.display = 'flex';
+      container.innerHTML = '';
+
+      llmChatHistory.forEach(msg => {
+        const bubble = document.createElement('div');
+        bubble.className = msg.role === 'user' ? 'llm-bubble llm-bubble-user' : 'llm-bubble llm-bubble-asst';
+        const roleLabel = msg.role === 'user' ? 'USER' : 'LYRA NEURAL ASSISTANT';
+        bubble.innerHTML = \`
+          <div class="llm-bubble-header">
+            <span>\${roleLabel}</span>
+          </div>
+          <div>\${renderMarkdownSafe(msg.content)}</div>
+        \`;
+        container.appendChild(bubble);
+      });
+    }
+
+    function copyLlmResponse() {
+      if (!latestLlmData || !latestLlmData.reply) {
+        showToast('No reasoning response to copy', true);
+        return;
+      }
+      navigator.clipboard.writeText(latestLlmData.reply)
+        .then(() => showToast('Response copied to clipboard!'))
+        .catch(() => showToast('Failed to copy', true));
+    }
+
+    function copyLlmCodeBlocks() {
+      if (!latestLlmData || !latestLlmData.reply) {
+        showToast('No code to extract', true);
+        return;
+      }
+      const codeRegex = /\`\`\`[\\w]*\\n([\\s\\S]*?)\`\`\`/g;
+      const matches = [];
+      let m;
+      while ((m = codeRegex.exec(latestLlmData.reply)) !== null) {
+        matches.push(m[1].trim());
+      }
+      if (matches.length === 0) {
+        showToast('No code blocks found in response', true);
+        return;
+      }
+      const combined = matches.join('\\n\\n# ------------------------------------\\n\\n');
+      navigator.clipboard.writeText(combined)
+        .then(() => showToast(\`Copied \${matches.length} code block(s)!\`))
+        .catch(() => showToast('Failed to copy code', true));
+    }
+
+    function downloadLlmMarkdown() {
+      if (!latestLlmData || !latestLlmData.reply) {
+        showToast('No response to download', true);
+        return;
+      }
+      const meta = \`# Lyra Neural Reasoning Output\\n\` +
+        \`- Model: \${latestLlmData.model || 'TinyLlama'}\\n\` +
+        \`- Device: \${latestLlmData.device_info || latestLlmData.device || 'CPU'}\\n\` +
+        \`- Generated: \${latestLlmData.tokens_generated || 0} tokens in \${latestLlmData.latency_ms || 0} ms\\n\\n---\\n\\n\` +
+        latestLlmData.reply;
+
+      const blob = new Blob([meta], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = \`lyra_reasoning_\${Date.now()}.md\`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded Markdown file!');
+    }
+
+    function downloadLlmJson() {
+      if (!latestLlmData) {
+        showToast('No JSON metadata to export', true);
+        return;
+      }
+      const blob = new Blob([JSON.stringify(latestLlmData, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = \`lyra_llm_\${Date.now()}.json\`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Exported JSON data!');
+    }
+
+    function renderMarkdownSafe(text) {
+      if (!text) return '';
+      let escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      escaped = escaped.replace(/\`\`\`(\\w*)\\n([\\s\\S]*?)\`\`\`/g, (match, lang, code) => {
+        const langLabel = lang || 'code';
+        const cleanCode = code.trim();
+        return \`
+          <div class="llm-code-block-wrap">
+            <div class="llm-code-block-header">
+              <span>\${langLabel.toUpperCase()}</span>
+              <button type="button" class="btn-secondary" style="padding:1px 6px; font-size:0.65rem;" onclick="navigator.clipboard.writeText(this.parentElement.nextElementSibling.innerText); showToast('Code block copied!');">Copy</button>
+            </div>
+            <pre class="llm-code-block-pre"><code>\${cleanCode}</code></pre>
+          </div>
+        \`;
+      });
+
+      escaped = escaped.replace(/\`([^\`]+)\`/g, '<code style="background:rgba(6,182,212,0.12); color:#38BDF8; padding:1px 4px; border-radius:4px; font-family:var(--font-mono); font-size:0.85em;">$1</code>');
+      escaped = escaped.replace(/^### (.*$)/gim, '<h3 style="font-size:0.95rem; font-weight:800; color:#38BDF8; margin:10px 0 4px 0;">$1</h3>');
+      escaped = escaped.replace(/^## (.*$)/gim, '<h2 style="font-size:1.05rem; font-weight:800; color:#F8FAFC; margin:12px 0 6px 0;">$1</h2>');
+      escaped = escaped.replace(/^# (.*$)/gim, '<h1 style="font-size:1.15rem; font-weight:800; color:#F8FAFC; margin:14px 0 8px 0;">$1</h1>');
+      escaped = escaped.replace(/\\*\\*([^*]+)\\*\\*/g, '<strong style="color:#FFFFFF; font-weight:700;">$1</strong>');
+      escaped = escaped.replace(/\\*([^*]+)\\*/g, '<em style="color:#E2E8F0;">$1</em>');
+      escaped = escaped.replace(/^\\> (.*$)/gim, '<blockquote style="border-left:3px solid #06B6D4; padding-left:10px; margin:6px 0; color:#94A3B8; font-style:italic;">$1</blockquote>');
+      escaped = escaped.replace(/^\\s*[-*]\\s+(.*$)/gim, '<li style="margin-left:18px; margin-bottom:4px; color:#E2E8F0;">$1</li>');
+      escaped = escaped.replace(/\\n\\n/g, '<div style="margin-bottom:8px;"></div>');
+      escaped = escaped.replace(/\\n/g, '<br/>');
+
+      return escaped;
+    }
+
     // Message receiver from VS Code Extension Host
     window.addEventListener('message', event => {
       const msg = event.data;
@@ -4164,6 +4934,10 @@ export class InferenceStudioWebview {
           const inp = document.getElementById('trainDatasetPath');
           if (inp) inp.value = msg.initialDatasetPath;
         }
+      } else if (msg.command === 'setLlmPrompt' && msg.prompt) {
+        const inp = document.getElementById('llmPromptInput');
+        if (inp) inp.value = msg.prompt;
+        switchTab('llm');
       }
     });
 

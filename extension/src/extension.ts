@@ -189,6 +189,18 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
+  context.subscriptions.push(
+    vscode.commands.registerCommand('lyra.openLlmStudio', () => {
+      InferenceStudioWebview.createOrShow(
+        context.extensionUri,
+        undefined,
+        'llm',
+        undefined,
+        false
+      );
+    })
+  );
+
   // 8. Command: Generate Demo YOLO-OBB Dataset
   context.subscriptions.push(
     vscode.commands.registerCommand('lyra.createSampleDataset', async () => {
