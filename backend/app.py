@@ -1008,6 +1008,28 @@ def api_llm_lora_adapters():
     return jsonify({"adapters": adapters})
 
 
+@app.route("/api/llm/upload_context", methods=["POST", "OPTIONS"])
+def api_llm_upload_context():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
+    f = request.files["file"]
+    filename = f.filename or "uploaded_file.txt"
+    try:
+        content = f.read().decode("utf-8", errors="replace")
+    except Exception as e:
+        return jsonify({"error": f"Failed to read file: {e}"}), 400
+
+    return jsonify({
+        "status": "ok",
+        "filename": filename,
+        "size_bytes": len(content.encode("utf-8")),
+        "line_count": len(content.splitlines()),
+        "content": content
+    })
+
+
 @app.route("/api/chat", methods=["POST", "OPTIONS"])
 def api_chat():
     if request.method == "OPTIONS":

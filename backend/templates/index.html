@@ -1357,6 +1357,33 @@
       white-space: pre;
       line-height: 1.5;
     }
+    .llm-file-dropzone {
+      background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.08) 0%, rgba(9, 13, 30, 0.7) 100%);
+      border: 1.5px dashed rgba(6, 182, 212, 0.35);
+      border-radius: 10px;
+      padding: 14px 12px;
+      text-align: center;
+      cursor: pointer;
+      margin-bottom: 8px;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+    }
+    .llm-file-dropzone:hover, .llm-file-dropzone.dragover {
+      border-color: #22D3EE;
+      background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.16) 0%, rgba(9, 13, 30, 0.85) 100%);
+      box-shadow: 0 0 20px rgba(6, 182, 212, 0.25);
+      transform: translateY(-1px);
+    }
+    .llm-file-badge {
+      font-size: 0.65rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(6, 182, 212, 0.2);
+      color: #38BDF8;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
   </style>
 </head>
 <body>
@@ -2478,10 +2505,55 @@
         </div>
       </div>
 
-      <!-- Step 4: Prompt Input & Code Attachment -->
+      <!-- Step 4: Attach Code or Document Context -->
+      <div class="llm-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 4: Attach File / Document Context</span>
+          <span style="font-size:0.65rem; color:#38BDF8; font-family:var(--font-mono);">PY / YAML / JSON / TXT / MD</span>
+        </div>
+
+        <!-- Dropzone / File Picker -->
+        <div id="llmFileDropZone" class="llm-file-dropzone" onclick="triggerLlmFileSelect()">
+          <input type="file" id="llmFileInput" accept=".py,.yaml,.yml,.json,.txt,.md,.csv,.ts,.js,.cpp,.c,.h,.cu,.sh,.bat,.log,.sql" style="display:none;" onchange="handleLlmFileSelect(event)" />
+          <div style="font-size:0.82rem; font-weight:700; color:#E2E8F0; margin-bottom:3px;">
+            Drop script, config, or log file here
+          </div>
+          <div style="font-size:0.7rem; color:#94A3B8;">
+            Supports .py, .yaml, .json, .txt, .md, .csv, .ts, .cpp (or click to browse)
+          </div>
+        </div>
+
+        <!-- Selected File Info Card -->
+        <div id="llmSelectedFileInfo" style="display:none; background:linear-gradient(135deg, rgba(6,182,212,0.12) 0%, rgba(37,99,235,0.12) 100%); border:1px solid rgba(6,182,212,0.35); border-radius:8px; padding:8px 10px; margin-bottom:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
+              <span id="llmFileTypeBadge" class="llm-file-badge">PYTHON</span>
+              <span id="llmFileName" style="font-size:0.76rem; font-weight:700; color:#F8FAFC; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+              <span id="llmFileSize" style="font-size:0.68rem; color:#94A3B8;"></span>
+            </div>
+            <button type="button" onclick="clearLlmSelectedFile()" style="background:transparent; border:none; color:#EF4444; font-size:0.85rem; cursor:pointer; font-weight:800; padding:0 4px;" title="Remove attached file">X</button>
+          </div>
+
+          <!-- Quick Action Chips for Attached File -->
+          <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:4px;" id="llmFileActionChips">
+            <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('explain')">Explain Architecture</button>
+            <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('bugs')">Find Bugs & Issues</button>
+            <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('optimize')">Optimize Performance</button>
+            <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('docstrings')">Add Comments & Types</button>
+          </div>
+
+          <!-- Collapsible File Content Preview -->
+          <details style="margin-top:6px; font-size:0.7rem; color:#94A3B8;">
+            <summary style="cursor:pointer; color:#38BDF8; font-weight:700;">Preview Content (<span id="llmFileLineCount">0 lines</span>)</summary>
+            <pre id="llmFilePreviewPre" style="max-height:130px; overflow:auto; margin-top:4px; padding:6px; background:#050711; border:1px solid rgba(95,185,221,0.2); border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:#E2E8F0; white-space:pre;"></pre>
+          </details>
+        </div>
+      </div>
+
+      <!-- Step 5: Prompt Input & Reasoning Query -->
       <div class="llm-card" style="margin-bottom:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 4: Prompt & Reasoning Query</span>
+          <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 5: Prompt & Reasoning Query</span>
           <button type="button" onclick="toggleLlmCodeAttachment()" style="background:transparent; border:none; color:#38BDF8; font-size:0.7rem; cursor:pointer; font-weight:700; text-decoration:underline;">
             + Attach Code Snippet
           </button>
@@ -4161,12 +4233,149 @@
       });
     }
 
+    // LLM file dropzone drag & drop
+    const llmFileDropZone = document.getElementById('llmFileDropZone');
+    if (llmFileDropZone) {
+      ['dragenter', 'dragover'].forEach(name => {
+        llmFileDropZone.addEventListener(name, (e) => { e.preventDefault(); llmFileDropZone.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(name => {
+        llmFileDropZone.addEventListener(name, (e) => { e.preventDefault(); llmFileDropZone.classList.remove('dragover'); });
+      });
+      llmFileDropZone.addEventListener('drop', (e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleLlmFileSelect({ files: e.dataTransfer.files });
+        }
+      });
+    }
+
     // =========================================================================
     // NEURAL LLM REASONING & CODE INTELLIGENCE STUDIO LOGIC
     // =========================================================================
     let llmChatHistory = [];
     let latestLlmData = null;
     let isLlmGenerating = false;
+    let llmUploadedFile = null;
+
+    function triggerLlmFileSelect() {
+      const fileInput = document.getElementById('llmFileInput');
+      if (fileInput) {
+        fileInput.click();
+      }
+    }
+
+    function handleLlmFileSelect(event) {
+      const files = event.target ? event.target.files : (event.files || null);
+      if (!files || !files[0]) return;
+      const file = files[0];
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = e.target.result || '';
+        loadLlmFileContent(file.name, text, file.size);
+      };
+      reader.onerror = function() {
+        showToast('Failed to read file contents', true);
+      };
+      reader.readAsText(file);
+    }
+
+    function loadLlmFileContent(filename, text, sizeBytes) {
+      const parts = filename.split('.');
+      const ext = parts.length > 1 ? parts.pop().toLowerCase() : 'txt';
+      const lineCount = (text.match(/\n/g) || []).length + 1;
+      const sizeStr = sizeBytes ? `${(sizeBytes / 1024).toFixed(1)} KB` : `${(text.length / 1024).toFixed(1)} KB`;
+
+      llmUploadedFile = {
+        filename: filename,
+        content: text,
+        sizeBytes: sizeBytes || text.length,
+        lines: lineCount,
+        ext: ext
+      };
+
+      const infoBox = document.getElementById('llmSelectedFileInfo');
+      const badge = document.getElementById('llmFileTypeBadge');
+      const nameEl = document.getElementById('llmFileName');
+      const sizeEl = document.getElementById('llmFileSize');
+      const linesEl = document.getElementById('llmFileLineCount');
+      const preEl = document.getElementById('llmFilePreviewPre');
+
+      if (infoBox) infoBox.style.display = 'block';
+      if (badge) badge.textContent = ext.toUpperCase();
+      if (nameEl) nameEl.textContent = filename;
+      if (sizeEl) sizeEl.textContent = `(${sizeStr})`;
+      if (linesEl) linesEl.textContent = `${lineCount} lines`;
+      if (preEl) preEl.textContent = text.slice(0, 3500) + (text.length > 3500 ? '\n... (preview truncated to 3,500 characters)' : '');
+
+      updateFileActionChips(ext);
+      showToast(`Attached file: ${filename} (${lineCount} lines)`);
+    }
+
+    function updateFileActionChips(ext) {
+      const container = document.getElementById('llmFileActionChips');
+      if (!container) return;
+
+      if (['yaml', 'yml', 'json'].includes(ext)) {
+        container.innerHTML = `
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('validate_config')">Validate Configuration</button>
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('explain_config')">Explain Parameters</button>
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('yolo_data_check')">YOLO Data YAML Check</button>
+        `;
+      } else if (['log', 'txt'].includes(ext)) {
+        container.innerHTML = `
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('diagnose_log')">Diagnose Errors & Exceptions</button>
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('summarize_log')">Summarize Output Log</button>
+        `;
+      } else {
+        container.innerHTML = `
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('explain')">Explain Architecture</button>
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('bugs')">Find Bugs & Issues</button>
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('optimize')">Optimize Performance</button>
+          <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('docstrings')">Add Comments & Types</button>
+        `;
+      }
+    }
+
+    function applyFileAction(action) {
+      if (!llmUploadedFile) return;
+      const promptInp = document.getElementById('llmPromptInput');
+      if (!promptInp) return;
+
+      const fname = llmUploadedFile.filename;
+      if (action === 'explain') {
+        promptInp.value = `Explain the architecture, key functions, classes, and logic flow of ${fname}. Highlight its core purpose and potential edge cases.`;
+      } else if (action === 'bugs') {
+        promptInp.value = `Perform a comprehensive code review of ${fname}. Identify bugs, security vulnerabilities, unhandled exceptions, and memory leaks.`;
+      } else if (action === 'optimize') {
+        promptInp.value = `Analyze ${fname} for runtime efficiency and bottlenecks. Suggest vectorization, multi-threading, or GPU acceleration optimizations.`;
+      } else if (action === 'docstrings') {
+        promptInp.value = `Refactor ${fname} by adding comprehensive Google-style docstrings, type hints, and parameter explanations.`;
+      } else if (action === 'validate_config') {
+        promptInp.value = `Review this configuration file (${fname}). Verify syntax, key schemas, hyperparameter boundaries, and missing required attributes.`;
+      } else if (action === 'explain_config') {
+        promptInp.value = `Explain each section and parameter defined in ${fname} and provide recommended tuning settings for our workload.`;
+      } else if (action === 'yolo_data_check') {
+        promptInp.value = `Check if this data.yaml file correctly specifies train/val/test paths, class count 'nc', and class names 'names' for YOLO training.`;
+      } else if (action === 'diagnose_log') {
+        promptInp.value = `Diagnose the error trace and failure logs in ${fname}. Explain the root cause and provide exact step-by-step resolution instructions.`;
+      } else if (action === 'summarize_log') {
+        promptInp.value = `Summarize the operational metrics, losses, convergence, or process execution details recorded in ${fname}.`;
+      }
+
+      showToast(`Prompt set for: ${fname}`);
+    }
+
+    function clearLlmSelectedFile() {
+      llmUploadedFile = null;
+      const fileInp = document.getElementById('llmFileInput');
+      if (fileInp) fileInp.value = '';
+      const infoBox = document.getElementById('llmSelectedFileInfo');
+      if (infoBox) infoBox.style.display = 'none';
+      const preEl = document.getElementById('llmFilePreviewPre');
+      if (preEl) preEl.textContent = '';
+      showToast('Attached file removed.');
+    }
 
     const LLM_PRESETS = {
       yolo_arch: {
@@ -4276,8 +4485,8 @@
       const codeInput = document.getElementById('llmCodeInput');
       const codeSnippet = codeInput ? codeInput.value.trim() : '';
 
-      if (!userPrompt && !codeSnippet) {
-        showToast('Please enter a query or attach a code snippet', true);
+      if (!userPrompt && !codeSnippet && !llmUploadedFile) {
+        showToast('Please enter a query, attach code, or upload a file', true);
         return;
       }
 
@@ -4305,9 +4514,21 @@
       if (spinner) spinner.style.display = 'inline-block';
       if (statusMsg) statusMsg.textContent = `Generating tokens on local ${modelName} model... Please wait.`;
 
-      const formattedUserMessage = codeSnippet
-        ? `${userPrompt}\n\n\`\`\`python\n${codeSnippet}\n\`\`\``
-        : userPrompt;
+      // Build context including uploaded file if present
+      let fileContext = '';
+      if (llmUploadedFile) {
+        const maxLen = 3500;
+        const truncated = llmUploadedFile.content.length > maxLen
+          ? llmUploadedFile.content.slice(0, maxLen) + `\n# ... [Content truncated to first ${maxLen} characters for edge context]`
+          : llmUploadedFile.content;
+        const lang = ['py', 'python'].includes(llmUploadedFile.ext) ? 'python' : (['json', 'yaml', 'yml', 'markdown', 'md', 'cpp', 'c', 'ts', 'js'].includes(llmUploadedFile.ext) ? llmUploadedFile.ext : 'text');
+        fileContext = `### Attached File Context: \`${llmUploadedFile.filename}\` (${llmUploadedFile.lines} lines)\n\`\`\`${lang}\n${truncated}\n\`\`\`\n\n`;
+      }
+
+      const activeQuery = userPrompt || (llmUploadedFile ? `Please analyze, review, and explain the contents of ${llmUploadedFile.filename}.` : '');
+      const formattedUserMessage = fileContext + (codeSnippet
+        ? `${activeQuery}\n\n\`\`\`python\n${codeSnippet}\n\`\`\``
+        : activeQuery);
 
       llmChatHistory.push({ role: 'user', content: formattedUserMessage });
       updateLlmHistoryView();
@@ -4317,8 +4538,8 @@
       try {
         const base = getBackendUrl();
         const payload = {
-          prompt: userPrompt,
-          code: codeSnippet,
+          prompt: activeQuery,
+          code: codeSnippet || (llmUploadedFile ? llmUploadedFile.content.slice(0, 3500) : ''),
           messages: llmChatHistory,
           model: modelName,
           temperature: temperature,
@@ -4389,6 +4610,7 @@
     function clearLlmChat() {
       llmChatHistory = [];
       latestLlmData = null;
+      clearLlmSelectedFile();
       const placeholder = document.getElementById('llmPlaceholder');
       const contentEl = document.getElementById('llmReasoningContent');
       const promptInput = document.getElementById('llmPromptInput');
