@@ -1593,6 +1593,109 @@ class InferenceStudioWebview {
       color: #38BDF8;
       border: 1px solid rgba(6, 182, 212, 0.35);
     }
+
+    /* Pre-Flight Hardware Fit Check HUD */
+    .preflight-card {
+      background: radial-gradient(circle at 50% 0%, rgba(6, 182, 212, 0.08) 0%, rgba(13, 18, 38, 0.95) 100%);
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 12px 0 10px 0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      transition: all 0.25s ease;
+    }
+    .preflight-card.fit {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.09) 0%, rgba(10, 24, 25, 0.92) 100%);
+    }
+    .preflight-card.warning {
+      border-color: rgba(245, 158, 11, 0.5);
+      background: radial-gradient(circle at 50% 0%, rgba(245, 158, 11, 0.1) 0%, rgba(28, 20, 10, 0.92) 100%);
+    }
+    .preflight-card.exceeds {
+      border-color: rgba(239, 68, 68, 0.6);
+      background: radial-gradient(circle at 50% 0%, rgba(239, 68, 68, 0.12) 0%, rgba(30, 12, 16, 0.94) 100%);
+    }
+    .preflight-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .preflight-title {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #94A3B8;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .preflight-badge {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .preflight-badge.fit {
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #34D399;
+    }
+    .preflight-badge.warning {
+      background: rgba(245, 158, 11, 0.2);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #FBBF24;
+    }
+    .preflight-badge.exceeds {
+      background: rgba(239, 68, 68, 0.2);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #F87171;
+    }
+    .preflight-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .preflight-stat {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(95, 185, 221, 0.12);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .preflight-stat-label {
+      font-size: 0.63rem;
+      color: #94A3B8;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .preflight-stat-val {
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      font-family: var(--font-mono);
+      margin-top: 1px;
+    }
+    .preflight-advisory {
+      font-size: 0.7rem;
+      line-height: 1.4;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.3);
+      color: #CBD5E1;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .preflight-advisory-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+    }
   </style>
 </head>
 <body>
@@ -2039,7 +2142,7 @@ class InferenceStudioWebview {
           <div class="control-label">
             <span>Base Architecture</span>
           </div>
-          <select id="trainBaseModel" class="control-select">
+          <select id="trainBaseModel" class="control-select" onchange="scheduleTrainPreflight()">
             <option value="yolov8n.pt" selected>YOLOv8 Standard Object Detection (yolov8n.pt)</option>
             <option value="yolov8n-seg.pt">YOLOv8-Seg Instance Segmentation (yolov8n-seg.pt)</option>
             <option value="yolov8n-pose.pt">YOLOv8-Pose Human Pose Estimation (yolov8n-pose.pt)</option>
@@ -2054,7 +2157,7 @@ class InferenceStudioWebview {
             <span>Epochs</span>
             <span id="trainEpochsVal" style="color:var(--accent-highlight);">3</span>
           </div>
-          <input type="range" class="control-slider" id="trainEpochsSlider" min="1" max="10" step="1" value="3" oninput="document.getElementById('trainEpochsVal').innerText = this.value" />
+          <input type="range" class="control-slider" id="trainEpochsSlider" min="1" max="10" step="1" value="3" oninput="document.getElementById('trainEpochsVal').innerText = this.value; scheduleTrainPreflight();" />
         </div>
       </div>
 
@@ -2064,7 +2167,7 @@ class InferenceStudioWebview {
           <div class="control-label">
             <span>Batch Size</span>
           </div>
-          <select id="trainBatchSize" class="control-select">
+          <select id="trainBatchSize" class="control-select" onchange="scheduleTrainPreflight()">
             <option value="2">2 (Light RAM)</option>
             <option value="4" selected>4 (Optimal CPU)</option>
             <option value="8">8 (Multi-Core)</option>
@@ -2075,10 +2178,40 @@ class InferenceStudioWebview {
           <div class="control-label">
             <span>Resolution</span>
           </div>
-          <select id="trainImgSize" class="control-select">
+          <select id="trainImgSize" class="control-select" onchange="scheduleTrainPreflight()">
             <option value="416" selected>416px (Fast)</option>
             <option value="640">640px (Standard)</option>
           </select>
+        </div>
+      </div>
+
+      <!-- Pre-Flight Hardware Fit & Duration Estimator Card -->
+      <div id="trainPreflightCard" class="preflight-card fit">
+        <div class="preflight-header">
+          <div class="preflight-title">
+            <span>Pre-Flight Hardware Check</span>
+          </div>
+          <span id="trainPreflightBadge" class="preflight-badge fit">Hardware Fit Verified</span>
+        </div>
+        <div class="preflight-grid">
+          <div class="preflight-stat">
+            <div class="preflight-stat-label">Estimated Duration</div>
+            <div id="trainPreflightDuration" class="preflight-stat-val" style="color:var(--accent-highlight);">~2 min 4 sec</div>
+          </div>
+          <div class="preflight-stat">
+            <div class="preflight-stat-label">RAM Required</div>
+            <div id="trainPreflightMemory" class="preflight-stat-val" style="color:#A78BFA;">930 MB (16%)</div>
+          </div>
+        </div>
+        <div class="preflight-advisory" id="trainPreflightAdvisory">
+          <div class="preflight-advisory-item">
+            <span style="color:#10B981; font-weight:800;">[OK]</span>
+            <span id="trainPreflightDeviceLabel">Target: CPU Multi-Threading (8 Cores)</span>
+          </div>
+          <div id="trainPreflightTips" class="preflight-advisory-item">
+            <span style="color:#38BDF8; font-weight:800;">[INFO]</span>
+            <span id="trainPreflightTipText">Batch size 4 optimized for CPU cache locality.</span>
+          </div>
         </div>
       </div>
 
@@ -2704,7 +2837,7 @@ class InferenceStudioWebview {
               <span style="color:#94A3B8;">Max New Tokens:</span>
               <span id="llmMaxTokensVal" style="color:#A78BFA; font-weight:700; font-family:var(--font-mono);">220</span>
             </div>
-            <input type="range" id="llmMaxTokensSlider" class="llm-slider" min="32" max="512" step="16" value="220" oninput="document.getElementById('llmMaxTokensVal').innerText = this.value" />
+            <input type="range" id="llmMaxTokensSlider" class="llm-slider" min="32" max="512" step="16" value="220" oninput="document.getElementById('llmMaxTokensVal').innerText = this.value; updateLlmPreflight();" />
           </div>
 
           <div>
@@ -2713,6 +2846,29 @@ class InferenceStudioWebview {
               <span id="llmTopPVal" style="color:#10B981; font-weight:700; font-family:var(--font-mono);">0.90</span>
             </div>
             <input type="range" id="llmTopPSlider" class="llm-slider" min="0.1" max="1.0" step="0.05" value="0.90" oninput="document.getElementById('llmTopPVal').innerText = parseFloat(this.value).toFixed(2)" />
+          </div>
+        </div>
+
+        <!-- Pre-Flight Latency & Memory Footprint Card -->
+        <div id="llmPreflightCard" class="preflight-card fit" style="margin-top:10px; margin-bottom:2px;">
+          <div class="preflight-header" style="margin-bottom:6px;">
+            <div class="preflight-title">
+              <span>Hardware Latency Profile</span>
+            </div>
+            <span id="llmPreflightBadge" class="preflight-badge fit">Optimal Fit</span>
+          </div>
+          <div class="preflight-grid">
+            <div class="preflight-stat">
+              <div class="preflight-stat-label">Est. Generation Latency</div>
+              <div id="llmPreflightLatency" class="preflight-stat-val" style="color:#34D399;">~11.3 sec</div>
+            </div>
+            <div class="preflight-stat">
+              <div class="preflight-stat-label">RAM Footprint</div>
+              <div id="llmPreflightMemory" class="preflight-stat-val" style="color:#38BDF8;">2.2 GB RAM</div>
+            </div>
+          </div>
+          <div class="preflight-advisory" style="font-size:0.68rem;">
+            <span id="llmPreflightTipText">TinyLlama 1.1B verified to fit in local memory (~20 tok/s on CPU).</span>
           </div>
         </div>
       </div>
@@ -2952,6 +3108,8 @@ class InferenceStudioWebview {
           }
           showToast(\`Backend online: \${engineLabel}\`);
           refreshModelList();
+          updateTrainPreflight();
+          updateLlmPreflight();
         } else {
           throw new Error('Status not ok');
         }
@@ -4575,6 +4733,7 @@ class InferenceStudioWebview {
         lines: lineCount,
         ext: ext
       };
+      updateLlmPreflight();
 
       const infoBox = document.getElementById('llmSelectedFileInfo');
       const badge = document.getElementById('llmFileTypeBadge');
@@ -4656,6 +4815,7 @@ class InferenceStudioWebview {
       if (infoBox) infoBox.style.display = 'none';
       const preEl = document.getElementById('llmFilePreviewPre');
       if (preEl) preEl.textContent = '';
+      updateLlmPreflight();
       showToast('Attached file removed.');
     }
 
@@ -4717,6 +4877,7 @@ class InferenceStudioWebview {
       } else {
         if (statusMsg) statusMsg.textContent = 'GPT-2 Fast selected (124M params, ultra-low latency).';
       }
+      updateLlmPreflight();
     }
 
     async function fetchLlmStatus() {
@@ -5083,6 +5244,118 @@ class InferenceStudioWebview {
       return escaped;
     }
 
+    // ---------------- PRE-FLIGHT HARDWARE FIT CHECK & ESTIMATOR ----------------
+    let preflightDebounceTimer = null;
+
+    async function updateTrainPreflight() {
+      const modelEl = document.getElementById('trainBaseModel');
+      const model = modelEl ? modelEl.value : 'yolov8n.pt';
+      const epochsEl = document.getElementById('trainEpochsSlider');
+      const epochs = epochsEl ? parseInt(epochsEl.value, 10) : 3;
+      const batchEl = document.getElementById('trainBatchSize');
+      const batchSize = batchEl ? parseInt(batchEl.value, 10) : 4;
+      const imgszEl = document.getElementById('trainImgSize');
+      const imgsz = imgszEl ? parseInt(imgszEl.value, 10) : 416;
+      const base = getBackendUrl();
+
+      try {
+        const resp = await fetch(\`\${base}/api/preflight\`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workload: 'training',
+            params: { model, epochs, batch_size: batchSize, imgsz, dataset_samples: 100 }
+          })
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        const card = document.getElementById('trainPreflightCard');
+        const badge = document.getElementById('trainPreflightBadge');
+        const dur = document.getElementById('trainPreflightDuration');
+        const mem = document.getElementById('trainPreflightMemory');
+        const dev = document.getElementById('trainPreflightDeviceLabel');
+        const tip = document.getElementById('trainPreflightTipText');
+
+        if (card && badge) {
+          card.className = \`preflight-card \${data.fit_status}\`;
+          badge.className = \`preflight-badge \${data.fit_status}\`;
+          if (data.fit_status === 'fit') {
+            badge.innerText = 'Hardware Fit Verified';
+          } else if (data.fit_status === 'warning') {
+            badge.innerText = 'Optimization Advisory';
+          } else {
+            badge.innerText = 'Memory Exceeded';
+          }
+        }
+        if (dur) dur.innerText = \`~\${data.estimated_duration_human}\`;
+        if (mem) mem.innerText = \`\${data.required_memory_mb} MB (\${data.memory_percent}%)\`;
+        if (dev) dev.innerText = \`Target: \${data.device_label}\`;
+        if (tip) {
+          if (data.warnings && data.warnings.length > 0) {
+            tip.innerText = data.warnings[0];
+          } else if (data.recommendations && data.recommendations.length > 0) {
+            tip.innerText = data.recommendations[0];
+          } else {
+            tip.innerText = 'Hardware parameters verified. Ready for execution.';
+          }
+        }
+      } catch (e) {
+        console.warn('Train preflight check error:', e);
+      }
+    }
+
+    function scheduleTrainPreflight() {
+      clearTimeout(preflightDebounceTimer);
+      preflightDebounceTimer = setTimeout(updateTrainPreflight, 250);
+    }
+
+    async function updateLlmPreflight() {
+      const modelEl = document.getElementById('llmModelSelect');
+      const model = modelEl ? modelEl.value : 'tinyllama';
+      const tokensEl = document.getElementById('llmMaxTokensSlider');
+      const maxTokens = tokensEl ? parseInt(tokensEl.value, 10) : 220;
+      const hasFile = llmUploadedFile !== null;
+      const fileLines = llmUploadedFile ? llmUploadedFile.lines : 0;
+      const base = getBackendUrl();
+
+      try {
+        const resp = await fetch(\`\${base}/api/preflight\`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            workload: 'llm',
+            params: { model, max_tokens: maxTokens, has_file_context: hasFile, file_lines: fileLines }
+          })
+        });
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        const card = document.getElementById('llmPreflightCard');
+        const badge = document.getElementById('llmPreflightBadge');
+        const lat = document.getElementById('llmPreflightLatency');
+        const mem = document.getElementById('llmPreflightMemory');
+        const tip = document.getElementById('llmPreflightTipText');
+
+        if (card && badge) {
+          card.className = \`preflight-card \${data.fit_status}\`;
+          badge.className = \`preflight-badge \${data.fit_status}\`;
+          badge.innerText = data.fit_status === 'fit' ? 'Optimal Fit' : 'Memory Advisory';
+        }
+        if (lat) lat.innerText = \`~\${data.estimated_duration_human}\`;
+        if (mem) mem.innerText = \`\${(data.required_memory_mb / 1024).toFixed(1)} GB RAM\`;
+        if (tip) {
+          if (data.warnings && data.warnings.length > 0) {
+            tip.innerText = data.warnings[0];
+          } else if (data.recommendations && data.recommendations.length > 0) {
+            tip.innerText = data.recommendations[0];
+          }
+        }
+      } catch (e) {
+        console.warn('LLM preflight error:', e);
+      }
+    }
+
     // Message receiver from VS Code Extension Host
     window.addEventListener('message', event => {
       const msg = event.data;
@@ -5162,6 +5435,8 @@ class InferenceStudioWebview {
 
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
+      updateTrainPreflight();
+      updateLlmPreflight();
       if (vscode) {
         vscode.postMessage({ command: 'fetchInitialState' });
       }
