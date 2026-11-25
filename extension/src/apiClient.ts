@@ -59,6 +59,11 @@ export class LyraApiClient {
     return baseUrl.replace(/\/+$/, '');
   }
 
+  public static getApiKey(): string {
+    const config = vscode.workspace.getConfiguration('lyra');
+    return (config.get<string>('apiKey') || 'lyra_demo_client_100').trim();
+  }
+
   private static request<T>(endpoint: string, method: string = 'GET', bodyData?: any): Promise<T> {
     return new Promise((resolve, reject) => {
       const baseUrl = this.getBaseUrl();
@@ -74,6 +79,7 @@ export class LyraApiClient {
         method: method,
         headers: {
           'Content-Type': 'application/json',
+          'X-API-Key': this.getApiKey(),
           ...(payload ? { 'Content-Length': Buffer.byteLength(payload) } : {})
         },
         timeout: 10000
@@ -177,6 +183,7 @@ export class LyraApiClient {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
+          'X-API-Key': this.getApiKey(),
           'Content-Length': Buffer.byteLength(postData)
         },
         timeout: 30000
@@ -198,5 +205,9 @@ export class LyraApiClient {
       req.write(postData);
       req.end();
     });
+  }
+
+  public static async getAuthStatus(): Promise<any> {
+    return this.request('/api/auth/status');
   }
 }

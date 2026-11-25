@@ -59,3 +59,9 @@ test_*.png
 *.onnx
 *.torchscript
 backend/output/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+backend/data/*.db

@@ -93,7 +93,10 @@ class ChatService {
             const baseUrl = apiClient_1.LyraApiClient.getBaseUrl();
             const response = await fetch(`${baseUrl}/api/chat`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-Key': apiClient_1.LyraApiClient.getApiKey()
+                },
                 body: JSON.stringify({
                     prompt,
                     code,

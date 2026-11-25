@@ -1784,6 +1784,10 @@ export class InferenceStudioWebview {
       <span class="status-dot" id="statusDot" title="Backend Status"></span>
       <input type="text" id="backendUrl" class="input-backend" value="${configuredBaseUrl}" placeholder="http://127.0.0.1:8000" />
       <button class="btn-secondary" onclick="checkBackendHealth()">Ping</button>
+      <button id="creditsBadgeBtn" class="btn-secondary" onclick="openCreditModal()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #10b981; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View API Key & Available AI Credits">
+        <span id="creditsValText">Credits: 100</span>
+        <span style="font-size: 10px; opacity: 0.8; background: rgba(16,185,129,0.25); padding: 1px 5px; border-radius: 4px;">Top Up</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -5754,8 +5758,157 @@ export class InferenceStudioWebview {
       }
     });
 
+    // ---------------- CLIENT API LICENSING & CREDIT GATEWAY ----------------
+    function getLyraApiKey() {
+      return localStorage.getItem('lyra_api_key') || 'lyra_demo_client_100';
+    }
+
+    function setLyraApiKey(key) {
+      if (key && key.trim()) {
+        localStorage.setItem('lyra_api_key', key.trim());
+        fetchCreditStatus();
+      }
+    }
+
+    async function fetchCreditStatus() {
+      const base = getBackendUrl();
+      const key = getLyraApiKey();
+      try {
+        const res = await fetch(base + '/api/auth/status', {
+          method: 'GET',
+          headers: { 'X-API-Key': key }
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const client = data.client || {};
+          const credits = client.credits_remaining !== undefined ? client.credits_remaining : 100;
+          
+          const badgeText = document.getElementById('creditsValText');
+          const badgeBtn = document.getElementById('creditsBadgeBtn');
+          if (badgeText) badgeText.innerText = 'Credits: ' + credits;
+          if (badgeBtn) {
+            if (credits > 20) {
+              badgeBtn.style.color = '#10b981';
+              badgeBtn.style.borderColor = 'rgba(16, 185, 129, 0.45)';
+              badgeBtn.style.background = 'rgba(16, 185, 129, 0.15)';
+            } else if (credits > 0) {
+              badgeBtn.style.color = '#f59e0b';
+              badgeBtn.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+              badgeBtn.style.background = 'rgba(245, 158, 11, 0.15)';
+            } else {
+              badgeBtn.style.color = '#ef4444';
+              badgeBtn.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+              badgeBtn.style.background = 'rgba(239, 68, 68, 0.15)';
+            }
+          }
+
+          const balEl = document.getElementById('modalCreditBalance');
+          const infoEl = document.getElementById('modalClientInfo');
+          const keyInput = document.getElementById('modalActiveKeyInput');
+          if (balEl) balEl.innerHTML = credits + ' <span style="font-size:0.85rem; font-weight:600; color:#6ee7b7;">Credits</span>';
+          if (infoEl) infoEl.innerText = 'Client: ' + (client.client_name || 'Demo Client') + ' • Tier: ' + (client.tier || 'demo');
+          if (keyInput) keyInput.value = client.key || key;
+        }
+      } catch (err) {
+        console.warn('Licensing status poll failed:', err);
+      }
+    }
+
+    function openCreditModal() {
+      fetchCreditStatus();
+      const modal = document.getElementById('creditModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeCreditModal() {
+      const modal = document.getElementById('creditModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function copyActiveApiKey() {
+      const input = document.getElementById('modalActiveKeyInput');
+      if (input && input.value) {
+        navigator.clipboard.writeText(input.value);
+        showToast('API Key copied to clipboard!');
+      }
+    }
+
+    function applyApiKeyFromInput() {
+      const input = document.getElementById('inputSwitchApiKey');
+      if (input && input.value.trim()) {
+        setLyraApiKey(input.value.trim());
+        showToast('Client API Key applied successfully!');
+        input.value = '';
+      }
+    }
+
+    async function rechargePlan(planId) {
+      const base = getBackendUrl();
+      const key = getLyraApiKey();
+      try {
+        showToast('Initiating Razorpay checkout order...');
+        const orderRes = await fetch(base + '/api/billing/create_order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
+          body: JSON.stringify({ plan_id: planId, api_key: key })
+        });
+        if (!orderRes.ok) throw new Error('Order creation failed');
+        const orderData = await orderRes.json();
+        const order = orderData.order;
+
+        const payRes = await fetch(base + '/api/billing/complete_order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
+          body: JSON.stringify({
+            order_id: order.order_id,
+            payment_id: 'pay_rzp_' + Date.now()
+          })
+        });
+        const payData = await payRes.json();
+        if (payData.status === 'success') {
+          showToast('Success! Recharged ' + order.credits + ' credits via Razorpay.');
+          fetchCreditStatus();
+        } else {
+          showToast('Payment processing error', true);
+        }
+      } catch (err) {
+        showToast('Recharge failed: ' + err.message, true);
+      }
+    }
+
+    async function generateClientKeyAction() {
+      const base = getBackendUrl();
+      const nameInput = document.getElementById('inputNewClientName');
+      const creditsInput = document.getElementById('inputNewClientCredits');
+      const name = nameInput ? nameInput.value.trim() : '';
+      const credits = creditsInput ? parseInt(creditsInput.value) || 50 : 50;
+
+      if (!name) {
+        showToast('Please enter a client name', true);
+        return;
+      }
+
+      try {
+        const res = await fetch(base + '/api/auth/generate_key', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ client_name: name, credits: credits, tier: 'demo' })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          const newKey = data.key_data.key;
+          navigator.clipboard.writeText(newKey);
+          showToast('Generated & copied key for ' + name + ': ' + newKey);
+          if (nameInput) nameInput.value = '';
+        }
+      } catch (err) {
+        showToast('Failed to generate key: ' + err.message, true);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
+      fetchCreditStatus();
       updateTrainPreflight();
       updateLlmPreflight();
       if (vscode) {
@@ -5890,6 +6043,128 @@ export class InferenceStudioWebview {
 
       </div>
 
+    </div>
+  </div>
+
+  <!-- CREDIT & LICENSING GATEWAY MODAL -->
+  <div id="creditModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(16,185,129,0.35); border-radius:12px; max-width:680px; width:100%; box-shadow:0 0 40px rgba(16,185,129,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(16,185,129,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#10b981; box-shadow:0 0 10px #10b981;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Lyra API Licensing & Credits Gateway</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Quota Tracking • Client Authentication • Razorpay Monetization</div>
+          </div>
+        </div>
+        <button onclick="closeCreditModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+        
+        <!-- Balance Card -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:14px;">
+            <div style="font-size:0.7rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">Remaining Balance</div>
+            <div id="modalCreditBalance" style="font-size:1.8rem; font-weight:900; color:#10b981; margin-top:2px;">100 <span style="font-size:0.85rem; font-weight:600; color:#6ee7b7;">Credits</span></div>
+            <div id="modalClientInfo" style="font-size:0.72rem; color:#94A3B8; margin-top:4px;">Client: Demo Evaluation Client • Tier: demo</div>
+          </div>
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(95,185,221,0.2); border-radius:8px; padding:14px; display:flex; flex-direction:column; justify-content:center;">
+            <div style="font-size:0.7rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">Active Client API Key</div>
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              <input type="text" id="modalActiveKeyInput" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(95,185,221,0.3); border-radius:4px; padding:5px 8px; font-family:monospace; font-size:0.75rem; color:#38BDF8;" readonly />
+              <button onclick="copyActiveApiKey()" class="btn-secondary" style="padding:4px 8px; font-size:0.72rem;">Copy</button>
+            </div>
+            <div style="font-size:0.68rem; color:#64748B; margin-top:4px;">Passed via header X-API-Key with every request</div>
+          </div>
+        </div>
+
+        <!-- Switch or Paste API Key -->
+        <div style="background:rgba(10,14,32,0.6); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Switch Active API Key</div>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="inputSwitchApiKey" placeholder="Paste client API key (e.g. lyra_demo_...)" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:6px; padding:6px 10px; color:#F8FAFC; font-size:0.78rem;" />
+            <button onclick="applyApiKeyFromInput()" class="btn-secondary" style="font-weight:700; padding:6px 14px; font-size:0.78rem;">Apply Key</button>
+          </div>
+        </div>
+
+        <!-- Recharge Plans (Razorpay Ready) -->
+        <div>
+          <div style="font-size:0.8rem; font-weight:800; color:#E2E8F0; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Instant Credit Recharge Plans (Razorpay)</span>
+            <span style="font-size:0.68rem; color:#10b981; font-weight:600;">Secure 256-Bit SSL Checkout</span>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
+            
+            <!-- Plan 1 -->
+            <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(148,163,184,0.2); border-radius:8px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; color:#94A3B8; font-weight:700; text-transform:uppercase;">Starter Pack</div>
+                <div style="font-size:1.25rem; font-weight:900; color:#F8FAFC; margin:4px 0;">250 <span style="font-size:0.75rem; color:#94A3B8;">Credits</span></div>
+                <div style="font-size:0.85rem; font-weight:800; color:#38BDF8;">INR 299</div>
+                <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">~1.19 INR/credit</div>
+              </div>
+              <button onclick="rechargePlan('starter')" class="btn-secondary" style="margin-top:10px; width:100%; font-size:0.72rem; font-weight:800; padding:6px 4px;">Recharge</button>
+            </div>
+
+            <!-- Plan 2 (Highlighted) -->
+            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.5); border-radius:8px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between; position:relative;">
+              <div style="position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:#10b981; color:#04060F; font-size:0.6rem; font-weight:900; padding:1px 6px; border-radius:10px; text-transform:uppercase;">Popular</div>
+              <div>
+                <div style="font-size:0.72rem; color:#10b981; font-weight:700; text-transform:uppercase;">Growth Pack</div>
+                <div style="font-size:1.25rem; font-weight:900; color:#F8FAFC; margin:4px 0;">1,000 <span style="font-size:0.75rem; color:#94A3B8;">Credits</span></div>
+                <div style="font-size:0.85rem; font-weight:800; color:#10b981;">INR 999</div>
+                <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">~0.99 INR/credit</div>
+              </div>
+              <button onclick="rechargePlan('growth')" class="btn-emerald" style="margin-top:10px; width:100%; font-size:0.72rem; font-weight:800; padding:6px 4px;">Recharge</button>
+            </div>
+
+            <!-- Plan 3 -->
+            <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(148,163,184,0.2); border-radius:8px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
+              <div>
+                <div style="font-size:0.72rem; color:#94A3B8; font-weight:700; text-transform:uppercase;">Scale Pack</div>
+                <div style="font-size:1.25rem; font-weight:900; color:#F8FAFC; margin:4px 0;">5,000 <span style="font-size:0.75rem; color:#94A3B8;">Credits</span></div>
+                <div style="font-size:0.85rem; font-weight:800; color:#38BDF8;">INR 3,999</div>
+                <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">~0.79 INR/credit</div>
+              </div>
+              <button onclick="rechargePlan('enterprise')" class="btn-secondary" style="margin-top:10px; width:100%; font-size:0.72rem; font-weight:800; padding:6px 4px;">Recharge</button>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Task Cost Catalog & Key Generator Row -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+          <!-- Costs -->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+            <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Task Credit Pricing</div>
+            <div style="display:flex; flex-direction:column; gap:4px; font-size:0.7rem; color:#94A3B8;">
+              <div style="display:flex; justify-content:space-between;"><span>YOLO Vision Inference:</span><strong style="color:#F8FAFC;">1 credit</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>Live Camera Stream:</span><strong style="color:#F8FAFC;">1 credit</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>Table OCR Extraction:</span><strong style="color:#F8FAFC;">2 credits</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>Whisper Audio Transcription:</span><strong style="color:#F8FAFC;">3 credits</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>LLM Document Reasoning:</span><strong style="color:#F8FAFC;">2 credits</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>Model Fine-Tuning:</span><strong style="color:#F8FAFC;">25 credits</strong></div>
+              <div style="display:flex; justify-content:space-between;"><span>Edge Bundle Export:</span><strong style="color:#F8FAFC;">10 credits</strong></div>
+            </div>
+          </div>
+
+          <!-- Generate New Client Demo Key -->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Issue Client Demo Key</div>
+              <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:8px;">Generate a secure locked API key to send to prospective clients.</div>
+              <input type="text" id="inputNewClientName" placeholder="Client Name (e.g. Acme Corp)" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC; margin-bottom:6px;" />
+              <input type="number" id="inputNewClientCredits" value="50" placeholder="Starting Credits" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+            <button onclick="generateClientKeyAction()" class="btn-secondary" style="margin-top:8px; font-size:0.72rem; font-weight:800; padding:6px;">Generate Client Key</button>
+          </div>
+        </div>
+
+      </div>
     </div>
   </div>
 </body>

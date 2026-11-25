@@ -9,6 +9,7 @@ import sys
 _backend_dir = os.path.dirname(os.path.abspath(__file__))
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
+os.environ["YOLO_CONFIG_DIR"] = os.path.join(_backend_dir, "yolo_config")
 
 # Suppress Windows modal "Entry Point Not Found" or missing DLL dialogs
 if os.name == "nt":
@@ -53,6 +54,7 @@ from arenesha_engine import (
     filter_highest_confidence_per_object,
     draw_prominent_detections
 )
+import license_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -64,6 +66,29 @@ def add_cors_headers(response):
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS, PUT, DELETE"
     response.headers["Access-Control-Allow-Headers"] = "*"
     return response
+
+def check_api_quota(task_name: str):
+    """Validate client API key and deduct credits for the requested AI task."""
+    key = (
+        request.headers.get("X-API-Key")
+        or request.args.get("api_key")
+        or request.form.get("api_key")
+    )
+    if not key and request.is_json:
+        try:
+            key = request.json.get("api_key")
+        except Exception:
+            pass
+    if not key:
+        auth = request.headers.get("Authorization", "")
+        if auth.lower().startswith("bearer "):
+            key = auth[7:].strip()
+    
+    if not key:
+        key = license_engine.DEFAULT_DEMO_KEY
+
+    success, msg, tel = license_engine.deduct_credits(key, task_name)
+    return success, msg, tel or {}
 
 OUTPUT_DIR = os.path.join(os.path.dirname(__file__), "static", "outputs")
 os.makedirs(OUTPUT_DIR, exist_ok=True)
@@ -86,6 +111,81 @@ webcam_cleanup_dir = None
 @app.route("/speech")
 def index():
     return render_template("index.html")
+
+
+# ---------------- CLIENT API GATEWAY & LICENSING ----------------
+@app.route("/api/auth/status", methods=["GET", "OPTIONS"])
+def auth_status():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"})
+    key = (
+        request.headers.get("X-API-Key")
+        or request.args.get("api_key")
+        or license_engine.DEFAULT_DEMO_KEY
+    )
+    is_valid, msg, client = license_engine.validate_key(key)
+    if not is_valid:
+        return jsonify({"status": "error", "message": msg}), 401
+    return jsonify({
+        "status": "success",
+        "client": client,
+        "costs": license_engine.get_credit_costs()
+    })
+
+
+@app.route("/api/auth/costs", methods=["GET", "OPTIONS"])
+def auth_costs():
+    return jsonify({"status": "success", "costs": license_engine.get_credit_costs()})
+
+
+@app.route("/api/auth/generate_key", methods=["POST", "OPTIONS"])
+def auth_generate_key():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"})
+    data = request.get_json(silent=True) or request.form
+    name = str(data.get("client_name") or "Demo Client").strip()
+    email = str(data.get("client_email") or "").strip()
+    credits = int(data.get("credits", 100))
+    tier = str(data.get("tier", "demo")).strip().lower()
+    valid_days = int(data.get("valid_days", 30)) if data.get("valid_days") else None
+    
+    new_key_data = license_engine.generate_key(name, email, credits, tier, valid_days)
+    return jsonify({"status": "success", "key_data": new_key_data})
+
+
+@app.route("/api/auth/keys", methods=["GET", "OPTIONS"])
+def auth_list_keys():
+    return jsonify({"status": "success", "keys": license_engine.list_keys()})
+
+
+@app.route("/api/auth/ledger", methods=["GET", "OPTIONS"])
+def auth_ledger():
+    key = request.headers.get("X-API-Key") or request.args.get("api_key") or license_engine.DEFAULT_DEMO_KEY
+    return jsonify({"status": "success", "ledger": license_engine.get_ledger(key)})
+
+
+@app.route("/api/billing/create_order", methods=["POST", "OPTIONS"])
+def billing_create_order():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"})
+    data = request.get_json(silent=True) or request.form
+    plan_id = str(data.get("plan_id") or "growth").strip().lower()
+    key = request.headers.get("X-API-Key") or data.get("api_key") or license_engine.DEFAULT_DEMO_KEY
+    order = license_engine.create_mock_billing_order(key, plan_id)
+    return jsonify({"status": "success", "order": order})
+
+
+@app.route("/api/billing/complete_order", methods=["POST", "OPTIONS"])
+def billing_complete_order():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"})
+    data = request.get_json(silent=True) or request.form
+    order_id = str(data.get("order_id") or "").strip()
+    pay_id = str(data.get("payment_id") or "").strip()
+    success, msg, new_bal = license_engine.complete_billing_order(order_id, pay_id)
+    if not success:
+        return jsonify({"status": "error", "message": msg}), 400
+    return jsonify({"status": "success", "message": msg, "credits_remaining": new_bal})
 
 
 # ---------------- MODEL UPLOAD & INSPECTION (CPU) ----------------
@@ -171,6 +271,15 @@ def run_image_inference():
     """Run genuine YOLO CPU inference. Supports custom uploaded .pt files, pretrained models, and samples."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
+
+    quota_ok, quota_msg, quota_tel = check_api_quota("yolo_inference")
+    if not quota_ok:
+        return jsonify({
+            "status": "error",
+            "code": quota_tel.get("code", "AUTH_ERROR"),
+            "message": quota_msg,
+            "telemetry": quota_tel
+        }), 402
 
     model_file = request.files.get("model") or request.files.get("custom_model")
     image_file = request.files.get("image") or request.files.get("file")
@@ -300,6 +409,7 @@ def run_image_inference():
             "model_used": det_result.get("model", model_basename),
             "is_custom_model": is_custom,
             "device_used": det_result.get("device", "cuda:0" if (hasattr(cv2, "cuda") or ("torch" in sys.modules and getattr(sys.modules["torch"], "cuda", None) and sys.modules["torch"].cuda.is_available())) else "cpu"),
+            "credits_remaining": quota_tel.get("credits_remaining"),
             "suggestion": suggestion,
             "suggested_model": suggested_model
         })
@@ -520,6 +630,15 @@ def start_webcam():
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
 
+    quota_ok, quota_msg, quota_tel = check_api_quota("webcam_stream")
+    if not quota_ok:
+        return jsonify({
+            "status": "error",
+            "code": quota_tel.get("code", "AUTH_ERROR"),
+            "message": quota_msg,
+            "telemetry": quota_tel
+        }), 402
+
     global camera_hub
 
     model_name = request.form.get("model_name") or request.form.get("model")
@@ -690,6 +809,15 @@ def api_webcam_frame():
 def api_train_start():
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
+
+    quota_ok, quota_msg, quota_tel = check_api_quota("model_training")
+    if not quota_ok:
+        return jsonify({
+            "status": "error",
+            "code": quota_tel.get("code", "AUTH_ERROR"),
+            "message": quota_msg,
+            "telemetry": quota_tel
+        }), 402
 
     dataset_zip = request.files.get("dataset_zip") or request.files.get("file")
 
@@ -1035,6 +1163,15 @@ def api_chat():
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
 
+    quota_ok, quota_msg, quota_tel = check_api_quota("llm_reasoning")
+    if not quota_ok:
+        return jsonify({
+            "status": "error",
+            "code": quota_tel.get("code", "AUTH_ERROR"),
+            "message": quota_msg,
+            "telemetry": quota_tel
+        }), 402
+
     data = request.get_json(silent=True) or {}
     raw_prompt = data.get("prompt") or data.get("message") or ""
     code_snippet = data.get("code") or ""
@@ -1169,6 +1306,15 @@ def api_extract_table():
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
 
+    quota_ok, quota_msg, quota_tel = check_api_quota("table_ocr")
+    if not quota_ok:
+        return jsonify({
+            "status": "error",
+            "code": quota_tel.get("code", "AUTH_ERROR"),
+            "message": quota_msg,
+            "telemetry": quota_tel
+        }), 402
+
     if process_image_table_ocr is None:
         return jsonify({"error": "OCR engine is not loaded on this backend."}), 500
 
@@ -1281,6 +1427,15 @@ def api_whisper_transcribe():
     """
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
+
+    quota_ok, quota_msg, quota_tel = check_api_quota("whisper_speech")
+    if not quota_ok:
+        return jsonify({
+            "status": "error",
+            "code": quota_tel.get("code", "AUTH_ERROR"),
+            "message": quota_msg,
+            "telemetry": quota_tel
+        }), 402
 
     if whisper_engine is None:
         return jsonify({"error": "Whisper engine is not loaded on this backend."}), 500
@@ -1458,6 +1613,15 @@ def api_models_export_formats():
 def api_models_export():
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
+
+    quota_ok, quota_msg, quota_tel = check_api_quota("edge_export")
+    if not quota_ok:
+        return jsonify({
+            "status": "error",
+            "code": quota_tel.get("code", "AUTH_ERROR"),
+            "message": quota_msg,
+            "telemetry": quota_tel
+        }), 402
 
     data = request.get_json(silent=True) or {}
     model_id = str(data.get("model_id") or "yolov8n.pt").strip()

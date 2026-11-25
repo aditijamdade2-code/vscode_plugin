@@ -2,7 +2,7 @@
   "name": "lyra-ai",
   "displayName": "Lyra AI Platform",
   "description": "Lyra AI Platform for VS Code: Integrated AI Chatbot assistant, YOLOv8-OBB model training, Label Studio dataset validation, and visual inference inspection.",
-  "version": "1.3.4",
+  "version": "1.3.5",
   "publisher": "lyra-ai",
   "repository": {
     "type": "git",
@@ -186,6 +186,11 @@
           "type": "string",
           "default": "http://127.0.0.1:8000",
           "description": "Lyra AI Backend URL (default: http://127.0.0.1:8000)."
+        },
+        "lyra.apiKey": {
+          "type": "string",
+          "default": "lyra_demo_client_100",
+          "description": "Lyra AI Client API Key for quota tracking, authentication, and secure remote GPU compute access."
         },
         "lyra.simulateFast": {
           "type": "boolean",

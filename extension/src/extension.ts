@@ -300,11 +300,19 @@ export function activate(context: vscode.ExtensionContext) {
   async function updateStatusBar() {
     try {
       const dev = await LyraApiClient.getDevices();
+      let creditText = '';
+      try {
+        const auth = await LyraApiClient.getAuthStatus();
+        if (auth && auth.client && auth.client.credits_remaining !== undefined) {
+          creditText = ` | $(credit-card) ${auth.client.credits_remaining} Cr`;
+        }
+      } catch {}
+
       if (dev && dev.cuda_available && dev.devices && dev.devices.length > 0) {
-        statusBarItem.text = `$(zap) Lyra: GPU (${dev.devices[0].name})`;
+        statusBarItem.text = `$(zap) Lyra: GPU${creditText}`;
         statusBarItem.tooltip = `NVIDIA CUDA Active: ${dev.devices[0].name} (${dev.devices[0].total_memory_gb} GB VRAM)`;
       } else {
-        statusBarItem.text = `$(zap) Lyra: CPU Studio (Online)`;
+        statusBarItem.text = `$(zap) Lyra: CPU${creditText}`;
         statusBarItem.tooltip = 'Lyra Engine Online (CPU Multi-threading)';
       }
       statusBarItem.backgroundColor = undefined;
