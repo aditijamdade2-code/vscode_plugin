@@ -1527,6 +1527,12 @@
       <span class="status-dot" id="statusDot" title="Backend Status"></span>
       <input type="text" id="backendUrl" class="input-backend" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" />
       <button class="btn-secondary" onclick="checkBackendHealth()">Ping</button>
+      <button id="telemetryBadgeBtn" class="btn-secondary" onclick="openTelemetryModal()" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View Real-Time Hardware Telemetry & Throttle Diagnostics">
+        <span id="telemetryCpuText">CPU: --%</span>
+        <span style="opacity: 0.4;">|</span>
+        <span id="telemetryRamText">RAM: --%</span>
+        <span id="telemetryGpuSpan" style="display:none;"><span style="opacity: 0.4;">|</span> <span id="telemetryGpuText">GPU</span></span>
+      </button>
       <button id="creditsBadgeBtn" class="btn-secondary" onclick="openCreditModal()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #10b981; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View API Key & Available AI Credits">
         <span id="creditsValText">Credits: 100</span>
         <span style="font-size: 10px; opacity: 0.8; background: rgba(16,185,129,0.25); padding: 1px 5px; border-radius: 4px;">Top Up</span>
@@ -5499,9 +5505,128 @@
       }
     }
 
+    // ---------------- REAL-TIME HARDWARE TELEMETRY & PURGE ----------------
+    let telemetryPollTimer = null;
+
+    async function fetchTelemetry() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/system/telemetry');
+        if (!res.ok) return;
+        const json = await res.json();
+        const data = json.telemetry || {};
+        
+        // Update Header Badge
+        const cpuEl = document.getElementById('telemetryCpuText');
+        const ramEl = document.getElementById('telemetryRamText');
+        const gpuSpan = document.getElementById('telemetryGpuSpan');
+        const gpuEl = document.getElementById('telemetryGpuText');
+
+        if (cpuEl && data.cpu) cpuEl.innerText = 'CPU: ' + data.cpu.percent + '%';
+        if (ramEl && data.ram) ramEl.innerText = 'RAM: ' + data.ram.percent + '%';
+
+        if (gpuSpan && gpuEl && data.gpu) {
+          if (data.gpu.cuda_available) {
+            gpuSpan.style.display = 'inline';
+            gpuEl.innerText = 'VRAM: ' + data.gpu.vram_percent + '%' + (data.gpu.temperature_c ? ' (' + data.gpu.temperature_c + 'C)' : '');
+          } else {
+            gpuSpan.style.display = 'none';
+          }
+        }
+
+        // Update Modal if open
+        const modal = document.getElementById('telemetryModal');
+        if (modal && modal.style.display === 'flex') {
+          const mCpu = document.getElementById('modalTelemCpuPct');
+          const mCpuCores = document.getElementById('modalTelemCpuCores');
+          const mRam = document.getElementById('modalTelemRamPct');
+          const mRamMb = document.getElementById('modalTelemRamMb');
+          const mGpu = document.getElementById('modalTelemGpuVal');
+          const mGpuDev = document.getElementById('modalTelemGpuDevice');
+          const mHealth = document.getElementById('modalTelemHealthBadge');
+          const mAdvisories = document.getElementById('modalTelemAdvisories');
+          const coresBox = document.getElementById('modalTelemCoresContainer');
+
+          if (mCpu && data.cpu) mCpu.innerText = data.cpu.percent + ' %';
+          if (mCpuCores && data.cpu) mCpuCores.innerText = data.cpu.logical_cores + ' Logical Cores • ' + (data.process && data.process.active_threads ? data.process.active_threads : 1) + ' Threads';
+          if (mRam && data.ram) mRam.innerText = data.ram.percent + ' %';
+          if (mRamMb && data.ram) mRamMb.innerText = data.ram.used_mb + ' / ' + data.ram.total_mb + ' MB';
+
+          if (mGpu && data.gpu) {
+            if (data.gpu.cuda_available) {
+              mGpu.innerText = data.gpu.vram_percent + ' %';
+              mGpuDev.innerText = data.gpu.device_name + ' (' + data.gpu.vram_allocated_mb + ' / ' + data.gpu.vram_total_mb + ' MB)';
+            } else {
+              mGpu.innerText = 'CPU';
+              mGpuDev.innerText = 'Host Multi-Threading';
+            }
+          }
+
+          if (mHealth && data.health) {
+            mHealth.innerText = String(data.health.status || 'healthy').toUpperCase();
+            if (data.health.status === 'healthy') {
+              mHealth.style.background = 'rgba(16,185,129,0.2)';
+              mHealth.style.color = '#10b981';
+            } else if (data.health.status === 'warning') {
+              mHealth.style.background = 'rgba(245,158,11,0.2)';
+              mHealth.style.color = '#f59e0b';
+            } else {
+              mHealth.style.background = 'rgba(239,68,68,0.2)';
+              mHealth.style.color = '#ef4444';
+            }
+          }
+
+          if (mAdvisories && data.health && data.health.advisories) {
+            mAdvisories.innerHTML = data.health.advisories.map(a => '<div>• ' + a + '</div>').join('');
+          }
+
+          if (coresBox && data.cpu && data.cpu.per_core_percent) {
+            coresBox.innerHTML = data.cpu.per_core_percent.map((p, idx) => `
+              <div style="background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.15); border-radius:4px; padding:4px 6px; text-align:center;">
+                <div style="font-size:0.6rem; color:#94A3B8;">Core ` + idx + `</div>
+                <div style="font-size:0.75rem; font-weight:800; color:` + (p > 80 ? '#ef4444' : (p > 50 ? '#f59e0b' : '#38bdf8')) + `;">` + p + `%</div>
+              </div>
+            `).join('');
+          }
+        }
+      } catch (e) {
+        console.warn('Telemetry poll failed:', e);
+      }
+    }
+
+    function openTelemetryModal() {
+      fetchTelemetry();
+      const modal = document.getElementById('telemetryModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeTelemetryModal() {
+      const modal = document.getElementById('telemetryModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function executeMemoryPurge() {
+      const base = getBackendUrl();
+      try {
+        showToast('Purging memory cache...');
+        const res = await fetch(base + '/api/system/purge_memory', { method: 'POST' });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast(data.message);
+          fetchTelemetry();
+        } else {
+          showToast('Memory purge error', true);
+        }
+      } catch (e) {
+        showToast('Purge failed: ' + e.message, true);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
+      fetchTelemetry();
+      telemetryPollTimer = setInterval(fetchTelemetry, 4000);
       updateTrainPreflight();
       updateLlmPreflight();
       const urlParams = new URLSearchParams(window.location.search);
@@ -5762,6 +5887,81 @@
             </div>
             <button onclick="generateClientKeyAction()" class="btn-secondary" style="margin-top:8px; font-size:0.72rem; font-weight:800; padding:6px;">Generate Client Key</button>
           </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- REAL-TIME HARDWARE TELEMETRY & THROTTLE DIAGNOSTICS MODAL -->
+  <div id="telemetryModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(56,189,248,0.35); border-radius:12px; max-width:680px; width:100%; box-shadow:0 0 40px rgba(56,189,248,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(56,189,248,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#38bdf8; box-shadow:0 0 10px #38bdf8;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">System Hardware & Throttle Monitor</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Live CPU, RAM & CUDA VRAM Telemetry • Thermal Throttle Detection</div>
+          </div>
+        </div>
+        <button onclick="closeTelemetryModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+        
+        <!-- Live Gauges Grid -->
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
+          <!-- CPU Card -->
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:12px; text-align:center;">
+            <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">CPU Utilization</div>
+            <div id="modalTelemCpuPct" style="font-size:1.6rem; font-weight:900; color:#38bdf8; margin:2px 0;">-- %</div>
+            <div id="modalTelemCpuCores" style="font-size:0.68rem; color:#94A3B8;">8 Logical Cores</div>
+          </div>
+
+          <!-- RAM Card -->
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:12px; text-align:center;">
+            <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">Host RAM Used</div>
+            <div id="modalTelemRamPct" style="font-size:1.6rem; font-weight:900; color:#10b981; margin:2px 0;">-- %</div>
+            <div id="modalTelemRamMb" style="font-size:0.68rem; color:#94A3B8;">-- / -- MB</div>
+          </div>
+
+          <!-- GPU / VRAM Card -->
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(168,85,247,0.3); border-radius:8px; padding:12px; text-align:center;">
+            <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">GPU VRAM / Mode</div>
+            <div id="modalTelemGpuVal" style="font-size:1.6rem; font-weight:900; color:#c084fc; margin:2px 0;">CPU</div>
+            <div id="modalTelemGpuDevice" style="font-size:0.68rem; color:#94A3B8; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">Multi-threading</div>
+          </div>
+        </div>
+
+        <!-- Per-Core Load Breakdown -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Per-Core CPU Distribution</div>
+          <div id="modalTelemCoresContainer" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+            <!-- dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Health & Throttle Diagnostics -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.75rem; font-weight:700; color:#E2E8F0;">Thermal & Memory Pressure Status</span>
+            <span id="modalTelemHealthBadge" style="font-size:0.68rem; font-weight:800; background:rgba(16,185,129,0.2); color:#10b981; padding:2px 8px; border-radius:4px; text-transform:uppercase;">Healthy</span>
+          </div>
+          <div id="modalTelemAdvisories" style="font-size:0.72rem; color:#94A3B8; line-height:1.5;">
+            All compute resources operating within optimal parameters.
+          </div>
+        </div>
+
+        <!-- Memory Purge Action -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(56,189,248,0.06); border:1px dashed rgba(56,189,248,0.3); border-radius:8px; padding:12px 14px;">
+          <div>
+            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Active Memory Optimization</div>
+            <div style="font-size:0.68rem; color:#94A3B8;">Flush unused PyTorch CUDA tensors and trigger immediate garbage collection.</div>
+          </div>
+          <button onclick="executeMemoryPurge()" class="btn-emerald" style="padding:7px 14px; font-weight:800; font-size:0.75rem;">Purge Memory Cache</button>
         </div>
 
       </div>

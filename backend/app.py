@@ -55,6 +55,7 @@ from arenesha_engine import (
     draw_prominent_detections
 )
 import license_engine
+import telemetry_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -1556,6 +1557,30 @@ def api_system_hardware():
         "ram": {"total_mb": 16384, "available_mb": 8192, "used_percent": 50.0},
         "gpu": {"name": None, "total_vram_mb": 0, "free_vram_mb": 0}
     })
+
+
+@app.route("/api/system/telemetry", methods=["GET", "OPTIONS"])
+def api_system_telemetry():
+    """Return real-time hardware telemetry (CPU load, RAM usage, CUDA VRAM allocation, and thermal warnings)."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    try:
+        data = telemetry_engine.get_live_system_telemetry()
+        return jsonify({"status": "success", "telemetry": data})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/system/purge_memory", methods=["POST", "OPTIONS"])
+def api_system_purge_memory():
+    """Trigger garbage collection and release cached PyTorch CUDA tensors back to OS."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    try:
+        res = telemetry_engine.purge_system_memory()
+        return jsonify(res)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])
