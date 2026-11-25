@@ -58,6 +58,7 @@ import license_engine
 import telemetry_engine
 import batch_annotation_engine
 import benchmark_engine
+import webhook_rules_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -374,6 +375,13 @@ def run_image_inference():
             device=device_req,
             classes_prompt=classes_prompt
         )
+
+        # Trigger webhook alert rules if matching detections
+        try:
+            dets_to_eval = det_result.get("detections", [])
+            webhook_rules_engine.evaluate_detections_against_rules(dets_to_eval, source_label="image_inference")
+        except Exception:
+            pass
 
         b64_str = ""
         if os.path.exists(output_path) and os.path.getsize(output_path) > 0:
@@ -788,6 +796,12 @@ def api_webcam_frame():
                 })
 
         detections = filter_highest_confidence_per_object(raw_dets, iou_thresh=0.40, containment_thresh=0.60)
+
+        # Trigger webhook alert rules if matching detections on live camera
+        try:
+            webhook_rules_engine.evaluate_detections_against_rules(detections, source_label="webcam_stream")
+        except Exception:
+            pass
         annotated = draw_prominent_detections(img.copy(), detections)
         dev_label = "CUDA GPU" if str(active_dev).startswith("cuda") else "CPU"
         cv2.putText(annotated, f"{dev_label} Engine | {latency}ms", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 200), 2)
@@ -1822,6 +1836,111 @@ def api_arena_benchmarks_list():
         return jsonify({"status": "ok"}), 200
     reports = benchmark_engine.list_saved_benchmarks(limit=25)
     return jsonify({"status": "success", "reports": reports, "total": len(reports)})
+
+
+# =============================================================================
+# REAL-TIME WEBHOOK & EVENT AUTOMATION RULES ENDPOINTS
+# =============================================================================
+
+@app.route("/api/rules", methods=["GET", "POST", "OPTIONS"])
+def api_rules_collection():
+    """List or create alert automation rules."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    if request.method == "GET":
+        rules = webhook_rules_engine.list_rules()
+        return jsonify({"status": "success", "rules": rules, "total": len(rules)})
+
+    # POST: Create Rule
+    try:
+        data = request.get_json(silent=True) or {}
+        name = data.get("name", "Alert Rule")
+        trigger_class = data.get("trigger_class", "person")
+        min_conf = float(data.get("min_confidence", 0.70))
+        min_count = int(data.get("min_count", 1))
+        channel_type = data.get("channel_type", "webhook")
+        target_url = data.get("target_url_or_cmd", "")
+        cooldown = int(data.get("cooldown_seconds", 30))
+        enabled = bool(data.get("enabled", True))
+
+        new_rule = webhook_rules_engine.create_rule(
+            name=name,
+            trigger_class=trigger_class,
+            min_confidence=min_conf,
+            min_count=min_count,
+            channel_type=channel_type,
+            target_url_or_cmd=target_url,
+            cooldown_seconds=cooldown,
+            enabled=enabled
+        )
+        return jsonify({"status": "success", "rule": new_rule})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/rules/<rule_id>", methods=["PUT", "DELETE", "OPTIONS"])
+def api_rules_item(rule_id):
+    """Update or delete a specific alert rule."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    if request.method == "DELETE":
+        success = webhook_rules_engine.delete_rule(rule_id)
+        return jsonify({"status": "success" if success else "failed", "deleted": success})
+
+    # PUT: Update
+    try:
+        updates = request.get_json(silent=True) or {}
+        updated = webhook_rules_engine.update_rule(rule_id, updates)
+        if not updated:
+            return jsonify({"status": "error", "message": f"Rule {rule_id} not found"}), 404
+        return jsonify({"status": "success", "rule": updated})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/rules/test/<rule_id>", methods=["POST", "OPTIONS"])
+def api_rules_test(rule_id):
+    """Trigger an immediate test dispatch for the specified rule."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    try:
+        result = webhook_rules_engine.test_rule_delivery(rule_id)
+        return jsonify({"status": "success", "result": result})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/rules/events", methods=["GET", "OPTIONS"])
+def api_rules_events_list():
+    """Retrieve event history records."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    events = webhook_rules_engine.list_events(limit=60)
+    return jsonify({"status": "success", "events": events, "total": len(events)})
+
+
+@app.route("/api/rules/events/clear", methods=["POST", "OPTIONS"])
+def api_rules_events_clear():
+    """Clear event audit log."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    webhook_rules_engine.clear_events()
+    return jsonify({"status": "success", "message": "Event history cleared"})
+
+
+@app.route("/api/mock_webhook", methods=["POST", "OPTIONS"])
+def api_mock_webhook():
+    """Mock receiver endpoint for testing local webhook delivery."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or {}
+    return jsonify({
+        "status": "received",
+        "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "payload_echo": data
+    }), 200
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])

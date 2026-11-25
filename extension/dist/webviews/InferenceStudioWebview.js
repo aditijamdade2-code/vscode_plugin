@@ -1752,6 +1752,9 @@ class InferenceStudioWebview {
       <button id="batchAnnotateBtn" class="btn-secondary" onclick="openBatchModal()" style="background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.45); color: #c084fc; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="High-Throughput Batch Processing & AI Auto-Annotation">
         <span>Batch Auto-Annotate</span>
       </button>
+      <button id="alertRulesBtn" class="btn-secondary" onclick="openRulesModal()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #f87171; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Real-Time Webhook Alert Rules & Event Dispatcher">
+        <span>Alert Rules</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -6546,6 +6549,200 @@ class InferenceStudioWebview {
       }
     }
 
+    function openRulesModal() {
+      const modal = document.getElementById('alertRulesModal');
+      if (modal) modal.style.display = 'flex';
+      loadAlertRules();
+      loadAlertEvents();
+    }
+
+    function closeRulesModal() {
+      const modal = document.getElementById('alertRulesModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function loadAlertRules() {
+      const base = getBackendUrl();
+      const listCont = document.getElementById('rulesListContainer');
+      if (!listCont) return;
+
+      try {
+        const res = await fetch(base + '/api/rules');
+        const data = await res.json();
+        if (data.status === 'success' && data.rules) {
+          if (data.rules.length === 0) {
+            listCont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No active alert rules configured yet.</div>';
+            return;
+          }
+          listCont.innerHTML = data.rules.map(r => {
+            const chanColors = {
+              'webhook': '#38bdf8',
+              'slack': '#4a154b',
+              'discord': '#5865f2',
+              'local_command': '#10b981'
+            };
+            const chanBg = chanColors[r.channel_type] || '#38bdf8';
+            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.85); border:1px solid rgba(148,163,184,0.15); border-radius:6px; padding:10px 14px; margin-bottom:8px;">' +
+              '<div>' +
+                '<div style="display:flex; align-items:center; gap:8px;">' +
+                  '<span style="font-size:0.8rem; font-weight:800; color:#F8FAFC;">' + r.name + '</span>' +
+                  '<span style="font-size:0.65rem; font-weight:700; background:rgba(239,68,68,0.2); color:#f87171; padding:2px 6px; border-radius:4px;">' + r.trigger_class.toUpperCase() + '</span>' +
+                  '<span style="font-size:0.65rem; font-weight:700; background:' + chanBg + '33; color:' + chanBg + '; border:1px solid ' + chanBg + '66; padding:2px 6px; border-radius:4px;">' + r.channel_type.toUpperCase() + '</span>' +
+                '</div>' +
+                '<div style="font-size:0.68rem; color:#94A3B8; margin-top:3px;">Min Conf: ' + r.min_confidence + ' • Count: ' + r.min_count + ' • Cooldown: ' + r.cooldown_seconds + 's • Target: <span style="font-family:monospace; color:#cbd5e1;">' + (r.target_url_or_cmd.length > 40 ? r.target_url_or_cmd.substring(0, 38) + '...' : r.target_url_or_cmd) + '</span></div>' +
+              '</div>' +
+              '<div style="display:flex; align-items:center; gap:8px;">' +
+                '<button onclick="testAlertRule(\'' + r.rule_id + '\')" class="btn-secondary" style="font-size:0.68rem; padding:4px 8px; font-weight:700;">Test</button>' +
+                '<button onclick="toggleAlertRule(\'' + r.rule_id + '\', ' + (r.enabled ? 'false' : 'true') + ')" style="background:' + (r.enabled ? 'rgba(16,185,129,0.2)' : 'rgba(100,116,139,0.2)') + '; color:' + (r.enabled ? '#10b981' : '#94a3b8') + '; border:1px solid ' + (r.enabled ? 'rgba(16,185,129,0.4)' : 'rgba(100,116,139,0.4)') + '; font-size:0.68rem; padding:4px 8px; border-radius:4px; font-weight:700; cursor:pointer;">' + (r.enabled ? 'Enabled' : 'Disabled') + '</button>' +
+                '<button onclick="deleteAlertRule(\'' + r.rule_id + '\')" style="background:rgba(239,68,68,0.15); color:#ef4444; border:1px solid rgba(239,68,68,0.3); font-size:0.68rem; padding:4px 8px; border-radius:4px; font-weight:700; cursor:pointer;">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Failed to load rules:', e);
+      }
+    }
+
+    async function createAlertRule() {
+      const base = getBackendUrl();
+      const name = document.getElementById('ruleNameInput') ? document.getElementById('ruleNameInput').value.trim() : '';
+      const trigClass = (document.getElementById('ruleClassInput') ? document.getElementById('ruleClassInput').value.trim() : '') || 'person';
+      const minConf = parseFloat(document.getElementById('ruleConfInput') ? document.getElementById('ruleConfInput').value : '0.70') || 0.70;
+      const minCount = parseInt(document.getElementById('ruleCountInput') ? document.getElementById('ruleCountInput').value : '1', 10) || 1;
+      const chanType = (document.getElementById('ruleChannelSelect') ? document.getElementById('ruleChannelSelect').value : '') || 'webhook';
+      const target = document.getElementById('ruleTargetInput') ? document.getElementById('ruleTargetInput').value.trim() : '';
+      const cooldown = parseInt(document.getElementById('ruleCooldownInput') ? document.getElementById('ruleCooldownInput').value : '30', 10) || 30;
+
+      if (!name) {
+        showToast('Please enter a rule name', true);
+        return;
+      }
+      if (!target) {
+        showToast('Please provide a webhook URL or command', true);
+        return;
+      }
+
+      try {
+        const res = await fetch(base + '/api/rules', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name,
+            trigger_class: trigClass,
+            min_confidence: minConf,
+            min_count: minCount,
+            channel_type: chanType,
+            target_url_or_cmd: target,
+            cooldown_seconds: cooldown,
+            enabled: true
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Rule "' + name + '" created successfully!');
+          const nameInput = document.getElementById('ruleNameInput');
+          if (nameInput) nameInput.value = '';
+          loadAlertRules();
+        } else {
+          showToast('Failed to create rule: ' + data.message, true);
+        }
+      } catch (e) {
+        showToast('Rule creation error: ' + e.message, true);
+      }
+    }
+
+    async function toggleAlertRule(ruleId, newEnabled) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/rules/' + ruleId, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: newEnabled })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Rule updated');
+          loadAlertRules();
+        }
+      } catch (e) {
+        showToast('Update failed: ' + e.message, true);
+      }
+    }
+
+    async function deleteAlertRule(ruleId) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/rules/' + ruleId, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Rule deleted');
+          loadAlertRules();
+        }
+      } catch (e) {
+        showToast('Delete failed: ' + e.message, true);
+      }
+    }
+
+    async function testAlertRule(ruleId) {
+      const base = getBackendUrl();
+      try {
+        showToast('Dispatching test alert...');
+        const res = await fetch(base + '/api/rules/test/' + ruleId, { method: 'POST' });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Test dispatched! Delivered: ' + (data.result.delivered_ok ? 'OK (200)' : 'Failed'));
+          loadAlertEvents();
+        } else {
+          showToast('Test failed: ' + data.message, true);
+        }
+      } catch (e) {
+        showToast('Test error: ' + e.message, true);
+      }
+    }
+
+    async function loadAlertEvents() {
+      const base = getBackendUrl();
+      const evCont = document.getElementById('eventsListContainer');
+      if (!evCont) return;
+
+      try {
+        const res = await fetch(base + '/api/rules/events');
+        const data = await res.json();
+        if (data.status === 'success' && data.events) {
+          if (data.events.length === 0) {
+            evCont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No alert events recorded yet.</div>';
+            return;
+          }
+          evCont.innerHTML = data.events.map(ev => {
+            const isOk = ev.delivered_ok;
+            const pillBg = isOk ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)';
+            const pillColor = isOk ? '#10b981' : '#ef4444';
+            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.8); border:1px solid rgba(148,163,184,0.1); border-radius:6px; padding:8px 12px; margin-bottom:6px;">' +
+              '<div>' +
+                '<div style="font-size:0.76rem; font-weight:700; color:#E2E8F0;">' + ev.rule_name + ' • <span style="color:#f87171;">' + ev.count_found + 'x ' + ev.trigger_class + '</span> (conf: ' + ev.max_confidence + ')</div>' +
+                '<div style="font-size:0.68rem; color:#94A3B8;">' + ev.timestamp + ' • Channel: ' + ev.channel_type + ' • ' + (ev.response_message || '') + '</div>' +
+              '</div>' +
+              '<span style="font-size:0.65rem; font-weight:800; background:' + pillBg + '; color:' + pillColor + '; padding:3px 8px; border-radius:4px; text-transform:uppercase;">' + (isOk ? 'DELIVERED (200)' : 'FAILED') + '</span>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Failed to load events:', e);
+      }
+    }
+
+    async function clearAlertEvents() {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/rules/events/clear', { method: 'POST' });
+        showToast('Event history cleared');
+        loadAlertEvents();
+      } catch (e) {
+        showToast('Clear failed: ' + e.message, true);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -6991,6 +7188,103 @@ class InferenceStudioWebview {
         <div>
           <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Recent Batch Datasets</div>
           <div id="batchJobsHistoryList">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- REAL-TIME WEBHOOK & EVENT AUTOMATION RULES MODAL -->
+  <div id="alertRulesModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(239,68,68,0.35); border-radius:12px; max-width:820px; width:100%; box-shadow:0 0 40px rgba(239,68,68,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(239,68,68,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#ef4444; box-shadow:0 0 10px #ef4444;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Real-Time Webhooks & Alert Automation Rules</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Production Alert Dispatcher • Slack, Discord, Webhooks & Edge Triggers</div>
+          </div>
+        </div>
+        <button onclick="closeRulesModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- Create New Rule Card -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Create Detection Alert Rule</div>
+          
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Rule Name</label>
+              <input type="text" id="ruleNameInput" placeholder="e.g. Restricted Person Alert" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Trigger Object Class</label>
+              <input type="text" id="ruleClassInput" value="person" placeholder="e.g. person, car, fire, defect, or *" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:10px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Min Confidence</label>
+              <input type="number" id="ruleConfInput" min="0.1" max="0.99" step="0.05" value="0.70" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Min Instance Count</label>
+              <input type="number" id="ruleCountInput" min="1" max="100" value="1" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Channel Type</label>
+              <select id="ruleChannelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                <option value="webhook">Generic Webhook</option>
+                <option value="slack">Slack Webhook</option>
+                <option value="discord">Discord Webhook</option>
+                <option value="local_command">Local Command</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Cooldown (Sec)</label>
+              <input type="number" id="ruleCooldownInput" min="2" max="600" value="30" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+          </div>
+
+          <div style="margin-bottom:12px;">
+            <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Target URL / Shell Command</label>
+            <input type="text" id="ruleTargetInput" value="http://127.0.0.1:8000/api/mock_webhook" placeholder="https://hooks.slack.com/... or https://discord.com/api/webhooks/..." style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+          </div>
+
+          <button onclick="createAlertRule()" class="btn-primary" style="padding:7px 16px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #ef4444, #f97316);">
+            Create Alert Rule
+          </button>
+        </div>
+
+        <!-- Active Rules List -->
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Active Alert Rules</span>
+            <button onclick="loadAlertRules()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh Rules</button>
+          </div>
+          <div id="rulesListContainer">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Live Audit Event Feed -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Real-Time Event Dispatch Log</span>
+            <div style="display:flex; gap:6px;">
+              <button onclick="loadAlertEvents()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh Feed</button>
+              <button onclick="clearAlertEvents()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Clear Log</button>
+            </div>
+          </div>
+          <div id="eventsListContainer" style="max-height:180px; overflow-y:auto;">
             <!-- Dynamically populated -->
           </div>
         </div>

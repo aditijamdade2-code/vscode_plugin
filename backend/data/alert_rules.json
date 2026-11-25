@@ -1,0 +1,28 @@
+[
+  {
+    "rule_id": "rule_person_safety",
+    "name": "Restricted Person Detection Alert",
+    "enabled": true,
+    "trigger_class": "person",
+    "min_confidence": 0.7,
+    "min_count": 1,
+    "channel_type": "webhook",
+    "target_url_or_cmd": "http://127.0.0.1:8000/api/mock_webhook",
+    "cooldown_seconds": 30,
+    "last_triggered_at": 0.0,
+    "created_at": "2026-11-25T12:03:16Z"
+  },
+  {
+    "rule_id": "rule_vehicle_count",
+    "name": "Traffic Volume Threshold Alert",
+    "enabled": false,
+    "trigger_class": "car",
+    "min_confidence": 0.6,
+    "min_count": 3,
+    "channel_type": "discord",
+    "target_url_or_cmd": "https://discord.com/api/webhooks/example",
+    "cooldown_seconds": 60,
+    "last_triggered_at": 0.0,
+    "created_at": "2026-11-25T12:03:16Z"
+  }
+]
