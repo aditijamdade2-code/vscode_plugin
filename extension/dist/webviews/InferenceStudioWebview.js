@@ -1729,6 +1729,9 @@ class InferenceStudioWebview {
       <button class="tab-btn \${initialTab === 'llm' ? 'active' : ''}" id="tabLlmBtn" onclick="switchTab('llm')">
         LLM Reasoning Studio
       </button>
+      <button class="tab-btn \${initialTab === 'arena' ? 'active' : ''}" id="tabArenaBtn" onclick="switchTab('arena')">
+        Model Arena & Benchmark
+      </button>
     </div>
 
     <!-- Backend Connection Config & Download Link -->
@@ -3090,6 +3093,132 @@ class InferenceStudioWebview {
 
   </div>
 
+  <!-- TAB 7: MODEL ARENA & BENCHMARK -->
+  <div id="arenaTabSection" class="main-grid" style="\${initialTab === 'arena' ? '' : 'display:none;'}">
+    
+    <!-- Left Column: Controls & Head-to-Head Config -->
+    <div class="panel">
+      <div class="panel-title">
+        <span>Head-to-Head Arena Controls</span>
+        <span class="badge-pill" style="background:rgba(192,132,252,0.2); color:#c084fc;">Dual Model Compare</span>
+      </div>
+
+      <!-- Model A & Model B Selection -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div style="background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:8px; padding:10px;">
+          <div style="font-size:0.7rem; font-weight:800; color:#38bdf8; margin-bottom:4px; text-transform:uppercase;">Model A (Baseline)</div>
+          <select id="arenaModelA" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
+            <option value="yolov8n.pt">YOLOv8 Nano (Default)</option>
+            <option value="yolov8s-worldv2.pt">YOLO-World v2</option>
+            <option value="yolov8n-seg.pt">YOLOv8 Nano Seg</option>
+            <option value="yolov8n-obb.pt">YOLOv8 Nano OBB</option>
+          </select>
+        </div>
+
+        <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.3); border-radius:8px; padding:10px;">
+          <div style="font-size:0.7rem; font-weight:800; color:#c084fc; margin-bottom:4px; text-transform:uppercase;">Model B (Challenger)</div>
+          <select id="arenaModelB" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
+            <option value="yolov8s-worldv2.pt">YOLO-World v2</option>
+            <option value="yolov8n.pt">YOLOv8 Nano</option>
+            <option value="yolov8n-seg.pt">YOLOv8 Nano Seg</option>
+            <option value="yolov8n-obb.pt">YOLOv8 Nano OBB</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Image Source Selection -->
+      <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; margin-bottom:12px;">
+        <label style="font-size:0.72rem; font-weight:700; color:#E2E8F0; display:block; margin-bottom:6px;">Test Image Selection</label>
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="arenaImagePath" placeholder="e.g. backend/tmp_det/images/train/img0.jpg" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+          <input type="file" id="arenaFileInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handleArenaFileSelect(event)" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('arenaFileInput').click()" style="padding:6px 12px; font-size:0.72rem; font-weight:700;">Browse</button>
+        </div>
+      </div>
+
+      <!-- Threshold Slider -->
+      <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
+        <span style="font-size:0.72rem; font-weight:700; color:#E2E8F0;">Confidence Threshold: <span id="arenaConfVal" style="color:#38bdf8;">0.35</span></span>
+        <input type="range" id="arenaConfSlider" min="0.05" max="0.95" step="0.05" value="0.35" oninput="document.getElementById('arenaConfVal').innerText = this.value" style="width:140px; cursor:pointer;" />
+      </div>
+
+      <!-- Actions -->
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <button type="button" id="btnRunArenaCompare" onclick="runArenaCompare()" class="btn-primary" style="flex:1; padding:9px; font-weight:800; font-size:0.78rem; background:linear-gradient(135deg, #0ea5e9, #a855f7);">
+          Run Head-to-Head Compare
+        </button>
+      </div>
+
+      <!-- Dataset Validation Benchmark Sub-Panel -->
+      <div style="background:rgba(10,14,32,0.85); border:1px dashed rgba(148,163,184,0.25); border-radius:8px; padding:12px;">
+        <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:4px;">Dataset Latency & Accuracy Benchmark</div>
+        <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:8px;">Benchmark p50/p95 latency and throughput FPS across test images.</div>
+        <input type="text" id="arenaDatasetPath" placeholder="Dataset path (e.g. backend/tmp_det/images/train or data.yaml)" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.72rem; color:#F8FAFC; margin-bottom:8px;" />
+        <button type="button" onclick="runArenaDatasetBenchmark()" class="btn-emerald" style="width:100%; padding:7px; font-size:0.75rem; font-weight:800;">
+          Run Dataset Benchmark (p50/p95/FPS)
+        </button>
+      </div>
+    </div>
+
+    <!-- Right Column: Comparative Visual Canvas & Analysis Cards -->
+    <div class="panel" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="panel-title">
+        <span>Head-to-Head Visual Arena</span>
+        <span id="arenaAgreementBadge" class="badge-pill" style="display:none; background:rgba(16,185,129,0.2); color:#10b981;">100% Agreement</span>
+      </div>
+
+      <!-- Comparison Metrics Cards (Grid of 4) -->
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+        <div style="background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:6px; padding:8px; text-align:center;">
+          <div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">Model A Latency</div>
+          <div id="arenaStatLatA" style="font-size:1.1rem; font-weight:900; color:#38bdf8; margin:2px 0;">-- ms</div>
+          <div id="arenaStatFpsA" style="font-size:0.65rem; color:#94A3B8;">-- FPS</div>
+        </div>
+        <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.3); border-radius:6px; padding:8px; text-align:center;">
+          <div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">Model B Latency</div>
+          <div id="arenaStatLatB" style="font-size:1.1rem; font-weight:900; color:#c084fc; margin:2px 0;">-- ms</div>
+          <div id="arenaStatFpsB" style="font-size:0.65rem; color:#94A3B8;">-- FPS</div>
+        </div>
+        <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); border-radius:6px; padding:8px; text-align:center;">
+          <div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">Agreements</div>
+          <div id="arenaStatAgreements" style="font-size:1.1rem; font-weight:900; color:#10b981; margin:2px 0;">--</div>
+          <div id="arenaStatAgreedPct" style="font-size:0.65rem; color:#94A3B8;">-- % match</div>
+        </div>
+        <div style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:8px; text-align:center;">
+          <div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">Disagreements</div>
+          <div id="arenaStatDisagreements" style="font-size:1.1rem; font-weight:900; color:#ef4444; margin:2px 0;">--</div>
+          <div id="arenaStatConflicts" style="font-size:0.65rem; color:#94A3B8;">-- conflicts</div>
+        </div>
+      </div>
+
+      <!-- Comparative Canvas Display (Side-by-Side or Overlaid) -->
+      <div id="arenaVisualContainer" style="flex:1; min-height:360px; background:rgba(4,6,15,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center;">
+        <div id="arenaPlaceholder" style="color:#64748B; font-size:0.8rem; text-align:center; padding:40px;">
+          Select Model A and Model B, choose a test image or dataset, and click "Run Head-to-Head Compare".
+        </div>
+        <div id="arenaDualView" style="display:none; width:100%; height:100%; grid-template-columns:1fr 1fr; gap:4px; padding:6px;">
+          <div style="position:relative; background:#000; border-radius:4px; overflow:hidden; display:flex; flex-direction:column;">
+            <div style="position:absolute; top:6px; left:6px; background:rgba(14,165,233,0.85); color:#fff; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; z-index:10;">Model A (Cyan)</div>
+            <canvas id="arenaCanvasA" style="width:100%; height:100%; object-fit:contain;"></canvas>
+          </div>
+          <div style="position:relative; background:#000; border-radius:4px; overflow:hidden; display:flex; flex-direction:column;">
+            <div style="position:absolute; top:6px; left:6px; background:rgba(168,85,247,0.85); color:#fff; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; z-index:10;">Model B (Purple)</div>
+            <canvas id="arenaCanvasB" style="width:100%; height:100%; object-fit:contain;"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Discrepancy Breakdown List -->
+      <div id="arenaDiscrepancySection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px; max-height:160px; overflow-y:auto;">
+        <div style="font-size:0.72rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Discrepancy & Outlier Log</div>
+        <div id="arenaDiscrepancyList" style="font-size:0.68rem; color:#94A3B8;">
+          No comparison run yet.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
 
@@ -3543,6 +3672,7 @@ class InferenceStudioWebview {
       const ocrSec = document.getElementById('ocrTabSection');
       const whisperSec = document.getElementById('whisperTabSection');
       const llmSec = document.getElementById('llmTabSection');
+      const arenaSec = document.getElementById('arenaTabSection');
 
       const imgBtn = document.getElementById('tabImageBtn');
       const camBtn = document.getElementById('tabWebcamBtn');
@@ -3550,6 +3680,7 @@ class InferenceStudioWebview {
       const ocrBtn = document.getElementById('tabOcrBtn');
       const whisperBtn = document.getElementById('tabWhisperBtn');
       const llmBtn = document.getElementById('tabLlmBtn');
+      const arenaBtn = document.getElementById('tabArenaBtn');
 
       if (imgSec) imgSec.style.display = 'none';
       if (camSec) camSec.style.display = 'none';
@@ -3557,6 +3688,7 @@ class InferenceStudioWebview {
       if (ocrSec) ocrSec.style.display = 'none';
       if (whisperSec) whisperSec.style.display = 'none';
       if (llmSec) llmSec.style.display = 'none';
+      if (arenaSec) arenaSec.style.display = 'none';
 
       if (imgBtn) imgBtn.classList.remove('active');
       if (camBtn) camBtn.classList.remove('active');
@@ -3564,6 +3696,7 @@ class InferenceStudioWebview {
       if (ocrBtn) ocrBtn.classList.remove('active');
       if (whisperBtn) whisperBtn.classList.remove('active');
       if (llmBtn) llmBtn.classList.remove('active');
+      if (arenaBtn) arenaBtn.classList.remove('active');
 
       if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
@@ -3584,6 +3717,9 @@ class InferenceStudioWebview {
         if (llmSec) llmSec.style.display = 'grid';
         if (llmBtn) llmBtn.classList.add('active');
         fetchLlmStatus();
+      } else if (tab === 'arena') {
+        if (arenaSec) arenaSec.style.display = 'grid';
+        if (arenaBtn) arenaBtn.classList.add('active');
       }
     }
 
@@ -6199,6 +6335,214 @@ class InferenceStudioWebview {
         }
       } catch (e) {
         console.warn('Failed to load batch jobs:', e);
+      }
+    }
+
+    let arenaLoadedImage = null;
+
+    function handleArenaFileSelect(e) {
+      if (e.target.files && e.target.files[0]) {
+        const file = e.target.files[0];
+        document.getElementById('arenaImagePath').value = file.name;
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+          arenaLoadedImage = new Image();
+          arenaLoadedImage.src = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+        showToast('Loaded arena image: ' + file.name);
+      }
+    }
+
+    async function runArenaCompare() {
+      const base = getBackendUrl();
+      const fileInput = document.getElementById('arenaFileInput');
+      const imagePath = document.getElementById('arenaImagePath') ? document.getElementById('arenaImagePath').value.trim() : '';
+      const modelA = document.getElementById('arenaModelA') ? document.getElementById('arenaModelA').value : 'yolov8n.pt';
+      const modelB = document.getElementById('arenaModelB') ? document.getElementById('arenaModelB').value : 'yolov8s-worldv2.pt';
+      const confThresh = parseFloat(document.getElementById('arenaConfSlider') ? document.getElementById('arenaConfSlider').value : '0.35') || 0.35;
+
+      let body;
+      let headers = {};
+      const apiKey = getStoredApiKey();
+      if (apiKey) headers['X-API-Key'] = apiKey;
+
+      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('model_a', modelA);
+        formData.append('model_b', modelB);
+        formData.append('conf_thresh', confThresh);
+        body = formData;
+      } else {
+        if (!imagePath) {
+          showToast('Please select or specify a test image', true);
+          return;
+        }
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify({
+          image_path: imagePath,
+          model_a: modelA,
+          model_b: modelB,
+          conf_thresh: confThresh
+        });
+      }
+
+      try {
+        showToast('Running head-to-head comparison...');
+        const btn = document.getElementById('btnRunArenaCompare');
+        if (btn) btn.disabled = true;
+
+        const res = await fetch(base + '/api/arena/compare_image', {
+          method: 'POST',
+          headers: headers,
+          body: body
+        });
+        const data = await res.json();
+        if (btn) btn.disabled = false;
+
+        if (data.status === 'success') {
+          showToast('Comparison completed!');
+          displayArenaResults(data);
+          fetchCreditStatus();
+        } else {
+          showToast('Comparison failed: ' + (data.message || 'Unknown error'), true);
+        }
+      } catch (e) {
+        const btn = document.getElementById('btnRunArenaCompare');
+        if (btn) btn.disabled = false;
+        showToast('Compare error: ' + e.message, true);
+      }
+    }
+
+    function displayArenaResults(data) {
+      const ph = document.getElementById('arenaPlaceholder');
+      const dualView = document.getElementById('arenaDualView');
+      if (ph) ph.style.display = 'none';
+      if (dualView) dualView.style.display = 'grid';
+
+      const latA = document.getElementById('arenaStatLatA');
+      const fpsA = document.getElementById('arenaStatFpsA');
+      const latB = document.getElementById('arenaStatLatB');
+      const fpsB = document.getElementById('arenaStatFpsB');
+      const statAgreed = document.getElementById('arenaStatAgreements');
+      const statAgreedPct = document.getElementById('arenaStatAgreedPct');
+      const statDisagreed = document.getElementById('arenaStatDisagreements');
+      const statConflicts = document.getElementById('arenaStatConflicts');
+      const badge = document.getElementById('arenaAgreementBadge');
+
+      if (latA && data.model_a) latA.innerText = data.model_a.latency_ms + ' ms';
+      if (fpsA && data.model_a) fpsA.innerText = data.model_a.fps + ' FPS';
+      if (latB && data.model_b) latB.innerText = data.model_b.latency_ms + ' ms';
+      if (fpsB && data.model_b) fpsB.innerText = data.model_b.fps + ' FPS';
+
+      if (data.comparison) {
+        if (statAgreed) statAgreed.innerText = data.comparison.agreement_count;
+        if (statAgreedPct) statAgreedPct.innerText = data.comparison.agreement_rate_percent + '% match';
+        if (statDisagreed) statDisagreed.innerText = (data.comparison.only_in_a_count + data.comparison.only_in_b_count);
+        if (statConflicts) statConflicts.innerText = data.comparison.class_conflict_count + ' conflicts';
+
+        if (badge) {
+          badge.style.display = 'inline-block';
+          badge.innerText = data.comparison.agreement_rate_percent + '% Agreement';
+        }
+
+        const logCont = document.getElementById('arenaDiscrepancyList');
+        if (logCont) {
+          let items = [];
+          if (data.comparison.class_conflicts) {
+            data.comparison.class_conflicts.forEach(c => {
+              items.push('<div style="color:#f59e0b; margin-bottom:2px;">• Class Conflict: Model A detected "' + c.class_a + '" vs Model B detected "' + c.class_b + '" (IoU: ' + c.iou + ')</div>');
+            });
+          }
+          if (data.comparison.only_in_a) {
+            data.comparison.only_in_a.forEach(d => {
+              items.push('<div style="color:#38bdf8; margin-bottom:2px;">• Only in Model A: ' + d.class_name + ' (' + d.confidence + ')</div>');
+            });
+          }
+          if (data.comparison.only_in_b) {
+            data.comparison.only_in_b.forEach(d => {
+              items.push('<div style="color:#c084fc; margin-bottom:2px;">• Only in Model B: ' + d.class_name + ' (' + d.confidence + ')</div>');
+            });
+          }
+          logCont.innerHTML = items.length > 0 ? items.join('') : '<div style="color:#10b981;">100% Agreement - No discrepancies detected!</div>';
+        }
+      }
+
+      const imgToDraw = arenaLoadedImage || new Image();
+      if (!arenaLoadedImage) {
+        imgToDraw.src = getBackendUrl() + '/static/samples/sample_containers.jpg';
+      }
+      imgToDraw.onload = function() {
+        renderCanvasDetections('arenaCanvasA', imgToDraw, data.model_a ? data.model_a.detections : [], '#38bdf8');
+        renderCanvasDetections('arenaCanvasB', imgToDraw, data.model_b ? data.model_b.detections : [], '#c084fc');
+      };
+      if (imgToDraw.complete) {
+        renderCanvasDetections('arenaCanvasA', imgToDraw, data.model_a ? data.model_a.detections : [], '#38bdf8');
+        renderCanvasDetections('arenaCanvasB', imgToDraw, data.model_b ? data.model_b.detections : [], '#c084fc');
+      }
+    }
+
+    function renderCanvasDetections(canvasId, image, detections, strokeColor) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas || !image) return;
+      canvas.width = image.naturalWidth || image.width || 640;
+      canvas.height = image.naturalHeight || image.height || 640;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = strokeColor;
+      ctx.font = '14px sans-serif';
+
+      (detections || []).forEach(d => {
+        if (d.xyxy && d.xyxy.length >= 4) {
+          const x = d.xyxy[0];
+          const y = d.xyxy[1];
+          const w = d.xyxy[2] - d.xyxy[0];
+          const h = d.xyxy[3] - d.xyxy[1];
+          ctx.strokeRect(x, y, w, h);
+
+          const label = d.class_name + ' ' + (d.confidence || '');
+          ctx.fillStyle = strokeColor;
+          ctx.fillRect(x, Math.max(0, y - 20), ctx.measureText(label).width + 8, 20);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(label, x + 4, Math.max(14, y - 5));
+        }
+      });
+    }
+
+    async function runArenaDatasetBenchmark() {
+      const base = getBackendUrl();
+      const modelA = document.getElementById('arenaModelA') ? document.getElementById('arenaModelA').value : 'yolov8n.pt';
+      const modelB = document.getElementById('arenaModelB') ? document.getElementById('arenaModelB').value : '';
+      const datasetPath = document.getElementById('arenaDatasetPath') ? document.getElementById('arenaDatasetPath').value.trim() : '';
+
+      try {
+        showToast('Executing dataset benchmark evaluation...');
+        const res = await fetch(base + '/api/arena/benchmark', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model_a: modelA,
+            model_b: modelB || null,
+            dataset_path: datasetPath || null,
+            max_images: 30
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          const rep = data.report || (data.model_a ? data.model_a : null);
+          if (rep) {
+            showToast('Benchmark complete! p50 Latency: ' + rep.p50_latency_ms + 'ms (' + rep.throughput_fps + ' FPS)');
+          } else {
+            showToast('Benchmark completed!');
+          }
+        } else {
+          showToast('Benchmark failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Benchmark error: ' + e.message, true);
       }
     }
 

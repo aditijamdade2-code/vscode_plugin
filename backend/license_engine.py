@@ -62,6 +62,11 @@ CREDIT_COSTS: Dict[str, Dict[str, Any]] = {
         "cost": 5,
         "label": "Batch Auto-Annotation & Dataset Pipeline",
         "unit": "per batch job"
+    },
+    "model_arena": {
+        "cost": 2,
+        "label": "Head-to-Head Model Arena & Benchmark",
+        "unit": "per evaluation run"
     }
 }
 

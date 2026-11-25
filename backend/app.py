@@ -57,6 +57,7 @@ from arenesha_engine import (
 import license_engine
 import telemetry_engine
 import batch_annotation_engine
+import benchmark_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -1716,6 +1717,111 @@ def api_batch_send_to_training():
         })
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# =============================================================================
+# MODEL ARENA, HEAD-TO-HEAD COMPARISON & LATENCY BENCHMARK ENDPOINTS
+# =============================================================================
+
+@app.route("/api/arena/compare_image", methods=["POST", "OPTIONS"])
+def api_arena_compare_image():
+    """Execute head-to-head model comparison on an image analyzing agreements and discrepancies."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    quota_resp, quota_tel = check_api_quota("model_arena")
+    if quota_resp is not None:
+        return quota_resp
+
+    try:
+        image_path = None
+        if "file" in request.files:
+            file_obj = request.files["file"]
+            if file_obj and file_obj.filename:
+                upload_dir = os.path.join(_backend_dir, "data", "uploads", "arena")
+                os.makedirs(upload_dir, exist_ok=True)
+                save_path = os.path.join(upload_dir, f"{int(time.time())}_{file_obj.filename}")
+                file_obj.save(save_path)
+                image_path = save_path
+
+        data = request.form.to_dict() if request.form else (request.get_json(silent=True) or {})
+        if not image_path:
+            image_path = data.get("image_path")
+
+        if not image_path or not os.path.exists(image_path):
+            return jsonify({"status": "error", "message": f"Image file not found: {image_path}"}), 400
+
+        model_a = data.get("model_a", "yolov8n.pt")
+        model_b = data.get("model_b", "yolov8s-worldv2.pt")
+        conf_thresh = float(data.get("conf_thresh", 0.35))
+        iou_thresh = float(data.get("iou_thresh", 0.50))
+        imgsz = int(data.get("imgsz", 640))
+
+        result = benchmark_engine.compare_models_single_image(
+            image_path=image_path,
+            model_a_path=model_a,
+            model_b_path=model_b,
+            conf_thresh=conf_thresh,
+            iou_thresh=iou_thresh,
+            imgsz=imgsz
+        )
+        result["telemetry"] = quota_tel
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/arena/benchmark", methods=["POST", "OPTIONS"])
+def api_arena_benchmark():
+    """Run validation benchmark evaluating latency percentiles and detection volume across a dataset."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    quota_resp, quota_tel = check_api_quota("model_arena")
+    if quota_resp is not None:
+        return quota_resp
+
+    try:
+        data = request.get_json(silent=True) or {}
+        model_a = data.get("model_a", "yolov8n.pt")
+        model_b = data.get("model_b")
+        dataset_path = data.get("dataset_path") or os.path.join(_backend_dir, "tmp_det", "images", "train")
+        conf_thresh = float(data.get("conf_thresh", 0.35))
+        max_images = int(data.get("max_images", 40))
+
+        if not os.path.exists(dataset_path):
+            return jsonify({"status": "error", "message": f"Dataset path not found: {dataset_path}"}), 400
+
+        if model_b:
+            result = benchmark_engine.compare_models_benchmark(
+                model_a_path=model_a,
+                model_b_path=model_b,
+                dataset_path=dataset_path,
+                conf_thresh=conf_thresh,
+                max_images=max_images
+            )
+        else:
+            single_report = benchmark_engine.run_dataset_benchmark(
+                model_path=model_a,
+                dataset_path=dataset_path,
+                conf_thresh=conf_thresh,
+                max_images=max_images
+            )
+            result = {"status": "success", "report": single_report}
+
+        result["telemetry"] = quota_tel
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/arena/benchmarks", methods=["GET", "OPTIONS"])
+def api_arena_benchmarks_list():
+    """Retrieve history of saved benchmark evaluations."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    reports = benchmark_engine.list_saved_benchmarks(limit=25)
+    return jsonify({"status": "success", "reports": reports, "total": len(reports)})
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])
