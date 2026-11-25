@@ -1,186 +1,207 @@
-# Lyra AI — End-to-End YOLOv8-OBB Training & VS Code Extension Platform
+# Lyra AI Platform -- End-to-End Edge & GPU AI Studio
 
-A complete, production-ready developer platform connecting **Label Studio (Docker)**, **YOLOv8-OBB (Oriented Bounding Boxes)** GPU/CPU training, live telemetry monitoring, and visual inference inspection directly inside **Visual Studio Code**.
+A production-ready AI developer suite and VS Code extension connecting **Computer Vision (YOLOv8 Detection, Segmentation, Pose, OBB, YOLO-World)**, **Whisper Neural Speech Transcription**, **Local LLM Document Reasoning**, **Dataset Training & Preflight Profiling**, and **Edge Quantization & Model Optimization (ONNX / OpenVINO / TorchScript)** directly inside Visual Studio Code and a local web studio.
 
 ---
 
-## 📁 Project Architecture
+## Quick Navigation
+- [GPU Machine Deployment Guide (NVIDIA CUDA)](#gpu-machine-deployment-guide-nvidia-cuda)
+- [Complete Step-by-Step GPU Setup](#complete-step-by-step-gpu-setup-ubuntu--linux)
+- [Project Architecture](#project-architecture)
+- [1-Click Local Launch (Windows / Linux / macOS)](#1-click-local-launch)
+- [VS Code Extension Installation (v1.3.4)](#vs-code-extension-installation-v134)
+- [Dedicated GPU Deployment Guide](DEPLOYMENT_GPU.md)
+
+---
+
+## GPU Machine Deployment Guide (NVIDIA CUDA)
+
+When cloning this repository onto an **NVIDIA GPU machine** (Ubuntu 20.04/22.04/24.04 Linux or Windows 10/11 with RTX/GTX/A100/T4 GPUs):
+
+### Automated 1-Click GPU Setup
+
+#### On Ubuntu / Debian Linux:
+```bash
+# 1. Clone the repository
+git clone https://github.com/arenesha/VsCode_demo.git
+cd VsCode_demo
+
+# 2. Grant script permissions and run automated GPU setup
+chmod +x *.sh
+./setup_gpu.sh
+
+# 3. Launch the backend server
+./run_backend.sh
+```
+
+#### On Windows (NVIDIA GPU):
+```cmd
+:: 1. Clone the repository
+git clone https://github.com/arenesha/VsCode_demo.git
+cd VsCode_demo
+
+:: 2. Run automated GPU setup
+setup_gpu.bat
+
+:: 3. Launch the backend server
+run_backend.bat
+```
+
+---
+
+## Complete Step-by-Step GPU Setup (Ubuntu / Linux)
+
+If you prefer installing step by step or are setting up on a remote cloud GPU instance (RunPod, Lambda Labs, AWS EC2, GCP, Azure), follow these exact commands:
+
+### Step 1: Check NVIDIA Driver & GPU Availability
+```bash
+nvidia-smi
+```
+Confirm your driver version (recommended: >= 525) and GPU name.
+
+### Step 2: Install System Packages
+```bash
+sudo apt update && sudo apt install -y \
+    python3 \
+    python3-pip \
+    python3-venv \
+    git \
+    curl \
+    libgl1 \
+    libglib2.0-0 \
+    ffmpeg
+```
+
+### Step 3: Clone the Repository
+```bash
+git clone https://github.com/arenesha/VsCode_demo.git
+cd VsCode_demo
+```
+
+### Step 4: Create and Activate Python Virtual Environment
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip setuptools wheel
+```
+
+### Step 5: Install CUDA PyTorch & Suite Dependencies
+```bash
+pip install -r backend/requirements-gpu.txt
+```
+*(This installs PyTorch with CUDA 12.4 acceleration, Ultralytics, Flask, OpenCV, EasyOCR, Whisper, Transformers, ONNX, and ONNX Runtime GPU).*
+
+### Step 6: Verify CUDA in Python
+```bash
+python -c "
+import torch
+print('CUDA Available:', torch.cuda.is_available())
+if torch.cuda.is_available():
+    print('GPU Device Name:', torch.cuda.get_device_name(0))
+    print('Device Count   :', torch.cuda.device_count())
+    print('VRAM           :', round(torch.cuda.get_device_properties(0).total_memory / (1024**3), 2), 'GB')
+"
+```
+
+### Step 7: Start the Lyra AI Backend Server
+```bash
+python backend/app.py
+```
+The server will bind to `http://0.0.0.0:8000` and automatically allocate all inference, training, Whisper, and LLM tensors to `cuda:0`.
+
+---
+
+## How to Access the Studio on a GPU Machine
+
+### Option A: Local Browser Access
+If the GPU machine is your local workstation:
+- Open your browser to: `http://localhost:8000`
+
+### Option B: Remote Cloud GPU via SSH Tunnel
+If your GPU machine is running on a remote cloud server:
+```bash
+# Run this on your local laptop / client machine:
+ssh -L 8000:localhost:8000 user@<GPU_INSTANCE_IP>
+```
+Then open `http://localhost:8000` in your local browser.
+
+### Option C: Built-in Zero-Config Public HTTPS Tunnel
+Run the included tunnel script on the GPU server:
+- Linux: `./share_link.sh`
+- Windows: `share_link.bat` or `.\share_link.ps1`
+
+This prints a secure public HTTPS link (e.g. `https://xxxx.loca.lt`) accessible from anywhere.
+
+---
+
+## VS Code Extension Installation (v1.3.4)
+
+The repository provides the pre-compiled extension package: `extension/lyra-ai-1.3.4.vsix`.
+
+### CLI Installation:
+```bash
+code --install-extension extension/lyra-ai-1.3.4.vsix --force
+```
+
+### GUI Installation:
+1. Open VS Code.
+2. Press `Ctrl+Shift+X` (Extensions view).
+3. Click the `...` menu (Views and More Actions) in the top-right corner of the Extensions pane.
+4. Select **Install from VSIX...**.
+5. Select `extension/lyra-ai-1.3.4.vsix`.
+6. Open Command Palette (`Ctrl+Shift+P`), type **`Lyra AI: Launch Studio`**, and press Enter.
+
+---
+
+## Project Architecture
 
 ```
 vs_code_plugin_for_lyra/
-├── backend/                               # Lyra AI Engine & Training Platform
-│   ├── app/
-│   │   ├── core/                          # Compute & GPU Detection (PyTorch CUDA vs CPU)
-│   │   ├── services/                      # Dataset Ingestion, YOLOv8-OBB Training, Inference
-│   │   ├── static/                        # Synchronized Web Dashboard (HTML/CSS/JS)
-│   │   └── main.py                        # FastAPI REST API + Server-Sent Events (SSE)
-│   ├── data/
-│   │   ├── datasets/                      # Label Studio exports & demo datasets
-│   │   ├── runs/obb/                      # 100-Epoch checkpoints & best.pt weights
-│   │   └── uploads/                       # Annotated inference outputs
-│   └── requirements.txt
-│
-├── extension/                             # VS Code Extension (Client)
-│   ├── src/
-│   │   ├── providers/                     # Sidebar TreeViews (Devices, Datasets, Jobs, Models)
-│   │   ├── webviews/                      # Training Dashboard & OBB Visualizer
-│   │   ├── apiClient.ts                   # Native HTTP API Client
-│   │   └── extension.ts                   # Extension Activation
-│   ├── resources/icon.svg                 # Activity Bar Branding
-│   ├── lyra-ai-1.0.0.vsix                 # Pre-packaged Installable Extension
-│   └── package.json
-│
-├── run_backend.bat                        # 1-Click Launch Script for Backend
-└── README.md
+|-- backend/
+|   |-- app.py                     # Primary REST API (Inference, Training, Speech, LLM, Export)
+|   |-- arenesha_engine.py         # Multi-device hardware detection (CUDA, MPS, CPU) & YOLO pipeline
+|   |-- export_engine.py           # Edge quantization suite (ONNX, OpenVINO, TorchScript)
+|   |-- llm_engine.py              # Local neural LLM engine (TinyLlama, GPT-2, Context ingestion)
+|   |-- preflight_engine.py        # Hardware fit profiling & training duration estimator
+|   |-- whisper_engine.py          # Offline Whisper speech transcription & SRT/VTT export
+|   |-- templates/index.html       # Cyber-glassmorphic unified studio UI
+|   |-- requirements-gpu.txt       # CUDA 12.4 PyTorch & GPU dependencies
+|   |-- requirements.txt           # Multi-platform CPU fallback requirements
+|-- extension/
+|   |-- src/
+|   |   |-- extension.ts           # Extension entry point & command registration
+|   |   |-- webviews/              # Webview panels (Studio, Chat, Training)
+|   |   |-- services/              # Chat & backend communication clients
+|   |-- lyra-ai-1.3.4.vsix         # Compiled, installable VS Code extension
+|   |-- package.json               # Extension manifest (v1.3.4)
+|-- setup_gpu.sh                   # 1-Click GPU setup for Ubuntu / Linux
+|-- setup_gpu.bat                  # 1-Click GPU setup for Windows
+|-- run_backend.sh                 # Backend server launcher for Linux / macOS
+|-- run_backend.bat                # Backend server launcher for Windows
+|-- DEPLOYMENT_GPU.md              # In-depth GPU troubleshooting & production guide
+|-- README.md                      # Primary project documentation
 ```
 
 ---
 
-## ⚡ Fastest 1-Click Launch (Run 1 Master Script)
+## Key AI Modules & Capabilities
 
-You can launch and manage everything with **1 master script**:
+1. **Inference Studio**:
+   - YOLOv8 Object Detection, Segmentation, Pose Estimation, Oriented Bounding Boxes (OBB), and YOLO-World open-vocabulary zero-shot prompt detection.
+   - Real-time webcam stream and batch image inspection.
 
-| Operating System | Command / Action |
-| :--- | :--- |
-| **Windows** | Double-click **`how_to_run.bat`** *(or run `python how_to_run.py`)* |
-| **macOS & Linux** | Run **`./how_to_run.sh`** *(or run `python3 how_to_run.py`)* |
+2. **Model Training & Preflight Profiling**:
+   - Automated hardware fit analyzer (RAM, VRAM, disk headroom).
+   - Training duration estimator with live progression telemetry.
 
-**What this 1 script does automatically:**
-- Auto-verifies and installs dependencies if missing
-- Releases Port 8000 cross-platform
-- Optionally installs the VS Code extension
-- Starts the Lyra CPU backend engine
-- Automatically opens the web studio in your default browser!
+3. **Whisper Speech Studio**:
+   - Offline, local speech-to-text audio transcription powered by OpenAI Whisper.
+   - Generates full transcripts, timestamped segments, Subtitles (`.SRT`), WebVTT (`.VTT`), and JSON metadata.
 
----
+4. **LLM Document Reasoning**:
+   - Integrated local LLM engine supporting document ingestion (PDF, text, transcript, OCR text) and contextual query generation.
 
-## 🌐 Option 1: Zero-Plugin Live Sharing (Send Them a Link!)
-
-If the other person cannot or does not want to install any `.vsix` plugin files:
-1. Run the share link script:
-   * **macOS & Linux**: `./share_link.sh`
-   * **Windows**: Double-click `share_link.bat` (or in PowerShell run `.\share_link.ps1`)
-2. It automatically creates a secure public HTTPS link (e.g. `https://xxxx.loca.lt`) and copies it to your clipboard.
-3. Send the link to the other person.
-4. **How they open it in their VS Code in 5 seconds:**
-   * In their VS Code, press **`Ctrl + Shift + P`** (or **`Cmd + Shift + P`** on Mac).
-   * Type **`Simple Browser: Show`** and press **Enter**.
-   * Paste the link!
-   * The complete **Lyra AI Platform**, **YOLO Inference Studio**, and **Chatbot** will open and run right inside their VS Code editor tab!
-
----
-
-## 🚀 Option 2: Running Locally (Windows, macOS & Linux)
-
-### Step 1: Automated Environment Setup
-* **macOS & Linux**:
-  ```bash
-  chmod +x *.sh
-  ./setup.sh
-  ```
-  *(Creates virtualenv, installs Apple Silicon / Intel PyTorch or Linux CPU PyTorch, and sets script permissions)*
-
-* **Windows**:
-  ```bash
-  python -m venv venv
-  venv\Scripts\activate
-  pip install -r backend\requirements.txt
-  ```
-
-### Step 2: Start the Backend Server
-* **macOS & Linux**:
-  ```bash
-  ./run_backend.sh
-  # Or use the universal Python launcher:
-  python3 run_app.py
-  ```
-* **Windows**:
-  ```bash
-  run_backend.bat
-  # Or in PowerShell:
-  .\run_backend.ps1
-  # Or use the universal Python launcher:
-  python run_app.py
-  ```
-* **Web Dashboard**: [http://127.0.0.1:8000](http://127.0.0.1:8000)
-
-### Step 3: Install the VS Code Plugin
-* **macOS & Linux**:
-  ```bash
-  ./install_plugin.sh
-  ```
-* **Windows**:
-  ```bash
-  install_plugin.bat
-  ```
-*(Alternatively, in VS Code: press `Ctrl+Shift+P` / `Cmd+Shift+P` ➔ select **Extensions: Install from VSIX...** ➔ choose `lyra-ai-1.1.0.vsix`).*
-
-### Step 3: Use the Extension in VS Code
-1. Click the **Lyra AI** icon in the VS Code Activity Bar (left sidebar).
-2. Check the **Compute & Execution Engine** view — it confirms connection to `http://127.0.0.1:8000` on **Host CPU**.
-3. Under **Dataset & Label Studio**, click **"Generate Demo YOLO-OBB Dataset"** (or select your exported folder from Label Studio).
-4. Click **"Open Training Studio (100 Epochs)"**:
-   - Set Epochs to **100**.
-   - Keep **"Demo Fast Mode"** checked if you want to showcase the 100-epoch progression in 30 seconds for live meetings, or uncheck it for full real compute.
-   - Click **"▶ Start 100 Epochs Training"**.
-   - Watch live loss curves, mAP50 convergence, and logs stream in real time!
-5. Upon reaching Epoch 100, click **"Proceed to Inference Studio"**:
-   - Select a test image.
-   - Click **"✦ Run OBB Inference"**.
-   - View the test image with **oriented (rotated) bounding box polygons** rendered with class labels and confidence percentages!
-
----
-
-## ⚡ Running on Your Ubuntu 22.04 NVIDIA RTX GPU Machine
-
-When cloning this repository to your **Ubuntu 22.04 RTX GPU machine**, follow these 3 simple steps:
-
-### 1. Setup the GPU Environment
-```bash
-git clone <YOUR-REPO-URL>
-cd vs_code_plugin_for_lyra
-chmod +x *.sh
-./setup_gpu.sh
-```
-*What this does automatically:*
-- Detects your NVIDIA RTX GPU via `nvidia-smi`
-- Creates Python virtual environment (`./venv`)
-- Installs PyTorch with CUDA 12.4 acceleration (`backend/requirements-gpu.txt`)
-- Runs a CUDA verification test displaying your GPU model and VRAM
-
-### 2. Start the GPU Backend Engine
-```bash
-./run_backend.sh
-# (or directly via Python):
-python3 run_app.py
-```
-*The engine boots on `http://0.0.0.0:8000` with full CUDA acceleration active.*
-
-### 3. Connect from Your Client Machine / VS Code
-* **Option A: Web Browser**  
-  Open `http://<GPU_MACHINE_IP>:8000` from any laptop/browser on the network.
-* **Option B: VS Code Extension**  
-  In your local VS Code:
-  1. Click the **Lyra AI** sidebar -> click the plug icon (or press `Ctrl+Shift+P` -> run `Lyra: Configure Backend Connection`).
-  2. Enter: `http://<GPU_MACHINE_IP>:8000` (or your public tunnel URL from `./share_link.sh`).
-  3. The status bar immediately updates to:  
-     `Lyra: GPU (NVIDIA GeForce RTX ...)`
-  4. All inference runs in ~3ms on CUDA, and custom model training runs at maximum GPU throughput!
-
----
-
-## How to Deliver to End-Users
-
-### Model 1: Remote GPU Host (Recommended for Protecting IP & Model Weights)
-1. Keep the backend and `.pt` model weights running on your GPU machine.
-2. Send the client only the pre-packaged VS Code extension: `lyra-ai-1.1.0.vsix`.
-3. Client installs the VSIX in VS Code:
-   - Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`) -> `...` menu -> **Install from VSIX...** -> select `lyra-ai-1.1.0.vsix`.
-   - Set backend URL via `Ctrl+Shift+P` -> `Lyra: Configure Backend Connection` -> `http://<GPU_IP>:8000` or `https://<TUNNEL_URL>`.
-
-### Model 2: Self-Hosted / Local Run (Client Runs on Their Own Hardware)
-1. Send the client the complete zipped package.
-2. Client runs:
-   - **Windows**: Double-click `install_plugin.bat`, then double-click `how_to_run.bat`.
-   - **Linux / macOS**: Run `./install_plugin.sh`, then run `./how_to_run.sh`.
-3. Hardware auto-detection automatically selects their local NVIDIA GPU or multi-core CPU.
+5. **Edge Quantization & Model Optimization Export Suite**:
+   - One-click export to **ONNX Runtime**, **TorchScript (C++ LibTorch)**, and **Intel OpenVINO IR**.
+   - Automated side-by-side latency benchmarking comparing baseline PyTorch vs exported runtime.
+   - Self-contained edge deployment bundles (`.zip`) with zero-dependency standalone runner (`infer_edge.py`).

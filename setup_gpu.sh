@@ -22,7 +22,7 @@ echo ""
 # 1. Verify NVIDIA Driver & GPU
 echo "[1/5] Checking NVIDIA GPU hardware..."
 if command -v nvidia-smi >/dev/null 2>&1; then
-  echo "✓ NVIDIA Driver detected:"
+  echo "[OK] NVIDIA Driver detected:"
   nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv,noheader
   echo ""
 else
@@ -41,7 +41,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   echo "[ERROR] Python 3 is not installed. Run: sudo apt install -y python3 python3-pip python3-venv"
   exit 1
 fi
-echo "✓ Found $($PYTHON_BIN --version)"
+echo "[OK] Found $($PYTHON_BIN --version)"
 
 # 3. Create or reuse virtual environment
 echo "[3/5] Setting up Python virtual environment..."
@@ -70,7 +70,7 @@ if torch.cuda.is_available():
     props = torch.cuda.get_device_properties(0)
     print('VRAM:            ', round(props.total_memory / (1024**3), 2), 'GB')
     print('CUDA Version:    ', torch.version.cuda)
-    print('✓ NVIDIA GPU ACCELERATION IS ACTIVE AND READY!')
+    print('[OK] NVIDIA GPU ACCELERATION IS ACTIVE AND READY!')
 else:
     print('[!] CUDA is not active. PyTorch will run in CPU fallback mode.')
 print('--------------------------------------------------------')
@@ -81,7 +81,7 @@ chmod +x "$ROOT_DIR"/*.sh 2>/dev/null || true
 
 echo ""
 echo "========================================================================"
-echo "✓ Setup Complete! Lyra GPU Platform is ready on your machine."
+echo "[OK] Setup Complete! Lyra GPU Platform is ready on your machine."
 echo "========================================================================"
 echo ""
 echo "How to start the GPU Engine:"
