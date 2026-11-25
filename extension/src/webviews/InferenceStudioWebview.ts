@@ -1794,6 +1794,9 @@ export class InferenceStudioWebview {
         <span id="creditsValText">Credits: 100</span>
         <span style="font-size: 10px; opacity: 0.8; background: rgba(16,185,129,0.25); padding: 1px 5px; border-radius: 4px;">Top Up</span>
       </button>
+      <button id="batchAnnotateBtn" class="btn-secondary" onclick="openBatchModal()" style="background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.45); color: #c084fc; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="High-Throughput Batch Processing & AI Auto-Annotation">
+        <span>Batch Auto-Annotate</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -6030,6 +6033,223 @@ export class InferenceStudioWebview {
       }
     }
 
+    let currentBatchJobId = null;
+    let batchPollTimer = null;
+
+    function openBatchModal() {
+      const modal = document.getElementById('batchAnnotateModal');
+      if (modal) modal.style.display = 'flex';
+      loadBatchJobs();
+    }
+
+    function closeBatchModal() {
+      const modal = document.getElementById('batchAnnotateModal');
+      if (modal) modal.style.display = 'none';
+      if (batchPollTimer) {
+        clearInterval(batchPollTimer);
+        batchPollTimer = null;
+      }
+    }
+
+    async function startBatchAutoAnnotation() {
+      const base = getBackendUrl();
+      const sourcePath = document.getElementById('batchSourceInput') ? document.getElementById('batchSourceInput').value.trim() : '';
+      const fileInput = document.getElementById('batchFileInput');
+      const modelWeights = document.getElementById('batchModelSelect') ? document.getElementById('batchModelSelect').value : 'yolov8n.pt';
+      const confThresh = parseFloat(document.getElementById('batchConfInput') ? document.getElementById('batchConfInput').value : '0.35') || 0.35;
+      const iouThresh = 0.50;
+      const trainRatio = parseFloat(document.getElementById('batchTrainRatio') ? document.getElementById('batchTrainRatio').value : '0.70') || 0.70;
+      const valRatio = parseFloat(document.getElementById('batchValRatio') ? document.getElementById('batchValRatio').value : '0.20') || 0.20;
+      const testRatio = parseFloat(document.getElementById('batchTestRatio') ? document.getElementById('batchTestRatio').value : '0.10') || 0.10;
+      const activeLearning = document.getElementById('batchActiveLearning') ? document.getElementById('batchActiveLearning').checked : true;
+
+      let body;
+      let headers = {};
+      const apiKey = getStoredApiKey();
+      if (apiKey) headers['X-API-Key'] = apiKey;
+
+      if (fileInput && fileInput.files && fileInput.files.length > 0) {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('model_weights', modelWeights);
+        formData.append('conf_thresh', confThresh);
+        formData.append('iou_thresh', iouThresh);
+        formData.append('train_ratio', trainRatio);
+        formData.append('val_ratio', valRatio);
+        formData.append('test_ratio', testRatio);
+        formData.append('active_learning', activeLearning ? 'true' : 'false');
+        body = formData;
+      } else {
+        if (!sourcePath) {
+          showToast('Please enter a directory path or select a zip archive', true);
+          return;
+        }
+        headers['Content-Type'] = 'application/json';
+        body = JSON.stringify({
+          source_input: sourcePath,
+          model_weights: modelWeights,
+          conf_thresh: confThresh,
+          iou_thresh: iouThresh,
+          train_ratio: trainRatio,
+          val_ratio: valRatio,
+          test_ratio: testRatio,
+          active_learning: activeLearning
+        });
+      }
+
+      try {
+        showToast('Starting batch auto-annotation pipeline...');
+        const btn = document.getElementById('btnStartBatch');
+        if (btn) btn.disabled = true;
+
+        const res = await fetch(base + '/api/batch/start', {
+          method: 'POST',
+          headers: headers,
+          body: body
+        });
+        const data = await res.json();
+        if (btn) btn.disabled = false;
+
+        if (data.status === 'success') {
+          showToast('Batch job initiated!');
+          currentBatchJobId = data.job.job_id;
+          displayBatchProgress(data.job);
+          if (batchPollTimer) clearInterval(batchPollTimer);
+          batchPollTimer = setInterval(() => pollBatchJob(currentBatchJobId), 1500);
+          fetchCreditStatus();
+        } else {
+          showToast('Batch failed: ' + (data.message || 'Unknown error'), true);
+        }
+      } catch (e) {
+        const btn = document.getElementById('btnStartBatch');
+        if (btn) btn.disabled = false;
+        showToast('Batch error: ' + e.message, true);
+      }
+    }
+
+    async function pollBatchJob(jobId) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/batch/status/' + jobId);
+        const data = await res.json();
+        if (data.status === 'success' && data.job) {
+          displayBatchProgress(data.job);
+          if (data.job.status === 'completed' || data.job.status === 'failed' || data.job.status === 'cancelled') {
+            if (batchPollTimer) {
+              clearInterval(batchPollTimer);
+              batchPollTimer = null;
+            }
+            if (data.job.status === 'completed') {
+              showToast('Batch auto-annotation completed!');
+              loadBatchJobs();
+            } else if (data.job.status === 'failed') {
+              showToast('Batch failed: ' + (data.job.error || 'Error'), true);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('Batch poll error:', e);
+      }
+    }
+
+    function displayBatchProgress(job) {
+      const sec = document.getElementById('batchActiveJobSection');
+      if (sec) sec.style.display = 'block';
+
+      const bar = document.getElementById('batchProgressBar');
+      if (bar) bar.style.width = (job.progress || 0) + '%';
+
+      const pct = document.getElementById('batchProgressText');
+      if (pct) pct.innerText = (job.progress || 0) + '%';
+
+      const statStatus = document.getElementById('batchStatStatus');
+      if (statStatus) {
+        statStatus.innerText = String(job.status || 'pending').toUpperCase();
+        statStatus.style.color = job.status === 'completed' ? '#10b981' : (job.status === 'failed' ? '#ef4444' : '#38bdf8');
+      }
+
+      const statProc = document.getElementById('batchStatProcessed');
+      if (statProc) statProc.innerText = (job.processed_images || 0) + ' / ' + (job.total_images || 0);
+
+      const statFps = document.getElementById('batchStatFps');
+      if (statFps) statFps.innerText = (job.fps || 0) + ' FPS';
+
+      const statDet = document.getElementById('batchStatDetections');
+      if (statDet) statDet.innerText = (job.total_detections || 0) + ' objects';
+
+      const dlBtn = document.getElementById('batchDownloadZipBtn');
+      const trainBtn = document.getElementById('batchSendTrainBtn');
+      if (job.status === 'completed' && job.zip_path) {
+        if (dlBtn) {
+          dlBtn.style.display = 'inline-flex';
+          dlBtn.onclick = () => window.open(getBackendUrl() + '/api/batch/download/' + job.job_id, '_blank');
+        }
+        if (trainBtn) {
+          trainBtn.style.display = 'inline-flex';
+          trainBtn.onclick = () => sendBatchToTraining(job.job_id);
+        }
+      } else {
+        if (dlBtn) dlBtn.style.display = 'none';
+        if (trainBtn) trainBtn.style.display = 'none';
+      }
+    }
+
+    async function sendBatchToTraining(jobId) {
+      const base = getBackendUrl();
+      try {
+        showToast('Deploying auto-annotated dataset to training workspace...');
+        const res = await fetch(base + '/api/batch/send_to_training', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ job_id: jobId })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Dataset ready! Switching to Training tab...');
+          closeBatchModal();
+          switchTab('train');
+          const trainInput = document.getElementById('trainDatasetPath');
+          if (trainInput && data.data && data.data.data_yaml) {
+            trainInput.value = data.data.data_yaml;
+          }
+        } else {
+          showToast('Failed to deploy dataset: ' + data.message, true);
+        }
+      } catch (e) {
+        showToast('Deployment error: ' + e.message, true);
+      }
+    }
+
+    async function loadBatchJobs() {
+      const base = getBackendUrl();
+      const listCont = document.getElementById('batchJobsHistoryList');
+      if (!listCont) return;
+      try {
+        const res = await fetch(base + '/api/batch/jobs');
+        const data = await res.json();
+        if (data.status === 'success' && data.jobs) {
+          if (data.jobs.length === 0) {
+            listCont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:10px;">No recent batch jobs found.</div>';
+            return;
+          }
+          listCont.innerHTML = data.jobs.map(j => {
+            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.8); border:1px solid rgba(148,163,184,0.12); border-radius:6px; padding:8px 12px; margin-bottom:6px;">' +
+              '<div>' +
+                '<div style="font-size:0.76rem; font-weight:700; color:#E2E8F0;">' + (j.name || j.job_id) + '</div>' +
+                '<div style="font-size:0.68rem; color:#94A3B8;">' + (j.total_images || 0) + ' images • ' + (j.total_detections || 0) + ' objects • ' + (j.zip_size_mb || 0) + ' MB</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:6px;">' +
+                (j.status === 'completed' ? '<a href="' + base + '/api/batch/download/' + j.job_id + '" target="_blank" class="btn-secondary" style="font-size:0.68rem; padding:3px 8px; font-weight:700; text-decoration:none;">Download ZIP</a>' : '') +
+                (j.status === 'completed' ? '<button onclick="sendBatchToTraining(\'' + j.job_id + '\')" class="btn-emerald" style="font-size:0.68rem; padding:3px 8px; font-weight:700;">Train</button>' : '') +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Failed to load batch jobs:', e);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -6363,6 +6583,120 @@ export class InferenceStudioWebview {
             <div style="font-size:0.68rem; color:#94A3B8;">Flush unused PyTorch CUDA tensors and trigger immediate garbage collection.</div>
           </div>
           <button onclick="executeMemoryPurge()" class="btn-emerald" style="padding:7px 14px; font-weight:800; font-size:0.75rem;">Purge Memory Cache</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- BATCH AUTO-ANNOTATION & ACTIVE LEARNING MODAL -->
+  <div id="batchAnnotateModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(192,132,252,0.35); border-radius:12px; max-width:760px; width:100%; box-shadow:0 0 40px rgba(192,132,252,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(192,132,252,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#c084fc; box-shadow:0 0 10px #c084fc;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Batch Inference & Auto-Annotation Suite</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">High-Throughput YOLO Dataset Auto-Annotation • Active Learning Quality Review</div>
+          </div>
+        </div>
+        <button onclick="closeBatchModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- Input Source Grid -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Source Raw Images</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Folder Directory Path</label>
+              <input type="text" id="batchSourceInput" placeholder="e.g. backend/tmp_det/images/train or C:/data/raw_images" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Or Upload Image Archive (.ZIP)</label>
+              <input type="file" id="batchFileInput" accept=".zip,.jpg,.jpeg,.png" style="width:100%; font-size:0.72rem; color:#94A3B8; padding:4px 0;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Parameters Grid -->
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
+          <!-- Model Selection -->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
+            <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">YOLO Model Weights</label>
+            <select id="batchModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;">
+              <option value="yolov8n.pt">YOLOv8 Nano (General 80 classes)</option>
+              <option value="yolov8s-worldv2.pt">YOLO-World v2 (Zero-Shot Open Vocab)</option>
+              <option value="yolov8n-seg.pt">YOLOv8 Nano Segmentation</option>
+              <option value="yolov8n-obb.pt">YOLOv8 Nano Oriented BBox</option>
+            </select>
+          </div>
+
+          <!-- Confidence Threshold -->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
+            <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">Confidence Threshold</label>
+            <input type="number" id="batchConfInput" min="0.05" max="0.95" step="0.05" value="0.35" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;" />
+          </div>
+
+          <!-- Dataset Partition Splits -->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
+            <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">Split: Train / Val / Test %</label>
+            <div style="display:flex; gap:4px;">
+              <input type="number" id="batchTrainRatio" min="0.1" max="0.9" step="0.05" value="0.70" title="Train Ratio" style="width:33%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:4px; font-size:0.7rem; color:#F8FAFC; text-align:center;" />
+              <input type="number" id="batchValRatio" min="0.05" max="0.5" step="0.05" value="0.20" title="Val Ratio" style="width:33%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:4px; font-size:0.7rem; color:#F8FAFC; text-align:center;" />
+              <input type="number" id="batchTestRatio" min="0.0" max="0.5" step="0.05" value="0.10" title="Test Ratio" style="width:33%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:4px; font-size:0.7rem; color:#F8FAFC; text-align:center;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Learning & Job Trigger -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(192,132,252,0.06); border:1px dashed rgba(192,132,252,0.3); border-radius:8px; padding:12px 14px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="batchActiveLearning" checked style="cursor:pointer;" />
+            <div>
+              <div style="font-size:0.74rem; font-weight:800; color:#F8FAFC;">Active Learning Outlier Profiler</div>
+              <div style="font-size:0.68rem; color:#94A3B8;">Automatically flag low-confidence and zero-detection images for human verification.</div>
+            </div>
+          </div>
+          <button id="btnStartBatch" onclick="startBatchAutoAnnotation()" class="btn-primary" style="padding:8px 18px; font-weight:800; font-size:0.78rem; background:linear-gradient(135deg, #a855f7, #6366f1);">Start Batch Auto-Annotation</button>
+        </div>
+
+        <!-- Active Job Execution Panel -->
+        <div id="batchActiveJobSection" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.75rem; font-weight:700; color:#E2E8F0;">Execution Status: <span id="batchStatStatus" style="font-weight:900; color:#38bdf8;">RUNNING</span></span>
+            <span id="batchProgressText" style="font-size:0.75rem; font-weight:800; color:#38bdf8;">0%</span>
+          </div>
+          <div style="width:100%; height:8px; background:rgba(15,23,42,0.9); border-radius:4px; overflow:hidden; margin-bottom:12px;">
+            <div id="batchProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #38bdf8, #a855f7); transition:width 0.3s ease;"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; text-align:center; font-size:0.72rem;">
+            <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px;">
+              <span style="color:#94A3B8;">Processed:</span> <strong id="batchStatProcessed" style="color:#F8FAFC;">0 / 0</strong>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px;">
+              <span style="color:#94A3B8;">Throughput:</span> <strong id="batchStatFps" style="color:#10b981;">0.0 FPS</strong>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px;">
+              <span style="color:#94A3B8;">Detections:</span> <strong id="batchStatDetections" style="color:#c084fc;">0 objects</strong>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+            <button id="batchDownloadZipBtn" style="display:none;" class="btn-secondary">Download Dataset ZIP</button>
+            <button id="batchSendTrainBtn" style="display:none;" class="btn-emerald">Deploy to Model Training</button>
+          </div>
+        </div>
+
+        <!-- Recent Jobs History -->
+        <div>
+          <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Recent Batch Datasets</div>
+          <div id="batchJobsHistoryList">
+            <!-- Dynamically populated -->
+          </div>
         </div>
 
       </div>

@@ -57,6 +57,11 @@ CREDIT_COSTS: Dict[str, Dict[str, Any]] = {
         "cost": 10,
         "label": "Edge Optimization & Benchmark Suite",
         "unit": "per export bundle"
+    },
+    "batch_annotation": {
+        "cost": 5,
+        "label": "Batch Auto-Annotation & Dataset Pipeline",
+        "unit": "per batch job"
     }
 }
 

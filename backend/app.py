@@ -26,7 +26,7 @@ try:
 except Exception:
     pass
 
-from flask import Flask, render_template, request, jsonify, Response, send_from_directory
+from flask import Flask, render_template, request, jsonify, Response, send_from_directory, send_file
 import cv2
 import uuid
 import webbrowser
@@ -56,6 +56,7 @@ from arenesha_engine import (
 )
 import license_engine
 import telemetry_engine
+import batch_annotation_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -1579,6 +1580,140 @@ def api_system_purge_memory():
     try:
         res = telemetry_engine.purge_system_memory()
         return jsonify(res)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+# =============================================================================
+# BATCH AUTO-ANNOTATION & ACTIVE LEARNING DATASET PIPELINE ENDPOINTS
+# =============================================================================
+
+@app.route("/api/batch/start", methods=["POST", "OPTIONS"])
+def api_batch_start():
+    """Trigger high-throughput batch YOLO auto-annotation and partitioned dataset generation."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    # Meter credits
+    quota_resp, quota_tel = check_api_quota("batch_annotation")
+    if quota_resp is not None:
+        return quota_resp
+
+    try:
+        source_input = None
+        # Handle file upload (zip or single image)
+        if "file" in request.files:
+            file_obj = request.files["file"]
+            if file_obj and file_obj.filename:
+                upload_dir = os.path.join(_backend_dir, "data", "uploads", "batch_raw")
+                os.makedirs(upload_dir, exist_ok=True)
+                save_path = os.path.join(upload_dir, f"{int(time.time())}_{file_obj.filename}")
+                file_obj.save(save_path)
+                source_input = save_path
+
+        # If not uploaded, check form or json body
+        data = request.form.to_dict() if request.form else (request.get_json(silent=True) or {})
+        if not source_input:
+            source_input = data.get("source_input") or data.get("source_path")
+
+        if not source_input or not os.path.exists(source_input):
+            return jsonify({"status": "error", "message": f"Source directory or archive not found: {source_input}"}), 400
+
+        model_weights = data.get("model_weights") or "yolov8n.pt"
+        conf_thresh = float(data.get("conf_thresh", 0.35))
+        iou_thresh = float(data.get("iou_thresh", 0.50))
+        train_ratio = float(data.get("train_ratio", 0.70))
+        val_ratio = float(data.get("val_ratio", 0.20))
+        test_ratio = float(data.get("test_ratio", 0.10))
+        active_learning = str(data.get("active_learning", "true")).lower() in ("true", "1", "yes")
+        job_name = data.get("job_name")
+
+        job_record = batch_annotation_engine.start_batch_annotation(
+            source_input=source_input,
+            model_weights=model_weights,
+            conf_thresh=conf_thresh,
+            iou_thresh=iou_thresh,
+            train_ratio=train_ratio,
+            val_ratio=val_ratio,
+            test_ratio=test_ratio,
+            active_learning=active_learning,
+            job_name=job_name
+        )
+
+        return jsonify({
+            "status": "success",
+            "message": "Batch auto-annotation job initiated successfully.",
+            "job": job_record,
+            "telemetry": quota_tel
+        })
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/batch/status/<job_id>", methods=["GET", "OPTIONS"])
+def api_batch_status(job_id):
+    """Query progress and real-time statistics of a batch annotation job."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    job = batch_annotation_engine.get_job_status(job_id)
+    if not job:
+        return jsonify({"status": "error", "message": f"Job {job_id} not found"}), 404
+    return jsonify({"status": "success", "job": job})
+
+
+@app.route("/api/batch/jobs", methods=["GET", "OPTIONS"])
+def api_batch_jobs():
+    """Retrieve list of recent batch annotation jobs."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    jobs = batch_annotation_engine.list_jobs(limit=30)
+    return jsonify({"status": "success", "jobs": jobs, "total": len(jobs)})
+
+
+@app.route("/api/batch/cancel/<job_id>", methods=["POST", "OPTIONS"])
+def api_batch_cancel(job_id):
+    """Cancel an actively executing batch annotation job."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    success = batch_annotation_engine.cancel_job(job_id)
+    return jsonify({"status": "success" if success else "failed", "cancelled": success})
+
+
+@app.route("/api/batch/download/<job_id>", methods=["GET", "OPTIONS"])
+def api_batch_download(job_id):
+    """Download the auto-annotated dataset bundle as a standard ZIP file."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    job = batch_annotation_engine.get_job_status(job_id)
+    if not job or not job.get("zip_path") or not os.path.exists(job["zip_path"]):
+        return jsonify({"status": "error", "message": "Dataset zip archive not available."}), 404
+
+    return send_file(
+        job["zip_path"],
+        as_attachment=True,
+        download_name=job.get("zip_name") or f"dataset_{job_id}.zip",
+        mimetype="application/zip"
+    )
+
+
+@app.route("/api/batch/send_to_training", methods=["POST", "OPTIONS"])
+def api_batch_send_to_training():
+    """Copy auto-annotated dataset directly into the model training pipeline directory."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    try:
+        data = request.get_json(silent=True) or {}
+        job_id = data.get("job_id")
+        target_name = data.get("dataset_name")
+        if not job_id:
+            return jsonify({"status": "error", "message": "job_id is required"}), 400
+
+        res = batch_annotation_engine.copy_dataset_to_training(job_id, target_name)
+        return jsonify({
+            "status": "success",
+            "message": f"Dataset {res['dataset_name']} deployed to training workspace.",
+            "data": res
+        })
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
