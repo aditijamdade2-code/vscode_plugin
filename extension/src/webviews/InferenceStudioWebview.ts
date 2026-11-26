@@ -2120,6 +2120,50 @@ export class InferenceStudioWebview {
         </div>
       </div>
 
+      <!-- Multi-Object Tracking & Spatial Tripwire Controls (Phase 9) -->
+      <div style="margin-top:10px; margin-bottom:12px; padding:10px; background:rgba(15,23,42,0.65); border:1px solid rgba(56,189,248,0.25); border-radius:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span style="font-size:0.75rem; font-weight:700; color:#38BDF8; text-transform:uppercase; letter-spacing:0.04em;">ByteTrack Tracking & Tripwire</span>
+          <span class="badge-pill" id="trackingActiveBadge" style="font-size:0.65rem; background:rgba(56,189,248,0.15); color:#38BDF8;">Ready</span>
+        </div>
+        <div style="display:flex; gap:12px; margin-bottom:8px; flex-wrap:wrap;">
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+            <input type="checkbox" id="chkEnableTracking" checked onchange="onTrackingParamChanged()" style="accent-color:#38BDF8;" />
+            <span>Enable Tracking</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+            <input type="checkbox" id="chkDrawTrails" checked onchange="onTrackingParamChanged()" style="accent-color:#38BDF8;" />
+            <span>Draw Trails</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+            <input type="checkbox" id="chkDrawTripwire" checked onchange="onTrackingParamChanged()" style="accent-color:#38BDF8;" />
+            <span>Virtual Tripwire</span>
+          </label>
+        </div>
+
+        <!-- Tripwire Quick Settings -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+          <div>
+            <label style="font-size:0.65rem; color:#94A3B8; display:block; margin-bottom:2px;">Tripwire Y Position (0.1 - 0.9)</label>
+            <input type="number" id="tripwireLineY" class="control-input" min="0.1" max="0.9" step="0.05" value="0.50" onchange="updateTripwirePosition(this.value)" style="padding:4px 8px; font-size:0.75rem;" />
+          </div>
+          <div>
+            <label style="font-size:0.65rem; color:#94A3B8; display:block; margin-bottom:2px;">Line Label</label>
+            <input type="text" id="tripwireLineLabel" class="control-input" value="Entry / Exit Line" onchange="updateTripwireLabel(this.value)" style="padding:4px 8px; font-size:0.75rem;" />
+          </div>
+        </div>
+
+        <!-- Tripwire Crossing Counters HUD -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(2,6,23,0.6); padding:6px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.06);">
+          <div style="display:flex; gap:10px; font-size:0.72rem;">
+            <span style="color:#10B981; font-weight:700;">In: <span id="statTripwireIn">0</span></span>
+            <span style="color:#EF4444; font-weight:700;">Out: <span id="statTripwireOut">0</span></span>
+            <span style="color:#38BDF8; font-weight:700;">Net: <span id="statTripwireNet">0</span></span>
+          </div>
+          <button type="button" class="btn-secondary" onclick="resetTripwireCounters()" style="padding:2px 8px; font-size:0.68rem; border-color:rgba(239,68,68,0.4); color:#F87171;">Reset Counters</button>
+        </div>
+      </div>
+
       <button class="btn-primary" id="btnStartWebcam" onclick="startWebcam()">
         Start Live Stream
       </button>
@@ -2129,11 +2173,19 @@ export class InferenceStudioWebview {
       </button>
     </div>
 
-    <div class="view-card">
+    <div class="view-card" style="position:relative;">
       <div class="viewfinder-corner corner-tl"></div>
       <div class="viewfinder-corner corner-tr"></div>
       <div class="viewfinder-corner corner-bl"></div>
       <div class="viewfinder-corner corner-br"></div>
+
+      <!-- Floating Spatial Analytics HUD Badge -->
+      <div id="camSpatialHud" style="position:absolute; top:12px; left:12px; z-index:10; background:rgba(10,14,32,0.85); backdrop-filter:blur(8px); border:1px solid rgba(56,189,248,0.4); border-radius:6px; padding:6px 12px; font-size:0.72rem; color:#E2E8F0; display:none; pointer-events:none; box-shadow:0 4px 12px rgba(0,0,0,0.5);">
+        <span style="color:#38BDF8; font-weight:700;">TRACKER:</span>
+        <span id="camHudActiveTracks">0</span> Active Tracks |
+        <span style="color:#10B981; font-weight:600;">In: <span id="camHudInCount">0</span></span> |
+        <span style="color:#EF4444; font-weight:600;">Out: <span id="camHudOutCount">0</span></span>
+      </div>
 
       <div class="placeholder-state" id="camPlaceholder">
         <svg style="width:40px; height:40px; color:var(--text-dim);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -4067,8 +4119,20 @@ export class InferenceStudioWebview {
         console.warn("Backend start_webcam call completed", e);
       }
 
-      feed.src = \`\${base}/video_feed?client_id=\${webcamClientId}&model_name=\${encodeURIComponent(model)}&conf=\${conf}&imgsz=\${imgsz}&t=\${Date.now()}\`;
+      const enableTracking = document.getElementById('chkEnableTracking').checked;
+      const drawTrails = document.getElementById('chkDrawTrails').checked;
+      const drawTripwire = document.getElementById('chkDrawTripwire').checked;
+
+      feed.src = base + '/video_feed?client_id=' + webcamClientId + '&model_name=' + encodeURIComponent(model) + '&conf=' + conf + '&imgsz=' + imgsz + '&enable_tracking=' + enableTracking + '&draw_trails=' + drawTrails + '&draw_tripwire=' + drawTripwire + '&t=' + Date.now();
       isWebcamRunning = true;
+
+      const hud = document.getElementById('camSpatialHud');
+      if (hud) hud.style.display = 'block';
+
+      if (trackingPollTimer) clearInterval(trackingPollTimer);
+      trackingPollTimer = setInterval(pollTrackingStats, 1000);
+      pollTrackingStats();
+
       showToast("Live Webcam Stream started");
     }
 
@@ -4079,7 +4143,22 @@ export class InferenceStudioWebview {
       const feed = document.getElementById('videoFeed');
       const placeholder = document.getElementById('camPlaceholder');
 
-      fetch(\`\${base}/stop_webcam\`, {
+      if (trackingPollTimer) {
+        clearInterval(trackingPollTimer);
+        trackingPollTimer = null;
+      }
+
+      const hud = document.getElementById('camSpatialHud');
+      if (hud) hud.style.display = 'none';
+
+      const badge = document.getElementById('trackingActiveBadge');
+      if (badge) {
+        badge.innerText = 'Ready';
+        badge.style.background = 'rgba(56,189,248,0.15)';
+        badge.style.color = '#38BDF8';
+      }
+
+      fetch(base + '/stop_webcam', {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ client_id: webcamClientId })
@@ -4093,6 +4172,121 @@ export class InferenceStudioWebview {
       btnStop.style.display = 'none';
       isWebcamRunning = false;
       showToast("Webcam stream stopped");
+    }
+
+    let trackingPollTimer = null;
+
+    function onTrackingParamChanged() {
+      if (isWebcamRunning) {
+        refreshWebcamStreamUrl();
+      }
+    }
+
+    function refreshWebcamStreamUrl() {
+      const base = getBackendUrl();
+      let model = null;
+      if (webcamSourceMode === 'upload') {
+        if (uploadedModelData) {
+          model = uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename;
+        } else if (customModelFile) {
+          model = customModelFile.name;
+        }
+      } else if (webcamSourceMode === 'builtin') {
+        const selVal = document.getElementById('webcamModelSelect').value;
+        if (selVal) model = selVal;
+      }
+      if (!model) {
+        model = uploadedModelData ? (uploadedModelData.resolved_path || uploadedModelData.model_path || uploadedModelData.filename) : 'latest';
+      }
+      const conf = parseFloat(document.getElementById('camConfSlider').value);
+      const imgsz = parseInt(document.getElementById('camImgSize').value, 10);
+      const enableTracking = document.getElementById('chkEnableTracking').checked;
+      const drawTrails = document.getElementById('chkDrawTrails').checked;
+      const drawTripwire = document.getElementById('chkDrawTripwire').checked;
+
+      const feed = document.getElementById('videoFeed');
+      if (feed && isWebcamRunning) {
+        feed.src = base + '/video_feed?client_id=' + webcamClientId + '&model_name=' + encodeURIComponent(model) + '&conf=' + conf + '&imgsz=' + imgsz + '&enable_tracking=' + enableTracking + '&draw_trails=' + drawTrails + '&draw_tripwire=' + drawTripwire + '&t=' + Date.now();
+      }
+    }
+
+    async function pollTrackingStats() {
+      if (!isWebcamRunning) return;
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/tracking/tripwire/stats');
+        const data = await res.json();
+        if (data.status === 'success' && data.stats) {
+          const s = data.stats;
+          document.getElementById('statTripwireIn').innerText = s.in_count || 0;
+          document.getElementById('statTripwireOut').innerText = s.out_count || 0;
+          document.getElementById('statTripwireNet').innerText = s.net_flow || 0;
+
+          const hudActive = document.getElementById('camHudActiveTracks');
+          const hudIn = document.getElementById('camHudInCount');
+          const hudOut = document.getElementById('camHudOutCount');
+          if (hudActive) hudActive.innerText = s.active_tracks_count || 0;
+          if (hudIn) hudIn.innerText = s.in_count || 0;
+          if (hudOut) hudOut.innerText = s.out_count || 0;
+
+          const badge = document.getElementById('trackingActiveBadge');
+          if (badge) {
+            badge.innerText = (s.active_tracks_count || 0) + ' Tracks Active';
+            badge.style.background = (s.active_tracks_count > 0) ? 'rgba(16,185,129,0.2)' : 'rgba(56,189,248,0.15)';
+            badge.style.color = (s.active_tracks_count > 0) ? '#34D399' : '#38BDF8';
+          }
+        }
+      } catch (e) {}
+    }
+
+    async function updateTripwirePosition(val) {
+      const yVal = parseFloat(val);
+      const label = document.getElementById('tripwireLineLabel').value || "Entry / Exit Line";
+      const enabled = document.getElementById('chkDrawTripwire').checked;
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/tracking/tripwire/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ x1: 0.05, y1: yVal, x2: 0.95, y2: yVal, label: label, enabled: enabled })
+        });
+        showToast('Tripwire position updated (Y = ' + yVal + ')');
+      } catch (e) {
+        showToast("Failed to update tripwire position: " + e.message, true);
+      }
+    }
+
+    async function updateTripwireLabel(label) {
+      const yVal = parseFloat(document.getElementById('tripwireLineY').value) || 0.50;
+      const enabled = document.getElementById('chkDrawTripwire').checked;
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/tracking/tripwire/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ x1: 0.05, y1: yVal, x2: 0.95, y2: yVal, label: label, enabled: enabled })
+        });
+      } catch (e) {}
+    }
+
+    async function resetTripwireCounters() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/tracking/tripwire/reset', { method: 'POST' });
+        const data = await res.json();
+        if (data.status === 'success') {
+          document.getElementById('statTripwireIn').innerText = '0';
+          document.getElementById('statTripwireOut').innerText = '0';
+          document.getElementById('statTripwireNet').innerText = '0';
+          const hudIn = document.getElementById('camHudInCount');
+          const hudOut = document.getElementById('camHudOutCount');
+          if (hudIn) hudIn.innerText = '0';
+          if (hudOut) hudOut.innerText = '0';
+          showToast("Tripwire crossing counters and track IDs reset");
+        }
+      } catch (e) {
+        showToast("Failed to reset counters: " + e.message, true);
+      }
     }
 
     // CPU Model Training

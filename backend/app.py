@@ -59,6 +59,7 @@ import telemetry_engine
 import batch_annotation_engine
 import benchmark_engine
 import webhook_rules_engine
+import tracking_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -561,7 +562,7 @@ class CameraBroadcastHub:
 camera_hub = CameraBroadcastHub()
 
 
-def generate_frames(client_id: str, model_name: str, conf: float = 0.25, imgsz: int = 416):
+def generate_frames(client_id: str, model_name: str, conf: float = 0.25, imgsz: int = 416, enable_tracking: bool = True, draw_trails: bool = True, draw_tripwire: bool = True):
     global camera_hub
 
     model = None
@@ -615,7 +616,17 @@ def generate_frames(client_id: str, model_name: str, conf: float = 0.25, imgsz: 
                                 "box": box_coords
                             })
                     filtered_dets = filter_highest_confidence_per_object(raw_dets, iou_thresh=0.40, containment_thresh=0.60)
-                    annotated = draw_prominent_detections(raw_frame.copy(), filtered_dets)
+                    try:
+                        webhook_rules_engine.evaluate_detections_against_rules(filtered_dets, source_label="webcam_stream")
+                    except Exception:
+                        pass
+
+                    if enable_tracking:
+                        tracker = tracking_engine.get_global_tracker()
+                        tracker.update(filtered_dets, raw_frame.shape[:2])
+                        annotated = tracker.draw_overlays(raw_frame.copy(), draw_trails=draw_trails, draw_tripwire=draw_tripwire)
+                    else:
+                        annotated = draw_prominent_detections(raw_frame.copy(), filtered_dets)
                 except Exception:
                     annotated = raw_frame
 
@@ -702,8 +713,12 @@ def video_feed():
     conf = float(request.args.get("conf", 0.25))
     imgsz = int(request.args.get("imgsz", 416))
     client_id = request.args.get("client_id") or f"client_{uuid.uuid4().hex[:8]}"
+    enable_tracking = str(request.args.get("enable_tracking", "true")).lower() in ("true", "1", "yes")
+    draw_trails = str(request.args.get("draw_trails", "true")).lower() in ("true", "1", "yes")
+    draw_tripwire = str(request.args.get("draw_tripwire", "true")).lower() in ("true", "1", "yes")
     return Response(
-        generate_frames(client_id=client_id, model_name=model_name, conf=conf, imgsz=imgsz),
+        generate_frames(client_id=client_id, model_name=model_name, conf=conf, imgsz=imgsz,
+                        enable_tracking=enable_tracking, draw_trails=draw_trails, draw_tripwire=draw_tripwire),
         mimetype="multipart/x-mixed-replace; boundary=frame"
     )
 
@@ -802,7 +817,22 @@ def api_webcam_frame():
             webhook_rules_engine.evaluate_detections_against_rules(detections, source_label="webcam_stream")
         except Exception:
             pass
-        annotated = draw_prominent_detections(img.copy(), detections)
+
+        enable_tracking = str(request.form.get("enable_tracking", "false")).lower() in ("true", "1", "yes")
+        draw_trails = str(request.form.get("draw_trails", "true")).lower() in ("true", "1", "yes")
+        draw_tripwire = str(request.form.get("draw_tripwire", "true")).lower() in ("true", "1", "yes")
+
+        tracker = tracking_engine.get_global_tracker()
+        active_tracks = []
+        track_stats = None
+
+        if enable_tracking:
+            active_tracks = tracker.update(detections, img.shape[:2])
+            track_stats = tracker.get_stats()
+            annotated = tracker.draw_overlays(img.copy(), draw_trails=draw_trails, draw_tripwire=draw_tripwire)
+        else:
+            annotated = draw_prominent_detections(img.copy(), detections)
+
         dev_label = "CUDA GPU" if str(active_dev).startswith("cuda") else "CPU"
         cv2.putText(annotated, f"{dev_label} Engine | {latency}ms", (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 255, 200), 2)
 
@@ -815,7 +845,12 @@ def api_webcam_frame():
             "count": len(detections),
             "detections": detections,
             "latency_ms": latency,
-            "device": active_dev
+            "device": active_dev,
+            "tracking": {
+                "enabled": enable_tracking,
+                "active_tracks_count": len([t for t in tracker.tracks if t.time_since_update == 0]) if enable_tracking else 0,
+                "stats": track_stats
+            }
         })
     except Exception as e:
         return jsonify({"error": str(e)}), 500
@@ -1940,6 +1975,57 @@ def api_mock_webhook():
         "status": "received",
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "payload_echo": data
+    }), 200
+
+
+# =============================================================================
+# MULTI-OBJECT TRACKING & VIRTUAL TRIPWIRE REST ENDPOINTS
+# =============================================================================
+@app.route("/api/tracking/tripwire/config", methods=["POST", "OPTIONS"])
+def api_tracking_tripwire_config():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    try:
+        x1 = float(data.get("x1", 0.05))
+        y1 = float(data.get("y1", 0.50))
+        x2 = float(data.get("x2", 0.95))
+        y2 = float(data.get("y2", 0.50))
+        label = str(data.get("label", "Virtual Tripwire"))
+        enabled = str(data.get("enabled", "true")).lower() in ("true", "1", "yes")
+
+        tracker = tracking_engine.get_global_tracker()
+        tracker.set_tripwire(x1, y1, x2, y2, label=label, enabled=enabled)
+        return jsonify({
+            "status": "success",
+            "message": "Tripwire configuration updated",
+            "tripwire": tracker.get_stats()
+        }), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
+
+
+@app.route("/api/tracking/tripwire/stats", methods=["GET", "OPTIONS"])
+def api_tracking_tripwire_stats():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    tracker = tracking_engine.get_global_tracker()
+    return jsonify({
+        "status": "success",
+        "stats": tracker.get_stats()
+    }), 200
+
+
+@app.route("/api/tracking/tripwire/reset", methods=["POST", "OPTIONS"])
+def api_tracking_tripwire_reset():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    tracker = tracking_engine.get_global_tracker()
+    tracker.reset_stats()
+    return jsonify({
+        "status": "success",
+        "message": "Tripwire crossing stats and track IDs reset successfully",
+        "stats": tracker.get_stats()
     }), 200
 
 
