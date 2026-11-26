@@ -1,0 +1,17 @@
+[
+  {
+    "event_id": "evt_b2304a2665",
+    "rule_id": "rule_person_safety",
+    "rule_name": "Restricted Person Detection Alert",
+    "trigger_class": "person",
+    "count_found": 1,
+    "max_confidence": 0.88,
+    "channel_type": "webhook",
+    "target_url_or_cmd": "http://127.0.0.1:8000/api/mock_webhook",
+    "source_label": "cam_cam_1ac58e_Gate 1",
+    "delivered_ok": false,
+    "status_code": 0,
+    "response_message": "Network Error: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions",
+    "timestamp": "2026-11-26T07:05:27Z"
+  }
+]

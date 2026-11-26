@@ -61,6 +61,7 @@ import benchmark_engine
 import webhook_rules_engine
 import tracking_engine
 import optimization_engine
+import multicam_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -2147,6 +2148,132 @@ def api_optimize_download(filename):
     if not os.path.exists(target):
         return jsonify({"error": f"File '{filename}' not found"}), 404
     return send_file(target, as_attachment=True, download_name=os.path.basename(filename))
+
+
+# =============================================================================
+# MULTI-CAMERA RTSP STREAM MANAGEMENT HUB REST ENDPOINTS (PHASE 11)
+# =============================================================================
+@app.route("/api/multicam/streams", methods=["GET", "POST", "OPTIONS"])
+def api_multicam_streams():
+    hub = multicam_engine.get_multicam_hub()
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    if request.method == "POST":
+        data = request.get_json(silent=True) or request.form or {}
+        name = str(data.get("name") or "Security Feed")
+        source = str(data.get("source") or "synthetic")
+        model_name = str(data.get("model_name") or "yolov8n.pt")
+        conf = float(data.get("conf", 0.25))
+        target_fps = int(data.get("target_fps", 15))
+        tripwire_y = float(data.get("tripwire_y", 0.50))
+        tripwire_label = str(data.get("tripwire_label") or "Entry / Exit Line")
+
+        try:
+            worker = hub.add_stream(
+                name=name,
+                source=source,
+                model_name=model_name,
+                conf=conf,
+                target_fps=target_fps,
+                tripwire_y=tripwire_y,
+                tripwire_label=tripwire_label
+            )
+            return jsonify({
+                "status": "success",
+                "message": f"Camera stream '{name}' started",
+                "stream": worker.get_stats()
+            }), 201
+        except Exception as e:
+            return jsonify({"status": "error", "message": str(e)}), 500
+
+    # GET: List all active streams
+    return jsonify({
+        "status": "success",
+        "streams": hub.list_streams(),
+        "aggregate": hub.get_aggregate_stats()
+    }), 200
+
+
+@app.route("/api/multicam/streams/<stream_id>", methods=["DELETE", "OPTIONS"])
+def api_multicam_delete_stream(stream_id):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    hub = multicam_engine.get_multicam_hub()
+    success = hub.remove_stream(stream_id)
+    if success:
+        return jsonify({"status": "success", "message": "Stream stopped and removed"}), 200
+    return jsonify({"status": "error", "message": "Stream not found"}), 404
+
+
+@app.route("/api/multicam/streams/<stream_id>/tripwire", methods=["POST", "OPTIONS"])
+def api_multicam_stream_tripwire(stream_id):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    hub = multicam_engine.get_multicam_hub()
+    worker = hub.get_stream(stream_id)
+    if not worker:
+        return jsonify({"status": "error", "message": "Stream not found"}), 404
+
+    data = request.get_json(silent=True) or request.form or {}
+    try:
+        x1 = float(data.get("x1", 0.05))
+        y1 = float(data.get("y1", 0.50))
+        x2 = float(data.get("x2", 0.95))
+        y2 = float(data.get("y2", 0.50))
+        label = str(data.get("label", "Line Crossing"))
+        enabled = str(data.get("enabled", "true")).lower() in ("true", "1", "yes")
+
+        worker.set_tripwire(x1, y1, x2, y2, label=label, enabled=enabled)
+        return jsonify({
+            "status": "success",
+            "message": "Tripwire updated for camera",
+            "stream": worker.get_stats()
+        }), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 400
+
+
+@app.route("/api/multicam/streams/<stream_id>/reset", methods=["POST", "OPTIONS"])
+def api_multicam_stream_reset(stream_id):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    hub = multicam_engine.get_multicam_hub()
+    worker = hub.get_stream(stream_id)
+    if not worker:
+        return jsonify({"status": "error", "message": "Stream not found"}), 404
+
+    worker.reset_stats()
+    return jsonify({
+        "status": "success",
+        "message": "Stats and tracks reset for camera",
+        "stream": worker.get_stats()
+    }), 200
+
+
+@app.route("/api/multicam/feed/<stream_id>", methods=["GET"])
+def api_multicam_feed(stream_id):
+    hub = multicam_engine.get_multicam_hub()
+    worker = hub.get_stream(stream_id)
+    if not worker:
+        return jsonify({"error": "Stream not found or inactive"}), 404
+
+    return Response(
+        hub.generate_mjpeg_feed(stream_id),
+        mimetype="multipart/x-mixed-replace; boundary=frame"
+    )
+
+
+@app.route("/api/multicam/stats", methods=["GET", "OPTIONS"])
+def api_multicam_stats():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    hub = multicam_engine.get_multicam_hub()
+    return jsonify({
+        "status": "success",
+        "aggregate": hub.get_aggregate_stats(),
+        "streams": hub.list_streams()
+    }), 200
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])

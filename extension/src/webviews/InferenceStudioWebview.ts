@@ -11,7 +11,7 @@ export class InferenceStudioWebview {
   public static createOrShow(
     extensionUri: vscode.Uri,
     initialImagePath?: string,
-    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' = 'image',
+    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam' = 'image',
     initialDatasetPath?: string,
     forceNew: boolean = false
   ) {
@@ -62,7 +62,7 @@ export class InferenceStudioWebview {
     panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
     initialImagePath?: string,
-    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' = 'image',
+    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam' = 'image',
     initialDatasetPath?: string
   ) {
     this._panel = panel;
@@ -230,7 +230,7 @@ export class InferenceStudioWebview {
     this._panel.webview.postMessage({ command: 'setAudioPath', path });
   }
 
-  public setTab(tab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm') {
+  public setTab(tab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam') {
     this._panel.webview.postMessage({ command: 'switchTab', tab });
   }
 
@@ -1780,6 +1780,9 @@ export class InferenceStudioWebview {
       <button class="tab-btn \${initialTab === 'arena' ? 'active' : ''}" id="tabArenaBtn" onclick="switchTab('arena')">
         Model Arena & Benchmark
       </button>
+      <button class="tab-btn \${initialTab === 'multicam' ? 'active' : ''}" id="tabMulticamBtn" onclick="switchTab('multicam')">
+        Multi-Camera Hub
+      </button>
     </div>
 
     <!-- Backend Connection Config & Download Link -->
@@ -3325,6 +3328,88 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
+  <!-- TAB 8: MULTI-CAMERA RTSP STREAM MANAGEMENT HUB (PHASE 11) -->
+  <div id="multicamTabSection" style="\${initialTab === 'multicam' ? '' : 'display:none;'} padding:16px 20px; max-width:1440px; margin:0 auto;">
+    
+    <!-- Top Global Metrics & Stream Controls Bar -->
+    <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; backdrop-filter:blur(10px);">
+      <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#38bdf8; box-shadow:0 0 10px #38bdf8;"></div>
+          <span style="font-size:0.95rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Multi-Camera Security & Stream Hub</span>
+        </div>
+        <div style="display:flex; gap:10px; font-size:0.75rem; flex-wrap:wrap;">
+          <span style="background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.3); color:#38BDF8; padding:3px 10px; border-radius:6px; font-weight:700;">
+            Cameras: <span id="mcamActiveCount">0</span> Active
+          </span>
+          <span style="background:rgba(16,185,129,0.15); border:1px solid rgba(16,185,129,0.3); color:#34D399; padding:3px 10px; border-radius:6px; font-weight:700;">
+            Global In: <span id="mcamGlobalIn">0</span>
+          </span>
+          <span style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#F87171; padding:3px 10px; border-radius:6px; font-weight:700;">
+            Global Out: <span id="mcamGlobalOut">0</span>
+          </span>
+          <span style="background:rgba(245,158,11,0.15); border:1px solid rgba(245,158,11,0.3); color:#FBBF24; padding:3px 10px; border-radius:6px; font-weight:700;">
+            Active Tracks: <span id="mcamGlobalTracks">0</span>
+          </span>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" onclick="toggleAddCameraForm()" class="btn-primary" style="padding:6px 14px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #0284c7, #0369a1); border-color:#38bdf8;">
+          + Add Camera Feed
+        </button>
+        <button type="button" onclick="addDemoCameraStreams()" class="btn-secondary" style="padding:6px 12px; font-size:0.75rem; border-color:rgba(16,185,129,0.4); color:#34D399; font-weight:700;" title="Instantly launch 2 concurrent synthetic demo camera streams">
+          Add 2x Demo Feeds
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Add Camera Form -->
+    <div id="addCameraFormCard" style="display:none; background:rgba(10,14,32,0.9); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:16px; margin-bottom:16px;">
+      <div style="font-size:0.80rem; font-weight:800; color:#38BDF8; margin-bottom:10px;">Configure New Camera Stream Source</div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:12px;">
+        <div>
+          <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Stream Label / Location</label>
+          <input type="text" id="mcamNameInput" value="Main Entrance Gate" placeholder="e.g. Loading Bay 2" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+        </div>
+        <div>
+          <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Source (RTSP / Video File / Camera Index / synthetic)</label>
+          <input type="text" id="mcamSourceInput" value="synthetic" placeholder="rtsp://... or 0 or sample.mp4 or synthetic" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+        </div>
+        <div>
+          <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">YOLO Model Weights</label>
+          <select id="mcamModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+            <option value="yolov8n.pt" selected>yolov8n.pt (Standard Nano)</option>
+            <option value="yolov8s.pt">yolov8s.pt (Small Base)</option>
+            <option value="my_trained_best.pt">my_trained_best.pt (Custom Trained)</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Tripwire Y Position (0.1 - 0.9)</label>
+          <input type="number" id="mcamTripwireY" min="0.1" max="0.9" step="0.05" value="0.50" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" onclick="toggleAddCameraForm()" class="btn-secondary" style="font-size:0.75rem; padding:6px 12px;">Cancel</button>
+        <button type="button" onclick="submitAddCameraStream()" class="btn-primary" style="font-size:0.75rem; padding:6px 16px; background:#0284c7;">Launch Camera Stream</button>
+      </div>
+    </div>
+
+    <!-- Multi-Camera Video Grid (Responsive 1x1, 2x2, 3x1) -->
+    <div id="multicamGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:16px;">
+      <!-- Dynamically populated camera stream cards -->
+    </div>
+
+    <!-- Empty State Placeholder -->
+    <div id="mcamEmptyState" style="text-align:center; padding:48px 20px; background:rgba(15,23,42,0.5); border:1px dashed rgba(56,189,248,0.25); border-radius:12px;">
+      <div style="font-size:1.1rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">No Active Camera Streams Connected</div>
+      <div style="font-size:0.78rem; color:#94A3B8; margin-bottom:16px;">Connect live RTSP cameras, local USB cameras, video files, or launch simulated demo streams.</div>
+      <button type="button" onclick="addDemoCameraStreams()" class="btn-primary" style="font-size:0.78rem; padding:8px 20px; background:linear-gradient(135deg, #0284c7, #0369a1);">
+        Launch 2x Synthetic Demo Streams
+      </button>
+    </div>
+
+  </div>
+
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
 
@@ -3779,6 +3864,7 @@ export class InferenceStudioWebview {
       const whisperSec = document.getElementById('whisperTabSection');
       const llmSec = document.getElementById('llmTabSection');
       const arenaSec = document.getElementById('arenaTabSection');
+      const multicamSec = document.getElementById('multicamTabSection');
 
       const imgBtn = document.getElementById('tabImageBtn');
       const camBtn = document.getElementById('tabWebcamBtn');
@@ -3787,6 +3873,7 @@ export class InferenceStudioWebview {
       const whisperBtn = document.getElementById('tabWhisperBtn');
       const llmBtn = document.getElementById('tabLlmBtn');
       const arenaBtn = document.getElementById('tabArenaBtn');
+      const multicamBtn = document.getElementById('tabMulticamBtn');
 
       if (imgSec) imgSec.style.display = 'none';
       if (camSec) camSec.style.display = 'none';
@@ -3795,6 +3882,7 @@ export class InferenceStudioWebview {
       if (whisperSec) whisperSec.style.display = 'none';
       if (llmSec) llmSec.style.display = 'none';
       if (arenaSec) arenaSec.style.display = 'none';
+      if (multicamSec) multicamSec.style.display = 'none';
 
       if (imgBtn) imgBtn.classList.remove('active');
       if (camBtn) camBtn.classList.remove('active');
@@ -3803,6 +3891,11 @@ export class InferenceStudioWebview {
       if (whisperBtn) whisperBtn.classList.remove('active');
       if (llmBtn) llmBtn.classList.remove('active');
       if (arenaBtn) arenaBtn.classList.remove('active');
+      if (multicamBtn) multicamBtn.classList.remove('active');
+
+      if (tab !== 'multicam') {
+        stopMulticamPolling();
+      }
 
       if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
@@ -3826,6 +3919,10 @@ export class InferenceStudioWebview {
       } else if (tab === 'arena') {
         if (arenaSec) arenaSec.style.display = 'grid';
         if (arenaBtn) arenaBtn.classList.add('active');
+      } else if (tab === 'multicam') {
+        if (multicamSec) multicamSec.style.display = 'block';
+        if (multicamBtn) multicamBtn.classList.add('active');
+        startMulticamPolling();
       }
     }
 
@@ -7164,6 +7261,174 @@ export class InferenceStudioWebview {
           showToast('Model checkpoint deleted');
           loadOptimizedModels();
         }
+      } catch (e) {
+        showToast('Delete failed: ' + e.message, true);
+      }
+    }
+
+    // =========================================================================
+    // MULTI-CAMERA RTSP STREAM MANAGEMENT HUB (PHASE 11)
+    // =========================================================================
+    let multicamPollTimer = null;
+
+    function startMulticamPolling() {
+      fetchMulticamStreams();
+      if (multicamPollTimer) clearInterval(multicamPollTimer);
+      multicamPollTimer = setInterval(fetchMulticamStreams, 1200);
+    }
+
+    function stopMulticamPolling() {
+      if (multicamPollTimer) {
+        clearInterval(multicamPollTimer);
+        multicamPollTimer = null;
+      }
+    }
+
+    function toggleAddCameraForm() {
+      const card = document.getElementById('addCameraFormCard');
+      if (card) {
+        card.style.display = (card.style.display === 'none' || !card.style.display) ? 'block' : 'none';
+      }
+    }
+
+    async function fetchMulticamStreams() {
+      const base = getBackendUrl();
+      const grid = document.getElementById('multicamGrid');
+      const emptyState = document.getElementById('mcamEmptyState');
+      if (!grid) return;
+
+      try {
+        const res = await fetch(base + '/api/multicam/streams');
+        const data = await res.json();
+        if (data.status === 'success') {
+          const agg = data.aggregate || {};
+          const streams = data.streams || [];
+
+          document.getElementById('mcamActiveCount').innerText = agg.active_cameras || 0;
+          document.getElementById('mcamGlobalIn').innerText = agg.global_in_count || 0;
+          document.getElementById('mcamGlobalOut').innerText = agg.global_out_count || 0;
+          document.getElementById('mcamGlobalTracks').innerText = agg.global_active_tracks || 0;
+
+          if (streams.length === 0) {
+            grid.innerHTML = '';
+            if (emptyState) emptyState.style.display = 'block';
+            return;
+          }
+
+          if (emptyState) emptyState.style.display = 'none';
+
+          grid.innerHTML = streams.map(cam => {
+            const feedUrl = base + '/api/multicam/feed/' + cam.id + '?t=' + Date.now();
+            const isLive = (cam.status || '').includes('Live');
+            const statusColor = isLive ? '#10B981' : '#F59E0B';
+            const statusBg = isLive ? 'rgba(16,185,129,0.18)' : 'rgba(245,158,11,0.18)';
+
+            return '<div style="background:rgba(15,23,42,0.9); border:1px solid rgba(56,189,248,0.25); border-radius:10px; overflow:hidden; box-shadow:0 8px 24px rgba(0,0,0,0.4); display:flex; flex-direction:column;">' +
+              '<div style="padding:10px 14px; background:rgba(10,14,32,0.85); border-bottom:1px solid rgba(148,163,184,0.12); display:flex; justify-content:space-between; align-items:center;">' +
+                '<div style="display:flex; align-items:center; gap:8px;">' +
+                  '<div style="width:8px; height:8px; border-radius:50%; background:' + statusColor + '; box-shadow:0 0 8px ' + statusColor + ';"></div>' +
+                  '<span style="font-size:0.80rem; font-weight:700; color:#F8FAFC;">' + cam.name + '</span>' +
+                  '<span style="font-size:0.65rem; color:#94A3B8;">(' + cam.resolution + ')</span>' +
+                '</div>' +
+                '<div style="display:flex; gap:6px; align-items:center;">' +
+                  '<span style="font-size:0.65rem; background:' + statusBg + '; color:' + statusColor + '; padding:2px 7px; border-radius:4px; font-weight:700;">' + cam.status + '</span>' +
+                  '<span style="font-size:0.65rem; background:rgba(56,189,248,0.15); color:#38BDF8; padding:2px 7px; border-radius:4px; font-weight:700;">' + cam.fps + ' FPS</span>' +
+                '</div>' +
+              '</div>' +
+              '<div style="position:relative; width:100%; aspect-ratio:16/9; background:#000; overflow:hidden;">' +
+                '<img src="' + feedUrl + '" style="width:100%; height:100%; object-fit:contain; display:block;" alt="' + cam.name + '" />' +
+              '</div>' +
+              '<div style="padding:10px 14px; background:rgba(10,14,32,0.85); border-top:1px solid rgba(148,163,184,0.12); display:flex; justify-content:space-between; align-items:center; font-size:0.72rem;">' +
+                '<div style="display:flex; gap:10px;">' +
+                  '<span style="color:#10B981; font-weight:700;">In: ' + cam.in_count + '</span>' +
+                  '<span style="color:#EF4444; font-weight:700;">Out: ' + cam.out_count + '</span>' +
+                  '<span style="color:#38BDF8; font-weight:700;">Net: ' + cam.net_flow + '</span>' +
+                  '<span style="color:#FBBF24;">Tracks: ' + cam.active_tracks + '</span>' +
+                '</div>' +
+                '<div style="display:flex; gap:6px;">' +
+                  '<button type="button" onclick="resetCameraStream(\'' + cam.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(56,189,248,0.3); color:#38BDF8;">Reset</button>' +
+                  '<button type="button" onclick="deleteCameraStream(\'' + cam.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(239,68,68,0.3); color:#EF4444;">Delete</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Multicam polling error:', e);
+      }
+    }
+
+    async function submitAddCameraStream() {
+      const base = getBackendUrl();
+      const name = document.getElementById('mcamNameInput').value.trim() || 'Camera';
+      const source = document.getElementById('mcamSourceInput').value.trim() || 'synthetic';
+      const model = document.getElementById('mcamModelSelect').value;
+      const tripwireY = parseFloat(document.getElementById('mcamTripwireY').value) || 0.50;
+
+      try {
+        const res = await fetch(base + '/api/multicam/streams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name,
+            source: source,
+            model_name: model,
+            tripwire_y: tripwireY,
+            tripwire_label: name + ' Tripwire'
+          })
+        });
+
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Stream \"' + name + '\" launched successfully');
+          toggleAddCameraForm();
+          fetchMulticamStreams();
+        } else {
+          showToast('Failed to start stream: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Error: ' + e.message, true);
+      }
+    }
+
+    async function addDemoCameraStreams() {
+      const base = getBackendUrl();
+      try {
+        showToast('Launching 2x synthetic demo camera streams...');
+        await fetch(base + '/api/multicam/streams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'Gate 1 (Main Entrance)', source: 'synthetic', model_name: 'yolov8n.pt', tripwire_y: 0.45 })
+        });
+        await fetch(base + '/api/multicam/streams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: 'Warehouse Bay 2', source: 'synthetic', model_name: 'yolov8n.pt', tripwire_y: 0.55 })
+        });
+        showToast('Demo camera streams active in Multi-Camera Hub');
+        fetchMulticamStreams();
+      } catch (e) {
+        showToast('Failed to add demo streams: ' + e.message, true);
+      }
+    }
+
+    async function resetCameraStream(camId) {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/multicam/streams/' + camId + '/reset', { method: 'POST' });
+        showToast('Tripwire and tracks reset for camera');
+        fetchMulticamStreams();
+      } catch (e) {
+        showToast('Reset failed: ' + e.message, true);
+      }
+    }
+
+    async function deleteCameraStream(camId) {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/multicam/streams/' + camId, { method: 'DELETE' });
+        showToast('Camera stream removed');
+        fetchMulticamStreams();
       } catch (e) {
         showToast('Delete failed: ' + e.message, true);
       }

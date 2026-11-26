@@ -9,7 +9,7 @@
     "channel_type": "webhook",
     "target_url_or_cmd": "http://127.0.0.1:8000/api/mock_webhook",
     "cooldown_seconds": 30,
-    "last_triggered_at": 0.0,
+    "last_triggered_at": 1795676727.8373318,
     "created_at": "2026-11-25T12:03:16Z"
   },
   {
