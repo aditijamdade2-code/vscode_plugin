@@ -64,6 +64,7 @@ import optimization_engine
 import multicam_engine
 import validation_analytics_engine
 import active_learning_engine
+import ensemble_tta_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -2436,6 +2437,101 @@ def api_curation_delete_pool(pool_id):
         return jsonify({"status": "ok"}), 200
     res = active_learning_engine.delete_curated_pool(pool_id)
     return jsonify(res), 200
+
+
+# =============================================================================
+# MODEL ENSEMBLING & TEST-TIME AUGMENTATION (TTA) REST ENDPOINTS (PHASE 14)
+# =============================================================================
+@app.route("/api/ensemble/predict", methods=["POST", "OPTIONS"])
+def api_ensemble_predict():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    img_bgr = None
+    # 1. Check for file upload
+    if "image" in request.files:
+        f = request.files["image"]
+        fbytes = np.frombuffer(f.read(), np.uint8)
+        img_bgr = cv2.imdecode(fbytes, cv2.IMREAD_COLOR)
+
+    # 2. Extract JSON payload or form data
+    data = {}
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+    else:
+        # Form fields
+        data = request.form.to_dict()
+        if "models" in data and isinstance(data["models"], str):
+            try:
+                data["models"] = json.loads(data["models"])
+            except Exception:
+                data["models"] = None
+
+    mode = data.get("mode") or "ensemble"
+    conf_thresh = float(data.get("conf_threshold", 0.25))
+    iou_thresh = float(data.get("iou_threshold", 0.55))
+
+    # Base64 image fallback if not passed as file
+    if img_bgr is None and data.get("image_base64"):
+        try:
+            b64_str = data["image_base64"]
+            if "," in b64_str:
+                b64_str = b64_str.split(",", 1)[1]
+            raw_bytes = base64.b64decode(b64_str)
+            img_bgr = cv2.imdecode(np.frombuffer(raw_bytes, np.uint8), cv2.IMREAD_COLOR)
+        except Exception as e:
+            logger.warning(f"Failed to decode base64 image: {e}")
+
+    try:
+        if mode == "tta":
+            model_name = data.get("model_name") or "yolov8n.pt"
+            enable_flips = str(data.get("enable_flips", "true")).lower() == "true"
+            enable_scales = str(data.get("enable_scales", "true")).lower() == "true"
+            enable_contrast = str(data.get("enable_contrast", "true")).lower() == "true"
+
+            res = ensemble_tta_engine.predict_with_tta(
+                model_name_or_path=model_name,
+                image_bgr=img_bgr,
+                image_path=data.get("image_path"),
+                conf_threshold=conf_thresh,
+                iou_threshold=iou_thresh,
+                enable_flips=enable_flips,
+                enable_scales=enable_scales,
+                enable_contrast=enable_contrast
+            )
+            return jsonify(res), 200
+        else:
+            # Multi-model ensemble
+            models_cfg = data.get("models")
+            if not models_cfg or not isinstance(models_cfg, list):
+                models_cfg = [
+                    {"name": "yolov8n.pt", "weight": 1.0},
+                    {"name": "yolov8s.pt", "weight": 1.2}
+                ]
+
+            res = ensemble_tta_engine.predict_with_ensemble(
+                model_configs=models_cfg,
+                image_bgr=img_bgr,
+                image_path=data.get("image_path"),
+                conf_threshold=conf_thresh,
+                iou_threshold=iou_thresh
+            )
+            return jsonify(res), 200
+
+    except Exception as e:
+        logger.error(f"Ensemble prediction failed: {e}", exc_info=True)
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/ensemble/models", methods=["GET", "OPTIONS"])
+def api_ensemble_available_models():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    available = ["yolov8n.pt", "yolov8s.pt", "yolov8m.pt"]
+    for f in os.listdir(_backend_dir):
+        if f.endswith(".pt") and f not in available:
+            available.append(f)
+    return jsonify({"status": "success", "models": available}), 200
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])

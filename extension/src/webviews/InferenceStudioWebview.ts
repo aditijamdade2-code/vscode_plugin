@@ -1815,6 +1815,9 @@ export class InferenceStudioWebview {
       <button id="activeLearningBtn" class="btn-secondary" onclick="openActiveLearningModal()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Active Learning Studio: Hard Negative Mining, Deduplication & Quality Audit">
         <span>Active Learning</span>
       </button>
+      <button id="ensembleTtaBtn" class="btn-secondary" onclick="openEnsembleModal()" style="background: rgba(217, 70, 239, 0.15); border-color: rgba(217, 70, 239, 0.45); color: #e879f9; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Ensembling & Test-Time Augmentation (TTA) Studio">
+        <span>Ensemble & TTA</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -7940,6 +7943,239 @@ export class InferenceStudioWebview {
       }
     }
 
+    // =========================================================================
+    // ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO (PHASE 14)
+    // =========================================================================
+    let currentEnsembleData = null;
+    let currentEnsembleMode = 'ensemble';
+    let currentEnsemblePreviewType = 'fused';
+
+    function openEnsembleModal() {
+      const modal = document.getElementById('ensembleModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        loadEnsembleAvailableModels();
+      }
+    }
+
+    function closeEnsembleModal() {
+      const modal = document.getElementById('ensembleModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function switchEnsembleMode(mode) {
+      currentEnsembleMode = mode;
+      const secEns = document.getElementById('ensembleConfigSection');
+      const secTta = document.getElementById('ttaConfigSection');
+      const btnEns = document.getElementById('btnModeEnsemble');
+      const btnTta = document.getElementById('btnModeTta');
+
+      if (mode === 'ensemble') {
+        if (secEns) secEns.style.display = 'block';
+        if (secTta) secTta.style.display = 'none';
+        if (btnEns) {
+          btnEns.style.background = 'rgba(217, 70, 239, 0.25)';
+          btnEns.style.borderColor = '#d946ef';
+          btnEns.style.color = '#e879f9';
+        }
+        if (btnTta) {
+          btnTta.style.background = 'transparent';
+          btnTta.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnTta.style.color = '#94A3B8';
+        }
+      } else {
+        if (secEns) secEns.style.display = 'none';
+        if (secTta) secTta.style.display = 'block';
+        if (btnTta) {
+          btnTta.style.background = 'rgba(217, 70, 239, 0.25)';
+          btnTta.style.borderColor = '#d946ef';
+          btnTta.style.color = '#e879f9';
+        }
+        if (btnEns) {
+          btnEns.style.background = 'transparent';
+          btnEns.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnEns.style.color = '#94A3B8';
+        }
+      }
+    }
+
+    async function loadEnsembleAvailableModels() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/ensemble/models');
+        const data = await res.json();
+        if (data.status === 'success' && data.models) {
+          const selects = ['ensModelSelectA', 'ensModelSelectB', 'ensModelSelectC', 'ttaBaseModelSelect'];
+          selects.forEach(sId => {
+            const el = document.getElementById(sId);
+            if (!el) return;
+            const cur = el.value;
+            el.innerHTML = (sId === 'ensModelSelectC' ? '<option value="">None (Disabled)</option>' : '') +
+              data.models.map(m => '<option value="' + m + '">' + m + '</option>').join('');
+            if (cur) el.value = cur;
+          });
+        }
+      } catch (e) {
+        console.warn('Failed to load available ensemble models:', e);
+      }
+    }
+
+    async function runEnsembleInference() {
+      const base = getBackendUrl();
+      const btn = document.getElementById('btnRunEnsemble');
+      const conf = parseFloat(document.getElementById('ensConfSlider').value);
+      const iou = parseFloat(document.getElementById('ensIouSlider').value);
+      const fileInput = document.getElementById('ensImageInput');
+
+      btn.disabled = true;
+      btn.innerText = 'Running Ensembled Inference...';
+
+      try {
+        const formData = new FormData();
+        formData.append('mode', currentEnsembleMode);
+        formData.append('conf_threshold', conf.toString());
+        formData.append('iou_threshold', iou.toString());
+
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+          formData.append('image', fileInput.files[0]);
+        }
+
+        if (currentEnsembleMode === 'ensemble') {
+          const mA = document.getElementById('ensModelSelectA').value;
+          const wA = parseFloat(document.getElementById('ensWeightSliderA').value);
+          const mB = document.getElementById('ensModelSelectB').value;
+          const wB = parseFloat(document.getElementById('ensWeightSliderB').value);
+          const mC = document.getElementById('ensModelSelectC').value;
+          const wC = parseFloat(document.getElementById('ensWeightSliderC').value);
+
+          const modelsList = [
+            { name: mA, weight: wA },
+            { name: mB, weight: wB }
+          ];
+          if (mC) modelsList.push({ name: mC, weight: wC });
+          formData.append('models', JSON.stringify(modelsList));
+        } else {
+          const mBase = document.getElementById('ttaBaseModelSelect').value;
+          const flips = document.getElementById('chkTtaFlips').checked;
+          const scales = document.getElementById('chkTtaScales').checked;
+          const contrast = document.getElementById('chkTtaContrast').checked;
+
+          formData.append('model_name', mBase);
+          formData.append('enable_flips', flips ? 'true' : 'false');
+          formData.append('enable_scales', scales ? 'true' : 'false');
+          formData.append('enable_contrast', contrast ? 'true' : 'false');
+        }
+
+        const res = await fetch(base + '/api/ensemble/predict', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+        if (data.status === 'success') {
+          currentEnsembleData = data;
+          displayEnsembleResults(data);
+          showToast('Ensemble fusion complete in ' + data.total_latency_ms + 'ms');
+        } else {
+          showToast('Ensemble failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Ensemble error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Execute Ensembled Prediction';
+      }
+    }
+
+    function displayEnsembleResults(data) {
+      const card = document.getElementById('ensResultsCard');
+      if (!card) return;
+      card.style.display = 'block';
+
+      const fusedCountEl = document.getElementById('ensFusedCount');
+      const agreementRateEl = document.getElementById('ensAgreementRate');
+      const latencyEl = document.getElementById('ensLatency');
+      const rawCountEl = document.getElementById('ensRawCount');
+
+      if (fusedCountEl) fusedCountEl.innerText = data.fused_detections_count || 0;
+      if (agreementRateEl) agreementRateEl.innerText = (data.stats ? data.stats.agreement_rate : 0) + '%';
+      if (latencyEl) latencyEl.innerText = (data.total_latency_ms || 0) + ' ms';
+      if (rawCountEl) rawCountEl.innerText = (data.stats ? data.stats.total_candidates : 0);
+
+      toggleEnsemblePreviewView('fused');
+      renderEnsembleDetectionsTable(data.fused_detections || []);
+    }
+
+    function toggleEnsemblePreviewView(viewType) {
+      currentEnsemblePreviewType = viewType;
+      const imgEl = document.getElementById('ensPreviewImg');
+      const btnF = document.getElementById('btnEnsViewFused');
+      const btnS = document.getElementById('btnEnsViewSource');
+
+      if (!imgEl || !currentEnsembleData) return;
+
+      if (viewType === 'fused') {
+        imgEl.src = currentEnsembleData.preview_fused || '';
+        if (btnF) {
+          btnF.style.background = 'rgba(16, 185, 129, 0.3)';
+          btnF.style.borderColor = '#10B981';
+          btnF.style.color = '#34D399';
+        }
+        if (btnS) {
+          btnS.style.background = 'transparent';
+          btnS.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnS.style.color = '#94A3B8';
+        }
+      } else {
+        imgEl.src = (currentEnsembleData.preview_individual || currentEnsembleData.preview_baseline) || '';
+        if (btnS) {
+          btnS.style.background = 'rgba(56, 189, 248, 0.3)';
+          btnS.style.borderColor = '#38BDF8';
+          btnS.style.color = '#38BDF8';
+        }
+        if (btnF) {
+          btnF.style.background = 'transparent';
+          btnF.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnF.style.color = '#94A3B8';
+        }
+      }
+    }
+
+    function renderEnsembleDetectionsTable(detections) {
+      const cont = document.getElementById('ensDetectionsTableContainer');
+      if (!cont) return;
+
+      if (!detections || detections.length === 0) {
+        cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">No objects met confidence threshold after fusion.</div>';
+        return;
+      }
+
+      cont.innerHTML = '<table style="width:100%; border-collapse:collapse; font-size:0.68rem; text-align:left;">' +
+        '<thead><tr style="background:rgba(15,23,42,0.9); color:#94A3B8;">' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Class</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Confidence</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Consensus Attribution</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Bounding Box</th>' +
+        '</tr></thead><tbody>' +
+        detections.map(d => {
+          const isCons = d.is_consensus;
+          const badgeBg = isCons ? 'rgba(16,185,129,0.25)' : 'rgba(245,158,11,0.25)';
+          const badgeCol = isCons ? '#34D399' : '#FBBF24';
+          const modelsText = (d.participating_models || []).join(', ') || 'Primary';
+          return '<tr>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#E2E8F0; font-weight:700;">' + d.class_name + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#38BDF8; font-weight:700;">' + Math.round(d.confidence * 100) + '%</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15);">' +
+              '<span style="background:' + badgeBg + '; color:' + badgeCol + '; font-size:0.62rem; font-weight:700; padding:2px 6px; border-radius:3px;">' +
+                (d.participating_count || 1) + 'x Agreement: ' + modelsText +
+              '</span>' +
+            '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#94A3B8; font-family:monospace;">[' + d.box.join(', ') + ']</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -8915,6 +9151,189 @@ export class InferenceStudioWebview {
           </div>
           <div id="alPoolsListContainer" style="max-height:360px; overflow-y:auto;">
             <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO MODAL (PHASE 14) -->
+  <div id="ensembleModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(217,70,239,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(217,70,239,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(217,70,239,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#e879f9; box-shadow:0 0 10px #e879f9;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Model Ensembling & Test-Time Augmentation (TTA) Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Weighted Boxes Fusion (WBF) • Multi-Model Consensus • Flip/Scale Inversion • Jitter Suppression</div>
+          </div>
+        </div>
+        <button onclick="closeEnsembleModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Mode Selector -->
+      <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
+        <button id="btnModeEnsemble" onclick="switchEnsembleMode('ensemble')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(217,70,239,0.25); border-color:#d946ef; color:#e879f9;">
+          Multi-Model Ensemble
+        </button>
+        <button id="btnModeTta" onclick="switchEnsembleMode('tta')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
+          Test-Time Augmentation (TTA)
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- MODE 1: MULTI-MODEL ENSEMBLE CONFIG -->
+        <div id="ensembleConfigSection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Select Models & Confidence Weighting</div>
+          
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+            <!-- Model A -->
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,99,71,0.3);">
+              <label style="font-size:0.65rem; color:#ff6347; font-weight:700; display:block; margin-bottom:4px;">Primary Model A</label>
+              <select id="ensModelSelectA" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
+                <option value="yolov8n.pt" selected>yolov8n.pt</option>
+              </select>
+              <div style="display:flex; justify-content:space-between; font-size:0.62rem; color:#94A3B8;">
+                <span>Weight</span><span id="ensWeightValA">1.0</span>
+              </div>
+              <input type="range" id="ensWeightSliderA" min="0.2" max="3.0" step="0.1" value="1.0" oninput="document.getElementById('ensWeightValA').innerText = this.value" style="width:100%; accent-color:#ff6347;" />
+            </div>
+
+            <!-- Model B -->
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
+              <label style="font-size:0.65rem; color:#38bdf8; font-weight:700; display:block; margin-bottom:4px;">Secondary Model B</label>
+              <select id="ensModelSelectB" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
+                <option value="yolov8s.pt" selected>yolov8s.pt</option>
+              </select>
+              <div style="display:flex; justify-content:space-between; font-size:0.62rem; color:#94A3B8;">
+                <span>Weight</span><span id="ensWeightValB">1.2</span>
+              </div>
+              <input type="range" id="ensWeightSliderB" min="0.2" max="3.0" step="0.1" value="1.2" oninput="document.getElementById('ensWeightValB').innerText = this.value" style="width:100%; accent-color:#38bdf8;" />
+            </div>
+
+            <!-- Model C (Optional) -->
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(192,132,252,0.3);">
+              <label style="font-size:0.65rem; color:#c084fc; font-weight:700; display:block; margin-bottom:4px;">Auxiliary Model C (Optional)</label>
+              <select id="ensModelSelectC" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
+                <option value="">None (Disabled)</option>
+              </select>
+              <div style="display:flex; justify-content:space-between; font-size:0.62rem; color:#94A3B8;">
+                <span>Weight</span><span id="ensWeightValC">1.0</span>
+              </div>
+              <input type="range" id="ensWeightSliderC" min="0.2" max="3.0" step="0.1" value="1.0" oninput="document.getElementById('ensWeightValC').innerText = this.value" style="width:100%; accent-color:#c084fc;" />
+            </div>
+          </div>
+        </div>
+
+        <!-- MODE 2: TTA CONFIG -->
+        <div id="ttaConfigSection" style="display:none; background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Test-Time Augmentation Transformations</div>
+          
+          <div style="margin-bottom:12px;">
+            <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Base Architecture</label>
+            <select id="ttaBaseModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+              <option value="yolov8n.pt" selected>yolov8n.pt</option>
+            </select>
+          </div>
+
+          <div style="display:flex; gap:16px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkTtaFlips" checked style="accent-color:#d946ef;" />
+              <span>Horizontal Flip Inversion</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkTtaScales" checked style="accent-color:#d946ef;" />
+              <span>Multi-Scale Inversion (0.85x & 1.15x)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkTtaContrast" checked style="accent-color:#d946ef;" />
+              <span>Contrast Shift Augmentation</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- COMMON FUSION & IMAGE CONTROLS -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">IoU Fusion Threshold</span>
+                <span id="ensIouVal" style="font-size:0.72rem; font-weight:700; color:#e879f9;">0.55</span>
+              </div>
+              <input type="range" id="ensIouSlider" min="0.30" max="0.85" step="0.05" value="0.55" oninput="document.getElementById('ensIouVal').innerText = this.value" style="width:100%; accent-color:#d946ef;" />
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">Confidence Threshold</span>
+                <span id="ensConfVal" style="font-size:0.72rem; font-weight:700; color:#e879f9;">0.25</span>
+              </div>
+              <input type="range" id="ensConfSlider" min="0.10" max="0.90" step="0.05" value="0.25" oninput="document.getElementById('ensConfVal').innerText = this.value" style="width:100%; accent-color:#d946ef;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr auto; gap:12px; align-items:flex-end;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Test Image (Choose file or leave blank for demo image)</label>
+              <input type="file" id="ensImageInput" accept="image/*" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.72rem; color:#F8FAFC;" />
+            </div>
+            <button id="btnRunEnsemble" onclick="runEnsembleInference()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #c026d3, #9333ea); border-color:#d946ef;">
+              Execute Ensembled Prediction
+            </button>
+          </div>
+        </div>
+
+        <!-- RESULTS HUD -->
+        <div id="ensResultsCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(217,70,239,0.35); border-radius:8px; padding:14px;">
+          <div style="font-size:0.78rem; font-weight:800; color:#e879f9; margin-bottom:10px;">Ensemble Consensus Results</div>
+          
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Fused Detections</div>
+              <div id="ensFusedCount" style="font-size:1.0rem; font-weight:800; color:#34D399; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Consensus Agreement</div>
+              <div id="ensAgreementRate" style="font-size:1.0rem; font-weight:800; color:#38BDF8; margin-top:2px;">0%</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Inference Latency</div>
+              <div id="ensLatency" style="font-size:1.0rem; font-weight:800; color:#FBBF24; margin-top:2px;">0 ms</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Raw Candidates</div>
+              <div id="ensRawCount" style="font-size:1.0rem; font-weight:800; color:#F472B6; margin-top:2px;">0</div>
+            </div>
+          </div>
+
+          <!-- Preview & Canvas -->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Visual Output & Attribution</span>
+              <div style="display:flex; gap:6px;">
+                <button id="btnEnsViewFused" onclick="toggleEnsemblePreviewView('fused')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; background:rgba(16,185,129,0.3); border-color:#10B981; color:#34D399;">
+                  Fused Consensus View
+                </button>
+                <button id="btnEnsViewSource" onclick="toggleEnsemblePreviewView('source')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
+                  Individual Source View
+                </button>
+              </div>
+            </div>
+            <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(148,163,184,0.15); border-radius:6px; overflow:hidden; text-align:center; padding:8px;">
+              <img id="ensPreviewImg" src="" style="max-height:360px; max-width:100%; border-radius:4px; display:inline-block;" alt="Ensemble Output" />
+            </div>
+          </div>
+
+          <!-- Detections Table -->
+          <div>
+            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Fused Detections Attribution</div>
+            <div id="ensDetectionsTableContainer" style="overflow-x:auto;">
+              <!-- Dynamically populated table -->
+            </div>
           </div>
         </div>
 
