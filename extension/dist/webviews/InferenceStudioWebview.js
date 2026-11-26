@@ -1770,6 +1770,9 @@ class InferenceStudioWebview {
       <button id="ensembleTtaBtn" class="btn-secondary" onclick="openEnsembleModal()" style="background: rgba(217, 70, 239, 0.15); border-color: rgba(217, 70, 239, 0.45); color: #e879f9; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Ensembling & Test-Time Augmentation (TTA) Studio">
         <span>Ensemble & TTA</span>
       </button>
+      <button id="driftMonitorBtn" class="btn-secondary" onclick="openDriftModal()" style="background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: #fb7185; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Edge Drift Monitor & Production Telemetry Hub">
+        <span>Drift Monitor</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -8128,6 +8131,214 @@ class InferenceStudioWebview {
         '</tbody></table>';
     }
 
+    // =========================================================================
+    // EDGE DRIFT MONITOR & PRODUCTION TELEMETRY (PHASE 15)
+    // =========================================================================
+    let driftPollTimer = null;
+
+    function openDriftModal() {
+      const modal = document.getElementById('driftModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        fetchDriftMetrics();
+        if (driftPollTimer) clearInterval(driftPollTimer);
+        driftPollTimer = setInterval(fetchDriftMetrics, 3500);
+      }
+    }
+
+    function closeDriftModal() {
+      const modal = document.getElementById('driftModal');
+      if (modal) modal.style.display = 'none';
+      if (driftPollTimer) {
+        clearInterval(driftPollTimer);
+        driftPollTimer = null;
+      }
+    }
+
+    async function fetchDriftMetrics() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/drift/metrics');
+        const data = await res.json();
+        if (data.status === 'success') {
+          renderDriftMetrics(data);
+        }
+      } catch (e) {
+        console.warn('Failed to fetch drift metrics:', e);
+      }
+    }
+
+    function renderDriftMetrics(data) {
+      const statusBadge = document.getElementById('driftStatusBadge');
+      const psiVal = document.getElementById('driftPsiVal');
+      const meanConf = document.getElementById('driftMeanConf');
+      const latencyP50 = document.getElementById('driftLatP50');
+      const latencyP99 = document.getElementById('driftLatP99');
+      const oodCount = document.getElementById('driftOodCount');
+      const oodRate = document.getElementById('driftOodRate');
+      const msgEl = document.getElementById('driftStatusMessage');
+
+      if (statusBadge) {
+        statusBadge.innerText = data.drift_status || 'NORMAL';
+        statusBadge.style.background = (data.drift_color || '#34D399') + '26';
+        statusBadge.style.color = data.drift_color || '#34D399';
+        statusBadge.style.borderColor = data.drift_color || '#34D399';
+      }
+
+      if (psiVal) psiVal.innerText = (data.psi_score !== undefined) ? data.psi_score : '0.0';
+      if (meanConf) meanConf.innerText = data.mean_confidence ? Math.round(data.mean_confidence * 100) + '%' : '--';
+      if (latencyP50 && data.latency) latencyP50.innerText = data.latency.p50_ms + ' ms';
+      if (latencyP99 && data.latency) latencyP99.innerText = data.latency.p99_ms + ' ms';
+      if (oodCount) oodCount.innerText = data.ood_count || 0;
+      if (oodRate) oodRate.innerText = (data.ood_rate_pct || 0) + '%';
+      if (msgEl) msgEl.innerText = data.drift_message || '';
+
+      renderConfidenceDistributionBars(data.confidence_breakdown || []);
+      renderClassProportionsTable(data.class_proportions || []);
+    }
+
+    function renderConfidenceDistributionBars(breakdown) {
+      const cont = document.getElementById('driftConfBarsContainer');
+      if (!cont) return;
+
+      if (!breakdown || breakdown.length === 0) {
+        cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No confidence telemetry accumulated yet.</div>';
+        return;
+      }
+
+      cont.innerHTML = breakdown.map(b => {
+        return '<div style="margin-bottom:8px;">' +
+          '<div style="display:flex; justify-content:space-between; font-size:0.68rem; margin-bottom:2px;">' +
+            '<span style="color:#E2E8F0; font-weight:700;">Bin [' + b.bin + ']</span>' +
+            '<span style="color:#94A3B8;">Base: ' + b.baseline_pct + '% • <span style="color:#38BDF8; font-weight:700;">Current: ' + b.current_pct + '%</span></span>' +
+          '</div>' +
+          '<div style="height:8px; background:rgba(15,23,42,0.8); border-radius:4px; overflow:hidden; display:flex;">' +
+            '<div style="height:100%; width:' + b.baseline_pct + '%; background:#64748b; opacity:0.5;" title="Baseline: ' + b.baseline_pct + '%"></div>' +
+            '<div style="height:100%; width:' + b.current_pct + '%; background:#38bdf8;" title="Current Window: ' + b.current_pct + '%"></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderClassProportionsTable(proportions) {
+      const cont = document.getElementById('driftClassTableContainer');
+      if (!cont) return;
+
+      if (!proportions || proportions.length === 0) {
+        cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No class telemetry available.</div>';
+        return;
+      }
+
+      cont.innerHTML = '<table style="width:100%; border-collapse:collapse; font-size:0.68rem; text-align:left;">' +
+        '<thead><tr style="background:rgba(15,23,42,0.9); color:#94A3B8;">' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Class Name</th>' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Baseline %</th>' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Current Window %</th>' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Divergence</th>' +
+        '</tr></thead><tbody>' +
+        proportions.map(p => {
+          const delta = Math.round((p.current_pct - p.baseline_pct) * 10) / 10;
+          const deltaCol = delta > 0 ? '#34D399' : (delta < 0 ? '#F87171' : '#94A3B8');
+          const deltaSign = delta > 0 ? '+' : '';
+          return '<tr>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:#E2E8F0; font-weight:700;">' + p.class_name + '</td>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:#94A3B8;">' + p.baseline_pct + '%</td>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:#38BDF8; font-weight:700;">' + p.current_pct + '%</td>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:' + deltaCol + '; font-weight:700;">' + deltaSign + delta + '%</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
+
+    async function runOodFrameInspection() {
+      const base = getBackendUrl();
+      const fileInput = document.getElementById('driftOodImageInput');
+      const btn = document.getElementById('btnRunOod');
+
+      btn.disabled = true;
+      btn.innerText = 'Inspecting Camera Frame...';
+
+      try {
+        const formData = new FormData();
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+          formData.append('image', fileInput.files[0]);
+        }
+
+        const res = await fetch(base + '/api/drift/inspect-ood', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.status === 'success' && data.ood) {
+          displayOodResult(data.ood);
+          showToast('Frame inspection: ' + data.ood.verdict);
+        } else {
+          showToast('OOD inspection failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('OOD inspection error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Inspect Frame for OOD Anomalies';
+      }
+    }
+
+    function displayOodResult(ood) {
+      const banner = document.getElementById('driftOodVerdictBanner');
+      const blurEl = document.getElementById('driftOodBlur');
+      const brightEl = document.getElementById('driftOodBright');
+      const contrastEl = document.getElementById('driftOodContrast');
+      const anomaliesEl = document.getElementById('driftOodAnomaliesList');
+
+      if (banner) {
+        banner.innerText = ood.verdict;
+        banner.style.background = ood.is_ood ? 'rgba(239, 68, 68, 0.25)' : 'rgba(16, 185, 129, 0.25)';
+        banner.style.color = ood.is_ood ? '#F87171' : '#34D399';
+        banner.style.borderColor = ood.is_ood ? '#EF4444' : '#10B981';
+      }
+
+      if (blurEl) blurEl.innerText = ood.blur_var + ' (threshold: 60)';
+      if (brightEl) brightEl.innerText = ood.brightness + ' (bounds: 35-225)';
+      if (contrastEl) contrastEl.innerText = ood.contrast_std + ' (threshold: 20)';
+
+      if (anomaliesEl) {
+        if (!ood.anomalies || ood.anomalies.length === 0) {
+          anomaliesEl.innerHTML = '<span style="color:#34D399; font-weight:700;">No environmental corruptions detected. Sensor within normal operating range.</span>';
+        } else {
+          anomaliesEl.innerHTML = ood.anomalies.map(a => '<span style="color:#F87171; background:rgba(239,68,68,0.2); padding:2px 6px; border-radius:3px; font-weight:700; margin-right:4px;">' + a + '</span>').join('');
+        }
+      }
+    }
+
+    async function simulateDrift(scenario) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/drift/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenario: scenario })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          renderDriftMetrics(data);
+          showToast('Drift scenario applied: ' + scenario);
+        }
+      } catch (e) {
+        showToast('Drift simulation error: ' + e.message, true);
+      }
+    }
+
+    async function resetDriftBuffers() {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/drift/reset', { method: 'POST' });
+        showToast('Telemetry buffers reset to clean baseline');
+        fetchDriftMetrics();
+      } catch (e) {
+        showToast('Reset failed: ' + e.message, true);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -9286,6 +9497,160 @@ class InferenceStudioWebview {
             <div id="ensDetectionsTableContainer" style="overflow-x:auto;">
               <!-- Dynamically populated table -->
             </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- EDGE DRIFT MONITOR & PRODUCTION TELEMETRY MODAL (PHASE 15) -->
+  <div id="driftModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(244,63,94,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(244,63,94,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(244,63,94,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#fb7185; box-shadow:0 0 10px #fb7185;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Edge Drift Monitor & Production Telemetry Hub</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Data Distribution Shift • Population Stability Index (PSI) • OOD Sensor Corruptions • Latency Profiling</div>
+          </div>
+        </div>
+        <button onclick="closeDriftModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- TOP DRIFT HUD -->
+        <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(244,63,94,0.25); border-radius:8px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:0.75rem; color:#94A3B8;">System Status:</span>
+              <span id="driftStatusBadge" style="font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:4px; border:1px solid #34D399; background:rgba(16,185,129,0.15); color:#34D399;">NORMAL</span>
+            </div>
+            <div id="driftStatusMessage" style="font-size:0.70rem; color:#94A3B8;">Model predictions are well-aligned with baseline calibration.</div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">PSI Drift Index</div>
+              <div id="driftPsiVal" style="font-size:1.05rem; font-weight:800; color:#38BDF8; margin-top:2px;">0.00</div>
+              <div style="font-size:0.58rem; color:#64748B;">Threshold: 0.10</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Mean Confidence</div>
+              <div id="driftMeanConf" style="font-size:1.05rem; font-weight:800; color:#34D399; margin-top:2px;">--%</div>
+              <div style="font-size:0.58rem; color:#64748B;">Current Window</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Latency (p50 / p99)</div>
+              <div style="font-size:0.85rem; font-weight:800; color:#FBBF24; margin-top:2px;">
+                <span id="driftLatP50">-- ms</span> / <span id="driftLatP99" style="color:#F87171;">-- ms</span>
+              </div>
+              <div style="font-size:0.58rem; color:#64748B;">Edge Execution Speed</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Sensor OOD Events</div>
+              <div style="font-size:1.05rem; font-weight:800; color:#F472B6; margin-top:2px;">
+                <span id="driftOodCount">0</span> (<span id="driftOodRate">0%</span>)
+              </div>
+              <div style="font-size:0.58rem; color:#64748B;">Camera Corruptions</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TWO COLUMN TELEMETRY GRID -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+
+          <!-- LEFT COLUMN: CONFIDENCE DRIFT & CLASS PROPORTIONS -->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <!-- Confidence Histogram -->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Confidence Distribution Shift (Baseline vs Current)</div>
+              <div id="driftConfBarsContainer">
+                <!-- Dynamically populated bars -->
+              </div>
+            </div>
+
+            <!-- Class Proportions Shift -->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Class Proportions Divergence</div>
+              <div id="driftClassTableContainer" style="overflow-x:auto;">
+                <!-- Dynamically populated table -->
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: OOD FRAME INSPECTOR & SIMULATION -->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <!-- OOD Inspector -->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Out-of-Distribution (OOD) Sensor Inspector</div>
+              <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Inspect camera input for severe optical anomalies (blur, darkness, glare, lens blockage).</div>
+
+              <div style="margin-bottom:10px;">
+                <input type="file" id="driftOodImageInput" accept="image/*" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.72rem; color:#F8FAFC;" />
+              </div>
+
+              <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                <button id="btnRunOod" onclick="runOodFrameInspection()" class="btn-primary" style="padding:6px 14px; font-size:0.72rem; font-weight:800; background:linear-gradient(135deg, #e11d48, #be123c); border-color:#fb7185;">
+                  Inspect Frame for OOD Anomalies
+                </button>
+              </div>
+
+              <!-- Verdict Banner -->
+              <div id="driftOodVerdictBanner" style="padding:8px 12px; border-radius:6px; font-size:0.72rem; font-weight:800; text-align:center; border:1px solid #10B981; background:rgba(16,185,129,0.15); color:#34D399; margin-bottom:10px;">
+                Clean Camera Distribution
+              </div>
+
+              <!-- Metrics Mini Grid -->
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.65rem; margin-bottom:10px;">
+                <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
+                  <div style="color:#94A3B8;">Blur Var</div>
+                  <div id="driftOodBlur" style="color:#F8FAFC; font-weight:700; margin-top:2px;">--</div>
+                </div>
+                <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
+                  <div style="color:#94A3B8;">Brightness</div>
+                  <div id="driftOodBright" style="color:#F8FAFC; font-weight:700; margin-top:2px;">--</div>
+                </div>
+                <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
+                  <div style="color:#94A3B8;">Contrast Std</div>
+                  <div id="driftOodContrast" style="color:#F8FAFC; font-weight:700; margin-top:2px;">--</div>
+                </div>
+              </div>
+
+              <div id="driftOodAnomaliesList" style="font-size:0.65rem;">
+                <span style="color:#34D399; font-weight:700;">No environmental corruptions detected. Sensor within normal operating range.</span>
+              </div>
+            </div>
+
+            <!-- Drift Simulation & Actions -->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Live Drift Simulation & Controls</div>
+              <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Synthesize edge distribution shifts to test alarms and metric calculations.</div>
+
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                  <button onclick="simulateDrift('moderate_drift')" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#FBBF24;">
+                    Simulate Moderate Drift
+                  </button>
+                  <button onclick="simulateDrift('severe_drift')" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#F87171;">
+                    Simulate Severe Shift
+                  </button>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                  <button onclick="simulateDrift('ood_spike')" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#F472B6;">
+                    Simulate OOD Sensor Spikes
+                  </button>
+                  <button onclick="resetDriftBuffers()" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#38BDF8;">
+                    Reset Baseline Buffers
+                  </button>
+                </div>
+              </div>
+            </div>
+
           </div>
         </div>
 

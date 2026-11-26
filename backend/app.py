@@ -65,6 +65,7 @@ import multicam_engine
 import validation_analytics_engine
 import active_learning_engine
 import ensemble_tta_engine
+import drift_monitor_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -2532,6 +2533,88 @@ def api_ensemble_available_models():
         if f.endswith(".pt") and f not in available:
             available.append(f)
     return jsonify({"status": "success", "models": available}), 200
+
+
+# =============================================================================
+# EDGE DRIFT MONITOR & PRODUCTION TELEMETRY REST ENDPOINTS (PHASE 15)
+# =============================================================================
+@app.route("/api/drift/metrics", methods=["GET", "OPTIONS"])
+def api_drift_metrics():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    metrics = drift_monitor_engine.get_drift_monitor().get_drift_metrics()
+    return jsonify(metrics), 200
+
+
+@app.route("/api/drift/inspect-ood", methods=["POST", "OPTIONS"])
+def api_drift_inspect_ood():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    img_bgr = None
+    if "image" in request.files:
+        f = request.files["image"]
+        fbytes = np.frombuffer(f.read(), np.uint8)
+        img_bgr = cv2.imdecode(fbytes, cv2.IMREAD_COLOR)
+
+    if img_bgr is None and request.is_json:
+        data = request.get_json(silent=True) or {}
+        if data.get("image_base64"):
+            try:
+                b64_str = data["image_base64"]
+                if "," in b64_str:
+                    b64_str = b64_str.split(",", 1)[1]
+                raw_bytes = base64.b64decode(b64_str)
+                img_bgr = cv2.imdecode(np.frombuffer(raw_bytes, np.uint8), cv2.IMREAD_COLOR)
+            except Exception as e:
+                logger.warning(f"Failed to decode base64 in inspect-ood: {e}")
+        elif data.get("image_path") and os.path.exists(data["image_path"]):
+            img_bgr = cv2.imread(data["image_path"])
+
+    if img_bgr is None:
+        sample_img = os.path.join(_backend_dir, "sample_dataset", "images", "val", "sample_val_0.jpg")
+        if os.path.exists(sample_img):
+            img_bgr = cv2.imread(sample_img)
+        else:
+            img_bgr = np.zeros((200, 200, 3), dtype=np.uint8)
+
+    res = drift_monitor_engine.get_drift_monitor().inspect_frame_ood(img_bgr)
+    return jsonify({"status": "success", "ood": res}), 200
+
+
+@app.route("/api/drift/simulate", methods=["POST", "OPTIONS"])
+def api_drift_simulate():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or {}
+    scenario = data.get("scenario") or "moderate_drift"
+    res = drift_monitor_engine.get_drift_monitor().simulate_drift_scenario(scenario)
+    return jsonify(res), 200
+
+
+@app.route("/api/drift/reset", methods=["POST", "OPTIONS"])
+def api_drift_reset():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    res = drift_monitor_engine.get_drift_monitor().reset_buffers()
+    return jsonify(res), 200
+
+
+@app.route("/api/drift/record", methods=["POST", "OPTIONS"])
+def api_drift_record():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or {}
+    confs = data.get("confidences") or []
+    lat = float(data.get("latency_ms", 30.0))
+    classes = data.get("class_names") or ["object"]
+
+    res = drift_monitor_engine.get_drift_monitor().record_inference_event(
+        confidences=confs,
+        latency_ms=lat,
+        class_names=classes
+    )
+    return jsonify({"status": "success", "event": res}), 200
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])

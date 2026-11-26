@@ -55,6 +55,7 @@ backend/static/user_uploads/
 backend/sample_dataset/
 backend/validation_reports/
 backend/curated_pools/
+backend/drift_reports/
 runs/
 
 # Test screenshots and generated images
