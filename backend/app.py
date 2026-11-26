@@ -62,6 +62,7 @@ import webhook_rules_engine
 import tracking_engine
 import optimization_engine
 import multicam_engine
+import validation_analytics_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -2274,6 +2275,62 @@ def api_multicam_stats():
         "aggregate": hub.get_aggregate_stats(),
         "streams": hub.list_streams()
     }), 200
+
+
+# =============================================================================
+# VALIDATION ANALYTICS & CONFUSION MATRIX REST ENDPOINTS (PHASE 12)
+# =============================================================================
+@app.route("/api/analytics/validate", methods=["POST", "OPTIONS"])
+def api_analytics_validate():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    model_name = data.get("model_name") or "yolov8n.pt"
+    dataset_yaml = data.get("dataset_yaml") or None
+    conf = float(data.get("conf", 0.25))
+    iou = float(data.get("iou", 0.50))
+    imgsz = int(data.get("imgsz", 320))
+
+    try:
+        report = validation_analytics_engine.run_validation_analytics(
+            model_name=model_name,
+            dataset_yaml=dataset_yaml,
+            conf=conf,
+            iou=iou,
+            imgsz=imgsz
+        )
+        return jsonify({
+            "status": "success",
+            "message": "Model validation analysis complete",
+            "report": report
+        }), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/analytics/reports", methods=["GET", "OPTIONS"])
+def api_analytics_list_reports():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    reports = validation_analytics_engine.list_validation_reports()
+    return jsonify({"status": "success", "reports": reports}), 200
+
+
+@app.route("/api/analytics/reports/<run_id>", methods=["GET", "DELETE", "OPTIONS"])
+def api_analytics_report_detail(run_id):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    if request.method == "DELETE":
+        success = validation_analytics_engine.delete_validation_report(run_id)
+        if success:
+            return jsonify({"status": "success", "message": "Report deleted"}), 200
+        return jsonify({"status": "error", "message": "Report not found"}), 404
+
+    report = validation_analytics_engine.get_validation_report(run_id)
+    if report:
+        return jsonify({"status": "success", "report": report}), 200
+    return jsonify({"status": "error", "message": "Report not found"}), 404
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])

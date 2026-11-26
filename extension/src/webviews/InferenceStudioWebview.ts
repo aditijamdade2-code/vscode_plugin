@@ -1809,6 +1809,9 @@ export class InferenceStudioWebview {
       <button id="optimizeStudioBtn" class="btn-secondary" onclick="openOptimizeModal()" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Compression, INT8 Quantization & Magnitude Weight Pruning">
         <span>Optimize & Quantize</span>
       </button>
+      <button id="validationAnalyticsBtn" class="btn-secondary" onclick="openValidationAnalyticsModal()" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.45); color: #818cf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Validation, Confusion Matrix & Error Analytics">
+        <span>Validation Analytics</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -7434,6 +7437,178 @@ export class InferenceStudioWebview {
       }
     }
 
+    // =========================================================================
+    // VALIDATION ANALYTICS & CONFUSION MATRIX STUDIO (PHASE 12)
+    // =========================================================================
+    function openValidationAnalyticsModal() {
+      const modal = document.getElementById('validationAnalyticsModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        loadValidationReports();
+      }
+    }
+
+    function closeValidationAnalyticsModal() {
+      const modal = document.getElementById('validationAnalyticsModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function runValidationAnalytics() {
+      const base = getBackendUrl();
+      const model = document.getElementById('valModelSelect').value;
+      const yaml = document.getElementById('valDatasetYamlInput').value.trim() || null;
+      const conf = parseFloat(document.getElementById('valConfSlider').value);
+      const iou = parseFloat(document.getElementById('valIouSlider').value);
+      const btn = document.getElementById('btnRunValidation');
+
+      btn.disabled = true;
+      btn.innerText = 'Evaluating Validation Set...';
+
+      try {
+        const res = await fetch(base + '/api/analytics/validate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model_name: model, dataset_yaml: yaml, conf: conf, iou: iou, imgsz: 320 })
+        });
+
+        const data = await res.json();
+        if (data.status === 'success' && data.report) {
+          displayValidationReport(data.report);
+          loadValidationReports();
+          showToast('Model validation analysis complete!');
+        } else {
+          showToast('Validation failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Validation error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Run Validation Evaluation';
+      }
+    }
+
+    function displayValidationReport(report) {
+      const card = document.getElementById('valSummaryCard');
+      if (!card) return;
+      card.style.display = 'block';
+
+      const s = report.summary || {};
+      document.getElementById('valMap50').innerText = s.mAP50 !== undefined ? s.mAP50 : '--';
+      document.getElementById('valMap50_95').innerText = s.mAP50_95 !== undefined ? s.mAP50_95 : '--';
+      document.getElementById('valPrecision').innerText = s.mean_precision !== undefined ? s.mean_precision : '--';
+      document.getElementById('valRecall').innerText = s.mean_recall !== undefined ? s.mean_recall : '--';
+      document.getElementById('valF1Score').innerText = s.mean_f1_score !== undefined ? s.mean_f1_score : '--';
+
+      renderConfusionMatrixTable(report.confusion_matrix);
+
+      const plotsCont = document.getElementById('valPlotsContainer');
+      if (plotsCont && report.plots) {
+        const plotKeys = Object.keys(report.plots).filter(k => report.plots[k]);
+        plotsCont.innerHTML = plotKeys.map(k => {
+          const title = k.replace('.png', '').replace('.jpg', '').replace(/_/g, ' ');
+          return '<div style="background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.15); border-radius:6px; overflow:hidden; padding:8px;">' +
+            '<div style="font-size:0.68rem; font-weight:700; color:#E2E8F0; margin-bottom:4px; text-transform:capitalize;">' + title + '</div>' +
+            '<img src="' + report.plots[k] + '" style="width:100%; border-radius:4px; background:#fff; display:block;" alt="' + title + '" />' +
+          '</div>';
+        }).join('');
+      }
+    }
+
+    function renderConfusionMatrixTable(cmData) {
+      const cont = document.getElementById('valConfusionMatrixContainer');
+      if (!cont || !cmData || !cmData.matrix) return;
+
+      const labels = cmData.labels || [];
+      const matrix = cmData.matrix || [];
+
+      let html = '<table style="width:100%; border-collapse:collapse; font-size:0.70rem; text-align:center;">';
+      html += '<thead><tr style="background:rgba(15,23,42,0.9); color:#94A3B8;">';
+      html += '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15); text-align:left;">True / Pred</th>';
+      labels.forEach(lbl => {
+        html += '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">' + lbl + '</th>';
+      });
+      html += '</tr></thead><tbody>';
+
+      matrix.forEach((row, i) => {
+        const rowLabel = labels[i] || ('Class ' + i);
+        html += '<tr><td style="padding:6px; font-weight:700; border:1px solid rgba(148,163,184,0.15); background:rgba(15,23,42,0.6); text-align:left; color:#E2E8F0;">' + rowLabel + '</td>';
+        row.forEach((val, j) => {
+          const isDiag = (i === j);
+          let bg = 'rgba(15,23,42,0.3)';
+          let col = '#94A3B8';
+          if (val > 0) {
+            if (isDiag) {
+              bg = 'rgba(16,185,129,0.25)';
+              col = '#34D399';
+            } else {
+              bg = 'rgba(239,68,68,0.25)';
+              col = '#F87171';
+            }
+          }
+          html += '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); background:' + bg + '; color:' + col + '; font-weight:700;">' + val + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody></table>';
+      cont.innerHTML = html;
+    }
+
+    async function loadValidationReports() {
+      const base = getBackendUrl();
+      const cont = document.getElementById('valReportsContainer');
+      if (!cont) return;
+
+      try {
+        const res = await fetch(base + '/api/analytics/reports');
+        const data = await res.json();
+        if (data.status === 'success' && data.reports) {
+          if (data.reports.length === 0) {
+            cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No historical validation reports found. Run an evaluation above to inspect accuracy curves.</div>';
+            return;
+          }
+          cont.innerHTML = data.reports.map(r => {
+            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.8); border:1px solid rgba(148,163,184,0.1); border-radius:6px; padding:8px 12px; margin-bottom:6px;">' +
+              '<div>' +
+                '<div style="font-size:0.76rem; font-weight:700; color:#F8FAFC;">' + r.model_name + ' • <span style="color:#34D399;">mAP50: ' + r.mAP50 + '</span> (mAP50-95: ' + r.mAP50_95 + ')</div>' +
+                '<div style="font-size:0.68rem; color:#94A3B8;">' + r.created_at + ' • Precision: ' + r.precision + ' • Recall: ' + r.recall + ' • F1: ' + r.f1_score + '</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<button onclick="viewValidationReportDetail(\'' + r.run_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#818cf8;">View Report</button>' +
+                '<button onclick="deleteValidationReport(\'' + r.run_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Failed to load validation reports:', e);
+      }
+    }
+
+    async function viewValidationReportDetail(runId) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/analytics/reports/' + runId);
+        const data = await res.json();
+        if (data.status === 'success' && data.report) {
+          displayValidationReport(data.report);
+          showToast('Loaded report ' + runId);
+        }
+      } catch (e) {
+        showToast('Failed to load report: ' + e.message, true);
+      }
+    }
+
+    async function deleteValidationReport(runId) {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/analytics/reports/' + runId, { method: 'DELETE' });
+        showToast('Validation report deleted');
+        loadValidationReports();
+      } catch (e) {
+        showToast('Delete failed: ' + e.message, true);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -8086,6 +8261,127 @@ export class InferenceStudioWebview {
             <button onclick="loadOptimizedModels()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh List</button>
           </div>
           <div id="optimizedModelsContainer" style="max-height:220px; overflow-y:auto;">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEL VALIDATION & CONFUSION MATRIX ANALYTICS MODAL (PHASE 12) -->
+  <div id="validationAnalyticsModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(99,102,241,0.35); border-radius:12px; max-width:960px; width:100%; box-shadow:0 0 40px rgba(99,102,241,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(99,102,241,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#818cf8; box-shadow:0 0 10px #818cf8;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Model Validation, Confusion Matrix & Error Analytics Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Precision-Recall Curves - Multi-Class Confusion Matrix - F1 Sweeps - Visual Error Inspection</div>
+          </div>
+        </div>
+        <button onclick="closeValidationAnalyticsModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- Validation Run Configuration Card -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Validation Evaluation</div>
+          
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Model Weights to Evaluate</label>
+              <select id="valModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                <option value="yolov8n.pt" selected>yolov8n.pt (Standard Base)</option>
+                <option value="yolov8s.pt">yolov8s.pt (Small Base)</option>
+                <option value="my_trained_best.pt">my_trained_best.pt (Custom Trained)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Validation Dataset YAML</label>
+              <input type="text" id="valDatasetYamlInput" placeholder="Leave blank to use Demo Evaluation Dataset" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">Confidence Threshold</span>
+                <span id="valConfVal" style="font-size:0.72rem; font-weight:700; color:#818cf8;">0.25</span>
+              </div>
+              <input type="range" id="valConfSlider" min="0.05" max="0.95" step="0.05" value="0.25" oninput="document.getElementById('valConfVal').innerText = this.value" style="width:100%; accent-color:#6366f1;" />
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">IoU NMS Threshold</span>
+                <span id="valIouVal" style="font-size:0.72rem; font-weight:700; color:#818cf8;">0.50</span>
+              </div>
+              <input type="range" id="valIouSlider" min="0.10" max="0.90" step="0.05" value="0.50" oninput="document.getElementById('valIouVal').innerText = this.value" style="width:100%; accent-color:#6366f1;" />
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button id="btnRunValidation" onclick="runValidationAnalytics()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #4f46e5, #4338ca); border-color:#6366f1;">
+              Run Validation Evaluation
+            </button>
+          </div>
+        </div>
+
+        <!-- Summary Performance Metrics HUD -->
+        <div id="valSummaryCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(99,102,241,0.35); border-radius:8px; padding:14px;">
+          <div style="font-size:0.78rem; font-weight:800; color:#818cf8; margin-bottom:10px;">Validation Evaluation Summary</div>
+          
+          <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">mAP @ 50</div>
+              <div id="valMap50" style="font-size:1.0rem; font-weight:800; color:#34D399; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">mAP @ 50-95</div>
+              <div id="valMap50_95" style="font-size:1.0rem; font-weight:800; color:#38BDF8; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Precision (Mean)</div>
+              <div id="valPrecision" style="font-size:1.0rem; font-weight:800; color:#C084FC; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Recall (Mean)</div>
+              <div id="valRecall" style="font-size:1.0rem; font-weight:800; color:#FBBF24; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">F1-Score</div>
+              <div id="valF1Score" style="font-size:1.0rem; font-weight:800; color:#F472B6; margin-top:2px;">--</div>
+            </div>
+          </div>
+
+          <!-- Multi-Class Confusion Matrix Heat Table -->
+          <div style="margin-bottom:14px;">
+            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Multi-Class Confusion Matrix</div>
+            <div id="valConfusionMatrixContainer" style="overflow-x:auto;">
+              <!-- Dynamically populated matrix table -->
+            </div>
+          </div>
+
+          <!-- Diagnostic Plots & Visual Error Inspection -->
+          <div>
+            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Diagnostic Curves & Visual Batch Inspection</div>
+            <div id="valPlotsContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
+              <!-- Dynamically populated plot images -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Historical Reports Registry -->
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Historical Validation Reports</span>
+            <button onclick="loadValidationReports()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh History</button>
+          </div>
+          <div id="valReportsContainer" style="max-height:180px; overflow-y:auto;">
             <!-- Dynamically populated -->
           </div>
         </div>
