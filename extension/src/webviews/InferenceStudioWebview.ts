@@ -1821,6 +1821,9 @@ export class InferenceStudioWebview {
       <button id="driftMonitorBtn" class="btn-secondary" onclick="openDriftModal()" style="background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: #fb7185; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Edge Drift Monitor & Production Telemetry Hub">
         <span>Drift Monitor</span>
       </button>
+      <button id="openVocabBtn" class="btn-secondary" onclick="openOpenVocabModal()" style="background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); color: #f59e0b; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Zero-Shot Open-Vocabulary Detection & Text-Prompted Segmentation Studio (YOLO-World + YOLOv8-Seg)">
+        <span>Open-Vocab & Seg</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -8387,6 +8390,247 @@ export class InferenceStudioWebview {
       }
     }
 
+    // =========================================================================
+    // ZERO-SHOT OPEN-VOCABULARY & SEGMENTATION STUDIO (PHASE 16)
+    // =========================================================================
+    let currentOpenVocabMode = 'detect';
+    let openVocabUploadedBase64 = null;
+
+    function openOpenVocabModal() {
+      const modal = document.getElementById('openVocabModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeOpenVocabModal() {
+      const modal = document.getElementById('openVocabModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function switchOpenVocabMode(mode) {
+      currentOpenVocabMode = mode;
+      const detectBtn = document.getElementById('ovModeDetectBtn');
+      const segBtn = document.getElementById('ovModeSegBtn');
+      const promptRow = document.getElementById('ovPromptInputRow');
+      const actionBtn = document.getElementById('ovRunInferenceBtn');
+
+      if (mode === 'detect') {
+        if (detectBtn) {
+          detectBtn.style.background = 'rgba(245, 158, 11, 0.25)';
+          detectBtn.style.color = '#FBBF24';
+          detectBtn.style.borderColor = '#F59E0B';
+        }
+        if (segBtn) {
+          segBtn.style.background = 'transparent';
+          segBtn.style.color = '#94A3B8';
+          segBtn.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+        }
+        if (promptRow) promptRow.style.display = 'flex';
+        if (actionBtn) actionBtn.innerText = 'Run Open-Vocab Detection';
+      } else {
+        if (segBtn) {
+          segBtn.style.background = 'rgba(56, 189, 248, 0.25)';
+          segBtn.style.color = '#38BDF8';
+          segBtn.style.borderColor = '#0284C7';
+        }
+        if (detectBtn) {
+          detectBtn.style.background = 'transparent';
+          detectBtn.style.color = '#94A3B8';
+          detectBtn.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+        }
+        if (promptRow) promptRow.style.display = 'none';
+        if (actionBtn) actionBtn.innerText = 'Run Instance Segmentation';
+      }
+    }
+
+    function addOpenVocabPreset(text) {
+      const inp = document.getElementById('ovPromptInput');
+      if (!inp) return;
+      if (!inp.value.trim()) {
+        inp.value = text;
+      } else {
+        const parts = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+        const newParts = text.split(',').map(s => s.trim()).filter(Boolean);
+        newParts.forEach(p => {
+          if (!parts.includes(p)) parts.push(p);
+        });
+        inp.value = parts.join(', ');
+      }
+    }
+
+    function handleOpenVocabImageUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        openVocabUploadedBase64 = evt.target.result;
+        const imgEl = document.getElementById('ovPreviewImage');
+        if (imgEl) imgEl.src = openVocabUploadedBase64;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function useCurrentStudioFrameForOpenVocab() {
+      const studioImg = document.getElementById('previewImage') || document.getElementById('outputImage');
+      if (studioImg && studioImg.src && !studioImg.src.includes('placeholder')) {
+        openVocabUploadedBase64 = studioImg.src;
+        const imgEl = document.getElementById('ovPreviewImage');
+        if (imgEl) imgEl.src = openVocabUploadedBase64;
+        showToast('Loaded current studio image into Open-Vocab Studio');
+      } else {
+        showToast('No active image in inference canvas. Using default sample frame.');
+      }
+    }
+
+    async function runOpenVocabInference() {
+      const base = getBackendUrl();
+      const btn = document.getElementById('ovRunInferenceBtn');
+      const confSlider = document.getElementById('ovConfSlider');
+      const iouSlider = document.getElementById('ovIouSlider');
+      const promptInp = document.getElementById('ovPromptInput');
+      const statsBadge = document.getElementById('ovStatsBadge');
+
+      const conf = confSlider ? parseFloat(confSlider.value) : 0.25;
+      const iou = iouSlider ? parseFloat(iouSlider.value) : 0.50;
+
+      btn.disabled = true;
+      btn.innerText = 'Running Inference...';
+      if (statsBadge) statsBadge.innerText = 'Analyzing frame...';
+
+      try {
+        let endpoint = '/api/openvocab/predict';
+        let bodyPayload = {
+          conf_threshold: conf,
+          iou_threshold: iou
+        };
+
+        if (openVocabUploadedBase64) {
+          bodyPayload.image_base64 = openVocabUploadedBase64;
+        }
+
+        if (currentOpenVocabMode === 'detect') {
+          const prompts = (promptInp ? promptInp.value : 'person, object').split(',').map(s => s.trim()).filter(Boolean);
+          bodyPayload.prompts = prompts.length > 0 ? prompts : ['person', 'object', 'car'];
+          endpoint = '/api/openvocab/predict';
+        } else {
+          endpoint = '/api/openvocab/segment';
+        }
+
+        const res = await fetch(base + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyPayload)
+        });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+          displayOpenVocabResults(data);
+          showToast('Inference complete (' + (data.latency_ms || 0) + ' ms)');
+        } else {
+          showToast('Open-Vocab error: ' + (data.message || 'Unknown error'), true);
+        }
+      } catch (e) {
+        showToast('Inference failed: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = currentOpenVocabMode === 'detect' ? 'Run Open-Vocab Detection' : 'Run Instance Segmentation';
+      }
+    }
+
+    function displayOpenVocabResults(data) {
+      const previewImg = document.getElementById('ovPreviewImage');
+      const statsBadge = document.getElementById('ovStatsBadge');
+      const tableBody = document.getElementById('ovDetectionsTableBody');
+
+      if (previewImg && data.preview) {
+        previewImg.src = data.preview;
+      }
+
+      const count = data.detections_count !== undefined ? data.detections_count : (data.segments_count !== undefined ? data.segments_count : (data.detections || []).length);
+      const lat = data.latency_ms || '--';
+      const meanConf = data.mean_confidence ? Math.round(data.mean_confidence * 100) + '%' : '--';
+
+      if (statsBadge) {
+        statsBadge.innerHTML = 'Latency: <span style="color:#FBBF24;">' + lat + ' ms</span> | Detected: <span style="color:#34D399;">' + count + '</span>' + (currentOpenVocabMode === 'detect' ? ' | Mean Conf: <span style="color:#38BDF8;">' + meanConf + '</span>' : '');
+      }
+
+      if (tableBody) {
+        const dets = data.detections || [];
+        if (dets.length === 0) {
+          tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:12px; color:#94A3B8;">No objects detected above threshold. Try lowering confidence or adjusting prompts.</td></tr>';
+          return;
+        }
+
+        tableBody.innerHTML = dets.map(function(d, idx) {
+          const confPct = Math.round((d.confidence || 0) * 100);
+          const boxStr = d.box ? d.box.join(', ') : '--';
+          const polyStr = d.polygon_points_count ? (d.polygon_points_count + ' pts') : '--';
+          return '<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">' +
+            '<td style="padding:6px 8px; font-weight:700; color:#F8FAFC;">' + (d.class_name || 'Class ' + d.class_id) + '</td>' +
+            '<td style="padding:6px 8px;"><span style="color:#34D399; font-weight:700;">' + confPct + '%</span></td>' +
+            '<td style="padding:6px 8px; font-size:0.65rem; color:#94A3B8; font-family:monospace;">' + (d.polygon_points_count ? polyStr : boxStr) + '</td>' +
+            '</tr>';
+        }).join('');
+      }
+    }
+
+    async function runOpenVocabAutoLabel() {
+      const base = getBackendUrl();
+      const promptInp = document.getElementById('ovPromptInput');
+      const confSlider = document.getElementById('ovConfSlider');
+      const btn = document.getElementById('ovAutoLabelBtn');
+      const progressBox = document.getElementById('ovAutoLabelProgressBox');
+
+      const prompts = (promptInp ? promptInp.value : '').split(',').map(s => s.trim()).filter(Boolean);
+      if (prompts.length === 0) {
+        showToast('Please specify at least one text prompt to auto-label.', true);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Auto-Labeling Dataset...';
+      if (progressBox) {
+        progressBox.style.display = 'block';
+        progressBox.innerHTML = '<span style="color:#FBBF24;">Annotating frames across dataset using YOLO-World zero-shot text prompting...</span>';
+      }
+
+      try {
+        const conf = confSlider ? parseFloat(confSlider.value) : 0.25;
+        const res = await fetch(base + '/api/openvocab/autolabel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompts: prompts,
+            conf_threshold: conf,
+            max_images: 25
+          })
+        });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+          showToast('Dataset auto-labeled: ' + data.images_annotated + ' images, ' + data.total_bounding_boxes + ' boxes');
+          if (progressBox) {
+            const dlUrl = base + '/api/openvocab/download/' + data.zip_filename;
+            progressBox.innerHTML = '<div style="background:rgba(16,185,129,0.15); border:1px solid #10B981; border-radius:6px; padding:10px;">' +
+              '<div style="color:#34D399; font-weight:700; margin-bottom:4px;">Auto-Labeling Complete!</div>' +
+              '<div style="font-size:0.72rem; color:#E2E8F0; margin-bottom:8px;">' +
+              'Images: <b>' + data.images_annotated + '</b> | Total Boxes: <b>' + data.total_bounding_boxes + '</b> | Archive: <b>' + data.zip_size_mb + ' MB</b>' +
+              '</div>' +
+              '<a href="' + dlUrl + '" target="_blank" class="btn-primary" style="display:inline-block; text-decoration:none; padding:5px 12px; font-size:0.72rem; font-weight:700; background:#10B981; color:#0F172A; border-radius:4px;">Download YOLO Dataset (.ZIP)</a>' +
+              '</div>';
+          }
+        } else {
+          showToast('Auto-labeling failed: ' + (data.message || 'Unknown error'), true);
+          if (progressBox) progressBox.innerHTML = '<span style="color:#F87171;">Error: ' + (data.message || 'Unknown error') + '</span>';
+        }
+      } catch (e) {
+        showToast('Auto-labeling error: ' + e.message, true);
+        if (progressBox) progressBox.innerHTML = '<span style="color:#F87171;">Error: ' + e.message + '</span>';
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Auto-Label & Export Dataset';
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -9700,6 +9944,158 @@ export class InferenceStudioWebview {
             </div>
 
           </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ZERO-SHOT OPEN-VOCABULARY DETECTION & TEXT-PROMPTED SEGMENTATION STUDIO MODAL (PHASE 16) -->
+  <div id="openVocabModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(245,158,11,0.40); border-radius:12px; max-width:1050px; width:100%; box-shadow:0 0 40px rgba(245,158,11,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(245,158,11,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Zero-Shot Open-Vocabulary Detection & Segmentation Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">YOLO-World Natural Language Prompting • YOLOv8-Seg Polygon Masks • Prompt-to-Dataset Auto-Labeler</div>
+          </div>
+        </div>
+        <button onclick="closeOpenVocabModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+        
+        <!-- TOP CONTROL BAR -->
+        <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:12px;">
+          <!-- Mode Switcher & Presets -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:0.75rem; color:#94A3B8; font-weight:700;">Engine Mode:</span>
+              <button id="ovModeDetectBtn" onclick="switchOpenVocabMode('detect')" class="btn-secondary" style="font-size:0.72rem; padding:4px 10px; font-weight:700; background:rgba(245,158,11,0.25); color:#FBBF24; border-color:#F59E0B;">
+                Zero-Shot Detection (YOLO-World)
+              </button>
+              <button id="ovModeSegBtn" onclick="switchOpenVocabMode('segment')" class="btn-secondary" style="font-size:0.72rem; padding:4px 10px; font-weight:700; color:#94A3B8; border-color:rgba(148,163,184,0.2);">
+                Instance Segmentation (YOLOv8-Seg)
+              </button>
+            </div>
+            <!-- Presets -->
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:0.68rem; color:#94A3B8;">Presets:</span>
+              <button onclick="addOpenVocabPreset('safety helmet, reflective vest, goggles')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Safety PPE</button>
+              <button onclick="addOpenVocabPreset('laptop, keyboard, mouse, monitor')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Electronics</button>
+              <button onclick="addOpenVocabPreset('coffee cup, water bottle, backpack')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Everyday Items</button>
+            </div>
+          </div>
+
+          <!-- Text Prompt Input -->
+          <div id="ovPromptInputRow" style="display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label style="font-size:0.72rem; color:#E2E8F0; font-weight:700;">Open-Vocabulary Prompts (Comma-Separated Natural Language Queries):</label>
+              <span style="font-size:0.65rem; color:#94A3B8;">CLIP Text Embeddings match arbitrary visual targets dynamically</span>
+            </div>
+            <input id="ovPromptInput" type="text" value="safety helmet, reflective vest, backpack, coffee cup" placeholder="e.g. red sports car, hard hat, safety glasses, laptop" style="width:100%; background:rgba(15,23,42,0.8); border:1px solid rgba(245,158,11,0.4); border-radius:6px; color:#F8FAFC; padding:8px 12px; font-size:0.80rem;" />
+          </div>
+
+          <!-- Threshold Controls & Actions -->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; align-items:center; gap:16px;">
+              <!-- Confidence Slider -->
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="font-size:0.70rem; color:#94A3B8;">Confidence:</label>
+                <input id="ovConfSlider" type="range" min="0.05" max="0.95" step="0.05" value="0.25" oninput="document.getElementById('ovConfVal').innerText = this.value" style="width:90px;" />
+                <span id="ovConfVal" style="font-size:0.70rem; color:#FBBF24; font-family:monospace; min-width:28px;">0.25</span>
+              </div>
+              <!-- IoU Slider -->
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="font-size:0.70rem; color:#94A3B8;">IoU NMS:</label>
+                <input id="ovIouSlider" type="range" min="0.10" max="0.90" step="0.05" value="0.50" oninput="document.getElementById('ovIouVal').innerText = this.value" style="width:90px;" />
+                <span id="ovIouVal" style="font-size:0.70rem; color:#38BDF8; font-family:monospace; min-width:28px;">0.50</span>
+              </div>
+            </div>
+
+            <!-- Run Actions -->
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="ovRunInferenceBtn" onclick="runOpenVocabInference()" class="btn-primary" style="font-size:0.75rem; padding:6px 14px; font-weight:800; background:linear-gradient(135deg, #f59e0b, #d97706); color:#0F172A; border:none; border-radius:6px; cursor:pointer;">
+                Run Open-Vocab Detection
+              </button>
+              <button id="ovAutoLabelBtn" onclick="runOpenVocabAutoLabel()" class="btn-secondary" style="font-size:0.75rem; padding:6px 14px; font-weight:800; background:rgba(16,185,129,0.2); color:#34D399; border-color:#10B981; border-radius:6px; cursor:pointer;" title="Generate annotations across all frames and export YOLO dataset zip">
+                Auto-Label & Export Dataset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MAIN DUAL-PANE VIEW -->
+        <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:14px;">
+          
+          <!-- LEFT: PREVIEW CANVAS & IMAGE SOURCE CONTROLS -->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Inference Preview</span>
+              <div id="ovStatsBadge" style="font-size:0.68rem; color:#94A3B8;">Ready for inference</div>
+            </div>
+
+            <!-- Canvas Container -->
+            <div style="background:#090d16; border:1px solid rgba(255,255,255,0.06); border-radius:6px; min-height:320px; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
+              <img id="ovPreviewImage" src="" alt="Open-Vocab Preview" style="max-width:100%; max-height:420px; object-fit:contain;" />
+            </div>
+
+            <!-- Image controls -->
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input id="ovImageFileInput" type="file" accept="image/*" onchange="handleOpenVocabImageUpload(event)" style="display:none;" />
+                <button onclick="document.getElementById('ovImageFileInput').click()" class="btn-secondary" style="font-size:0.68rem; padding:4px 8px;">Upload Image</button>
+                <button onclick="useCurrentStudioFrameForOpenVocab()" class="btn-secondary" style="font-size:0.68rem; padding:4px 8px; color:#38BDF8;">Use Studio Frame</button>
+              </div>
+              <span style="font-size:0.62rem; color:#64748B;">Supports JPG, PNG, WEBP, BMP</span>
+            </div>
+          </div>
+
+          <!-- RIGHT: DETECTIONS & AUTO-LABEL PIPELINE -->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            
+            <!-- Detections Table -->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; flex:1;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Predictions Inspector</span>
+                <span style="font-size:0.65rem; color:#94A3B8;">Live Coordinates</span>
+              </div>
+
+              <div style="overflow-y:auto; max-height:220px; border:1px solid rgba(255,255,255,0.05); border-radius:6px;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.70rem; text-align:left;">
+                  <thead>
+                    <tr style="background:rgba(15,23,42,0.9); color:#94A3B8; border-bottom:1px solid rgba(255,255,255,0.08);">
+                      <th style="padding:6px 8px;">Target Prompt</th>
+                      <th style="padding:6px 8px;">Confidence</th>
+                      <th style="padding:6px 8px;">Box / Poly</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ovDetectionsTableBody">
+                    <tr>
+                      <td colspan="3" style="text-align:center; padding:14px; color:#64748B;">No detections yet. Click "Run Open-Vocab Detection".</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Auto-Label Progress & Export Box -->
+            <div id="ovAutoLabelProgressBox" style="background:rgba(10,14,32,0.7); border:1px solid rgba(16,185,129,0.25); border-radius:8px; padding:12px; display:none; font-size:0.72rem;">
+            </div>
+
+            <!-- Model Info Card -->
+            <div style="background:rgba(10,14,32,0.5); border:1px solid rgba(148,163,184,0.1); border-radius:8px; padding:10px; font-size:0.68rem; color:#94A3B8; line-height:1.4;">
+              <div style="font-weight:700; color:#F8FAFC; margin-bottom:2px;">Zero-Shot Knowledge Architecture:</div>
+              <div>• <b>YOLO-World v2</b> integrates real-time Vision-Language modeling via pre-trained CLIP text encoders to detect arbitrary user classes without annotation.</div>
+              <div>• <b>YOLOv8-Seg</b> predicts pixel masks and geometric polygon vertices for boundary-accurate edge segmentation.</div>
+            </div>
+
+          </div>
+
         </div>
 
       </div>

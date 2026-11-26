@@ -56,6 +56,7 @@ backend/sample_dataset/
 backend/validation_reports/
 backend/curated_pools/
 backend/drift_reports/
+backend/open_vocab_datasets/
 runs/
 
 # Test screenshots and generated images

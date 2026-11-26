@@ -66,6 +66,7 @@ import validation_analytics_engine
 import active_learning_engine
 import ensemble_tta_engine
 import drift_monitor_engine
+import open_vocab_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -2615,6 +2616,134 @@ def api_drift_record():
         class_names=classes
     )
     return jsonify({"status": "success", "event": res}), 200
+
+
+# =============================================================================
+# ZERO-SHOT OPEN-VOCABULARY & SEGMENTATION REST ENDPOINTS (PHASE 16)
+# =============================================================================
+
+def _extract_image_from_request():
+    img_bgr = None
+    if "image" in request.files:
+        f = request.files["image"]
+        fbytes = np.frombuffer(f.read(), np.uint8)
+        img_bgr = cv2.imdecode(fbytes, cv2.IMREAD_COLOR)
+
+    if img_bgr is None and request.is_json:
+        data = request.get_json(silent=True) or {}
+        if data.get("image_base64"):
+            try:
+                b64_str = data["image_base64"]
+                if "," in b64_str:
+                    b64_str = b64_str.split(",", 1)[1]
+                raw_bytes = base64.b64decode(b64_str)
+                img_bgr = cv2.imdecode(np.frombuffer(raw_bytes, np.uint8), cv2.IMREAD_COLOR)
+            except Exception as e:
+                logger.warning(f"Failed to decode base64 in openvocab request: {e}")
+        elif data.get("image_path") and os.path.exists(data["image_path"]):
+            img_bgr = cv2.imread(data["image_path"])
+
+    if img_bgr is None:
+        sample_img = os.path.join(_backend_dir, "sample_dataset", "images", "val", "sample_val_0.jpg")
+        if os.path.exists(sample_img):
+            img_bgr = cv2.imread(sample_img)
+        else:
+            img_bgr = np.zeros((320, 320, 3), dtype=np.uint8)
+    return img_bgr
+
+
+@app.route("/api/openvocab/predict", methods=["POST", "OPTIONS"])
+def api_openvocab_predict():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    prompts = []
+    conf_thresh = 0.20
+    iou_thresh = 0.50
+
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+        raw_prompts = data.get("prompts")
+        if isinstance(raw_prompts, list):
+            prompts = [str(p) for p in raw_prompts]
+        elif isinstance(raw_prompts, str):
+            prompts = [p.strip() for p in raw_prompts.split(",") if p.strip()]
+        conf_thresh = float(data.get("conf_threshold", 0.20))
+        iou_thresh = float(data.get("iou_threshold", 0.50))
+    elif request.form:
+        raw_prompts = request.form.get("prompts", "")
+        prompts = [p.strip() for p in raw_prompts.split(",") if p.strip()]
+        conf_thresh = float(request.form.get("conf_threshold", 0.20))
+        iou_thresh = float(request.form.get("iou_threshold", 0.50))
+
+    if not prompts:
+        prompts = ["person", "object", "car"]
+
+    img_bgr = _extract_image_from_request()
+    res = open_vocab_engine.predict_open_vocab(img_bgr, prompts, conf_threshold=conf_thresh, iou_threshold=iou_thresh)
+    return jsonify(res), 200
+
+
+@app.route("/api/openvocab/segment", methods=["POST", "OPTIONS"])
+def api_openvocab_segment():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    conf_thresh = 0.25
+    iou_thresh = 0.50
+
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+        conf_thresh = float(data.get("conf_threshold", 0.25))
+        iou_thresh = float(data.get("iou_threshold", 0.50))
+    elif request.form:
+        conf_thresh = float(request.form.get("conf_threshold", 0.25))
+        iou_thresh = float(request.form.get("iou_threshold", 0.50))
+
+    img_bgr = _extract_image_from_request()
+    res = open_vocab_engine.predict_segmentation(img_bgr, conf_threshold=conf_thresh, iou_threshold=iou_thresh)
+    return jsonify(res), 200
+
+
+@app.route("/api/openvocab/autolabel", methods=["POST", "OPTIONS"])
+def api_openvocab_autolabel():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+
+    prompts = []
+    dataset_name = None
+    conf_thresh = 0.25
+    max_images = 50
+
+    if request.is_json:
+        data = request.get_json(silent=True) or {}
+        raw_prompts = data.get("prompts")
+        if isinstance(raw_prompts, list):
+            prompts = [str(p) for p in raw_prompts]
+        elif isinstance(raw_prompts, str):
+            prompts = [p.strip() for p in raw_prompts.split(",") if p.strip()]
+        dataset_name = data.get("dataset_name")
+        conf_thresh = float(data.get("conf_threshold", 0.25))
+        max_images = int(data.get("max_images", 50))
+    elif request.form:
+        raw_prompts = request.form.get("prompts", "")
+        prompts = [p.strip() for p in raw_prompts.split(",") if p.strip()]
+        dataset_name = request.form.get("dataset_name")
+        conf_thresh = float(request.form.get("conf_threshold", 0.25))
+        max_images = int(request.form.get("max_images", 50))
+
+    res = open_vocab_engine.autolabel_dataset(
+        prompts=prompts,
+        dataset_name=dataset_name,
+        conf_threshold=conf_thresh,
+        max_images=max_images
+    )
+    return jsonify(res), 200
+
+
+@app.route("/api/openvocab/download/<filename>", methods=["GET"])
+def api_openvocab_download(filename):
+    return send_from_directory(open_vocab_engine.OPEN_VOCAB_DATASETS_DIR, filename, as_attachment=True)
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])
