@@ -63,6 +63,7 @@ import tracking_engine
 import optimization_engine
 import multicam_engine
 import validation_analytics_engine
+import active_learning_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -2331,6 +2332,110 @@ def api_analytics_report_detail(run_id):
     if report:
         return jsonify({"status": "success", "report": report}), 200
     return jsonify({"status": "error", "message": "Report not found"}), 404
+
+
+# =============================================================================
+# ACTIVE LEARNING & DATASET AUTO-CURATION REST ENDPOINTS (PHASE 13)
+# =============================================================================
+@app.route("/api/curation/mine", methods=["POST", "OPTIONS"])
+def api_curation_mine():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    model_name = data.get("model_name") or "yolov8n.pt"
+    image_dir = data.get("image_dir") or None
+    min_conf = float(data.get("min_conf", 0.15))
+    max_conf = float(data.get("max_conf", 0.55))
+    max_images = int(data.get("max_images", 50))
+
+    try:
+        res = active_learning_engine.mine_hard_samples(
+            model_name_or_path=model_name,
+            image_dir=image_dir,
+            min_conf=min_conf,
+            max_conf=max_conf,
+            max_images=max_images
+        )
+        return jsonify(res), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/curation/deduplicate", methods=["POST", "OPTIONS"])
+def api_curation_deduplicate():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    image_dir = data.get("image_dir") or None
+    similarity = float(data.get("similarity_threshold", 0.88))
+    max_images = int(data.get("max_images", 300))
+
+    try:
+        res = active_learning_engine.find_duplicate_images(
+            image_dir=image_dir,
+            similarity_threshold=similarity,
+            max_images=max_images
+        )
+        return jsonify(res), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/curation/audit", methods=["POST", "OPTIONS"])
+def api_curation_audit():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    dataset_path = data.get("dataset_path") or None
+
+    try:
+        res = active_learning_engine.audit_yolo_labels(dataset_dir_or_yaml=dataset_path)
+        return jsonify(res), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/curation/export", methods=["POST", "OPTIONS"])
+def api_curation_export():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    image_paths = data.get("image_paths") or []
+    pool_name = data.get("pool_name") or None
+    classes = data.get("classes") or None
+
+    try:
+        res = active_learning_engine.export_curated_active_learning_pool(
+            image_paths=image_paths,
+            pool_name=pool_name,
+            classes=classes
+        )
+        return jsonify(res), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/curation/pools", methods=["GET", "OPTIONS"])
+def api_curation_list_pools():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    res = active_learning_engine.list_curated_pools()
+    return jsonify(res), 200
+
+
+@app.route("/api/curation/download/<filename>", methods=["GET", "OPTIONS"])
+def api_curation_download_pool(filename):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    return send_from_directory(active_learning_engine.CURATED_POOLS_DIR, filename, as_attachment=True)
+
+
+@app.route("/api/curation/pools/<pool_id>", methods=["DELETE", "OPTIONS"])
+def api_curation_delete_pool(pool_id):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    res = active_learning_engine.delete_curated_pool(pool_id)
+    return jsonify(res), 200
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])

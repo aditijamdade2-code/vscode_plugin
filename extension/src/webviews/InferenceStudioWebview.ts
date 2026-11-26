@@ -1812,6 +1812,9 @@ export class InferenceStudioWebview {
       <button id="validationAnalyticsBtn" class="btn-secondary" onclick="openValidationAnalyticsModal()" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.45); color: #818cf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Validation, Confusion Matrix & Error Analytics">
         <span>Validation Analytics</span>
       </button>
+      <button id="activeLearningBtn" class="btn-secondary" onclick="openActiveLearningModal()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Active Learning Studio: Hard Negative Mining, Deduplication & Quality Audit">
+        <span>Active Learning</span>
+      </button>
       <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -7609,6 +7612,334 @@ export class InferenceStudioWebview {
       }
     }
 
+    // =========================================================================
+    // ACTIVE LEARNING & DATASET AUTO-CURATION STUDIO (PHASE 13)
+    // =========================================================================
+    let currentHardSamples = [];
+    let selectedHardSamplePaths = new Set();
+
+    function openActiveLearningModal() {
+      const modal = document.getElementById('activeLearningModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        loadCuratedPools();
+      }
+    }
+
+    function closeActiveLearningModal() {
+      const modal = document.getElementById('activeLearningModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function switchActiveLearningTab(tabId) {
+      const tabs = ['miningTab', 'dedupTab', 'auditTab', 'poolsTab'];
+      tabs.forEach(t => {
+        const el = document.getElementById('alTab_' + t);
+        const btn = document.getElementById('alTabBtn_' + t);
+        if (el) el.style.display = (t === tabId) ? 'block' : 'none';
+        if (btn) {
+          if (t === tabId) {
+            btn.style.background = 'rgba(16, 185, 129, 0.25)';
+            btn.style.borderColor = '#10B981';
+            btn.style.color = '#34D399';
+          } else {
+            btn.style.background = 'transparent';
+            btn.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+            btn.style.color = '#94A3B8';
+          }
+        }
+      });
+      if (tabId === 'poolsTab') loadCuratedPools();
+    }
+
+    async function runHardSampleMining() {
+      const base = getBackendUrl();
+      const model = document.getElementById('alMineModelSelect').value;
+      const dir = document.getElementById('alMineDirInput').value.trim() || null;
+      const minConf = parseFloat(document.getElementById('alMinConfSlider').value);
+      const maxConf = parseFloat(document.getElementById('alMaxConfSlider').value);
+      const btn = document.getElementById('btnRunMining');
+
+      btn.disabled = true;
+      btn.innerText = 'Mining High-Entropy Samples...';
+
+      try {
+        const res = await fetch(base + '/api/curation/mine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model_name: model, image_dir: dir, min_conf: minConf, max_conf: maxConf, max_images: 40 })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          currentHardSamples = data.hard_samples || [];
+          selectedHardSamplePaths.clear();
+          renderHardSamples(currentHardSamples);
+          showToast('Found ' + (data.hard_samples_count || 0) + ' ambiguous / hard sample(s)');
+        } else {
+          showToast('Mining failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Mining error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Mine Hard Samples';
+      }
+    }
+
+    function toggleHardSampleSelect(path) {
+      if (selectedHardSamplePaths.has(path)) {
+        selectedHardSamplePaths.delete(path);
+      } else {
+        selectedHardSamplePaths.add(path);
+      }
+      const countEl = document.getElementById('alSelectedCount');
+      if (countEl) countEl.innerText = selectedHardSamplePaths.size + ' selected';
+    }
+
+    function selectAllHardSamples(selectAll) {
+      if (selectAll) {
+        currentHardSamples.forEach(s => selectedHardSamplePaths.add(s.image_path));
+      } else {
+        selectedHardSamplePaths.clear();
+      }
+      renderHardSamples(currentHardSamples);
+      const countEl = document.getElementById('alSelectedCount');
+      if (countEl) countEl.innerText = selectedHardSamplePaths.size + ' selected';
+    }
+
+    function renderHardSamples(samples) {
+      const cont = document.getElementById('alHardSamplesGrid');
+      if (!cont) return;
+      if (!samples || samples.length === 0) {
+        cont.innerHTML = '<div style="grid-column:1/-1; color:#64748B; font-size:0.75rem; text-align:center; padding:24px;">No borderline or ambiguous detections found. All predictions are high-confidence.</div>';
+        return;
+      }
+
+      cont.innerHTML = samples.map(s => {
+        const isSelected = selectedHardSamplePaths.has(s.image_path);
+        const cardBorder = isSelected ? 'rgba(16, 185, 129, 0.6)' : 'rgba(148, 163, 184, 0.15)';
+        const cardBg = isSelected ? 'rgba(16, 185, 129, 0.08)' : 'rgba(15, 23, 42, 0.6)';
+        return '<div style="background:' + cardBg + '; border:1px solid ' + cardBorder + '; border-radius:6px; overflow:hidden; padding:8px; display:flex; flex-direction:column; gap:6px;">' +
+          '<div style="position:relative;">' +
+            '<img src="' + s.preview + '" style="width:100%; border-radius:4px; display:block;" alt="' + s.image_name + '" />' +
+            '<span style="position:absolute; top:4px; right:4px; background:rgba(245,158,11,0.9); color:#000; font-size:0.62rem; font-weight:800; padding:2px 6px; border-radius:3px;">Uncertainty: ' + Math.round(s.uncertainty_score * 100) + '%</span>' +
+          '</div>' +
+          '<div style="display:flex; justify-content:space-between; align-items:center;">' +
+            '<div style="font-size:0.68rem; font-weight:700; color:#E2E8F0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; max-width:180px;">' + s.image_name + '</div>' +
+            '<label style="display:flex; align-items:center; gap:4px; font-size:0.65rem; color:#94A3B8; cursor:pointer;">' +
+              '<input type="checkbox" ' + (isSelected ? 'checked' : '') + ' onchange="toggleHardSampleSelect(\'' + s.image_path.replace(/\\/g, '\\\\') + '\')" style="accent-color:#10b981;" />' +
+              '<span>Pool</span>' +
+            '</label>' +
+          '</div>' +
+          '<div style="font-size:0.62rem; color:#94A3B8;">' + s.reason + '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    async function exportSelectedToPool() {
+      const paths = Array.from(selectedHardSamplePaths);
+      if (paths.length === 0) {
+        showToast('Please select at least one hard sample image to export', true);
+        return;
+      }
+      const poolName = prompt('Enter a name for this active learning pool:', 'Active_Learning_Pool_' + Date.now().toString().slice(-4));
+      if (!poolName) return;
+
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/curation/export', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_paths: paths, pool_name: poolName })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Created pool with ' + data.pool.image_count + ' images!');
+          switchActiveLearningTab('poolsTab');
+        } else {
+          showToast('Export failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Export error: ' + e.message, true);
+      }
+    }
+
+    async function runDeduplicationScan() {
+      const base = getBackendUrl();
+      const dir = document.getElementById('alDedupDirInput').value.trim() || null;
+      const sim = parseFloat(document.getElementById('alSimSlider').value);
+      const btn = document.getElementById('btnRunDedup');
+
+      btn.disabled = true;
+      btn.innerText = 'Computing Perceptual Hashes...';
+
+      try {
+        const res = await fetch(base + '/api/curation/deduplicate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_dir: dir, similarity_threshold: sim, max_images: 200 })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          renderDuplicateGroups(data);
+          showToast('Deduplication scan complete: ' + data.duplicate_count + ' redundant frame(s)');
+        } else {
+          showToast('Scan failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Deduplication error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Scan for Duplicates';
+      }
+    }
+
+    function renderDuplicateGroups(data) {
+      const cont = document.getElementById('alDedupResultsContainer');
+      const statScanned = document.getElementById('alDedupTotalScanned');
+      const statDups = document.getElementById('alDedupTotalDups');
+      const statRedundancy = document.getElementById('alDedupRedundancy');
+
+      if (statScanned) statScanned.innerText = data.total_scanned || 0;
+      if (statDups) statDups.innerText = data.duplicate_count || 0;
+      if (statRedundancy) statRedundancy.innerText = (data.redundancy_percentage || 0) + '%';
+
+      if (!cont) return;
+      const groups = data.duplicate_groups || [];
+      if (groups.length === 0) {
+        cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:20px;">No duplicate images found. Dataset has 0% redundant frames.</div>';
+        return;
+      }
+
+      cont.innerHTML = groups.map(g => {
+        return '<div style="background:rgba(10,14,32,0.8); border:1px solid rgba(148,163,184,0.15); border-radius:6px; padding:10px; margin-bottom:8px;">' +
+          '<div style="font-size:0.72rem; font-weight:700; color:#38BDF8; margin-bottom:6px;">' + g.group_id + ' • ' + (g.duplicates.length) + ' Duplicate(s) Found</div>' +
+          '<div style="display:flex; gap:12px; align-items:center; overflow-x:auto;">' +
+            '<div style="width:120px; text-align:center;">' +
+              '<div style="font-size:0.60rem; color:#34D399; font-weight:700; margin-bottom:2px;">[Primary Master]</div>' +
+              '<img src="' + g.primary.preview + '" style="width:100%; border-radius:4px; display:block;" alt="' + g.primary.filename + '" />' +
+              '<div style="font-size:0.60rem; color:#E2E8F0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; margin-top:2px;">' + g.primary.filename + '</div>' +
+            '</div>' +
+            g.duplicates.map(d => {
+              return '<div style="width:120px; text-align:center; opacity:0.85;">' +
+                '<div style="font-size:0.60rem; color:#F87171; font-weight:700; margin-bottom:2px;">' + Math.round(d.similarity * 100) + '% Match</div>' +
+                '<img src="' + d.preview + '" style="width:100%; border-radius:4px; display:block;" alt="' + d.filename + '" />' +
+                '<div style="font-size:0.60rem; color:#94A3B8; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; margin-top:2px;">' + d.filename + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    async function runLabelAudit() {
+      const base = getBackendUrl();
+      const path = document.getElementById('alAuditPathInput').value.trim() || null;
+      const btn = document.getElementById('btnRunAudit');
+
+      btn.disabled = true;
+      btn.innerText = 'Auditing Dataset Annotations...';
+
+      try {
+        const res = await fetch(base + '/api/curation/audit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataset_path: path })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          renderLabelAudit(data);
+          showToast('Dataset audit complete: Health Score ' + data.health_score + '%');
+        } else {
+          showToast('Audit failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Audit error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Audit Annotations';
+      }
+    }
+
+    function renderLabelAudit(data) {
+      const scoreEl = document.getElementById('alAuditHealthScore');
+      const totalBoxesEl = document.getElementById('alAuditTotalBoxes');
+      const anomaliesCountEl = document.getElementById('alAuditAnomaliesCount');
+      const cont = document.getElementById('alAuditAnomaliesContainer');
+
+      if (scoreEl) scoreEl.innerText = data.health_score + '%';
+      if (totalBoxesEl) totalBoxesEl.innerText = data.total_boxes_audited || 0;
+      if (anomaliesCountEl) anomaliesCountEl.innerText = data.anomalies_count || 0;
+
+      if (!cont) return;
+      const anomalies = data.anomalies || [];
+      if (anomalies.length === 0) {
+        cont.innerHTML = '<div style="color:#34D399; font-size:0.75rem; text-align:center; padding:16px;">100% Clean! No malformed, out-of-bounds, or micro-box annotations detected.</div>';
+        return;
+      }
+
+      cont.innerHTML = '<table style="width:100%; border-collapse:collapse; font-size:0.68rem; text-align:left;">' +
+        '<thead><tr style="background:rgba(15,23,42,0.9); color:#94A3B8;">' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">File</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Line</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Issue Type</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Description</th>' +
+        '</tr></thead><tbody>' +
+        anomalies.map(a => {
+          const sevCol = a.severity === 'high' ? '#EF4444' : (a.severity === 'medium' ? '#F59E0B' : '#94A3B8');
+          return '<tr>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#E2E8F0; font-weight:700;">' + (a.label_file || '--') + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#94A3B8;">' + (a.line_number || '--') + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:' + sevCol + '; font-weight:700;">' + (a.issue_type || '--') + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#CBD5E1;">' + (a.description || '--') + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
+
+    async function loadCuratedPools() {
+      const base = getBackendUrl();
+      const cont = document.getElementById('alPoolsListContainer');
+      if (!cont) return;
+
+      try {
+        const res = await fetch(base + '/api/curation/pools');
+        const data = await res.json();
+        if (data.status === 'success' && data.pools) {
+          if (data.pools.length === 0) {
+            cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">No curated active learning pools created yet. Mine hard samples above and export them to create a pool.</div>';
+            return;
+          }
+          cont.innerHTML = data.pools.map(p => {
+            const dlUrl = base + '/api/curation/download/' + encodeURIComponent(p.zip_filename);
+            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.8); border:1px solid rgba(148,163,184,0.1); border-radius:6px; padding:8px 12px; margin-bottom:6px;">' +
+              '<div>' +
+                '<div style="font-size:0.76rem; font-weight:700; color:#F8FAFC;">' + p.name + ' • <span style="color:#34D399;">' + p.image_count + ' images</span> (' + p.zip_size_mb + ' MB)</div>' +
+                '<div style="font-size:0.68rem; color:#94A3B8;">Created: ' + p.created_at + ' • Standard YOLO train/val directory format</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<a href="' + dlUrl + '" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#38BDF8; text-decoration:none;">Download .ZIP</a>' +
+                '<button onclick="deleteCuratedPool(\'' + p.pool_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Failed to load curated pools:', e);
+      }
+    }
+
+    async function deleteCuratedPool(poolId) {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/curation/pools/' + poolId, { method: 'DELETE' });
+        showToast('Curated pool deleted');
+        loadCuratedPools();
+      } catch (e) {
+        showToast('Delete failed: ' + e.message, true);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -8382,6 +8713,207 @@ export class InferenceStudioWebview {
             <button onclick="loadValidationReports()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh History</button>
           </div>
           <div id="valReportsContainer" style="max-height:180px; overflow-y:auto;">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ACTIVE LEARNING & DATASET AUTO-CURATION MODAL (PHASE 13) -->
+  <div id="activeLearningModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(16,185,129,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(16,185,129,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(16,185,129,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#34d399; box-shadow:0 0 10px #34d399;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Active Learning & Dataset Auto-Curation Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Hard Negative Mining • Perceptual Deduplication • Label Quality Audit • Curated Export Pools</div>
+          </div>
+        </div>
+        <button onclick="closeActiveLearningModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Sub-Tab Navigation Bar -->
+      <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
+        <button id="alTabBtn_miningTab" onclick="switchActiveLearningTab('miningTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(16,185,129,0.25); border-color:#10B981; color:#34D399;">
+          Hard Sample Mining
+        </button>
+        <button id="alTabBtn_dedupTab" onclick="switchActiveLearningTab('dedupTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
+          Perceptual Deduplication
+        </button>
+        <button id="alTabBtn_auditTab" onclick="switchActiveLearningTab('auditTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
+          Label Quality Auditor
+        </button>
+        <button id="alTabBtn_poolsTab" onclick="switchActiveLearningTab('poolsTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
+          Curated Pools Registry
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- SUB-TAB 1: HARD SAMPLE MINING -->
+        <div id="alTab_miningTab">
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
+            <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Uncertainty & Entropy Mining Parameters</div>
+            
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+              <div>
+                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Evaluation Model</label>
+                <select id="alMineModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                  <option value="yolov8n.pt" selected>yolov8n.pt (Standard Base)</option>
+                  <option value="yolov8s.pt">yolov8s.pt (Small Base)</option>
+                  <option value="my_trained_best.pt">my_trained_best.pt (Custom Trained)</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Source Images Folder</label>
+                <input type="text" id="alMineDirInput" placeholder="Leave blank to use Demo Unlabelled Pool" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <span style="font-size:0.68rem; color:#94A3B8;">Min Confidence Threshold</span>
+                  <span id="alMinConfVal" style="font-size:0.72rem; font-weight:700; color:#34d399;">0.15</span>
+                </div>
+                <input type="range" id="alMinConfSlider" min="0.05" max="0.50" step="0.05" value="0.15" oninput="document.getElementById('alMinConfVal').innerText = this.value" style="width:100%; accent-color:#10b981;" />
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <span style="font-size:0.68rem; color:#94A3B8;">Max Confidence (Boundary Cap)</span>
+                  <span id="alMaxConfVal" style="font-size:0.72rem; font-weight:700; color:#34d399;">0.55</span>
+                </div>
+                <input type="range" id="alMaxConfSlider" min="0.30" max="0.85" step="0.05" value="0.55" oninput="document.getElementById('alMaxConfVal').innerText = this.value" style="width:100%; accent-color:#10b981;" />
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end;">
+              <button id="btnRunMining" onclick="runHardSampleMining()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #059669, #047857); border-color:#10b981;">
+                Mine Hard Samples
+              </button>
+            </div>
+          </div>
+
+          <!-- Mined Samples Header & Batch Action -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Mined Borderline & Hard Negative Samples</span>
+              <span id="alSelectedCount" style="font-size:0.70rem; color:#34d399; font-weight:700;">0 selected</span>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button onclick="selectAllHardSamples(true)" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Select All</button>
+              <button onclick="selectAllHardSamples(false)" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Clear</button>
+              <button onclick="exportSelectedToPool()" class="btn-primary" style="font-size:0.68rem; padding:3px 10px; background:rgba(16,185,129,0.3); border-color:#10B981; color:#34D399;">
+                Export to Active Learning Pool
+              </button>
+            </div>
+          </div>
+
+          <!-- Samples Grid -->
+          <div id="alHardSamplesGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; max-height:360px; overflow-y:auto; padding-right:4px;">
+            <div style="grid-column:1/-1; color:#64748B; font-size:0.75rem; text-align:center; padding:24px;">Click "Mine Hard Samples" above to surface high-entropy predictions from unlabelled frame pools.</div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 2: PERCEPTUAL DEDUPLICATION -->
+        <div id="alTab_dedupTab" style="display:none;">
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
+            <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Perceptual Hash (dHash) Deduplication</div>
+            
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px;">
+              <div>
+                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Target Dataset or Image Directory</label>
+                <input type="text" id="alDedupDirInput" placeholder="Leave blank to use Demo Evaluation Dataset" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                  <span style="font-size:0.68rem; color:#94A3B8;">Similarity Threshold</span>
+                  <span id="alSimVal" style="font-size:0.72rem; font-weight:700; color:#38bdf8;">88%</span>
+                </div>
+                <input type="range" id="alSimSlider" min="0.75" max="0.98" step="0.01" value="0.88" oninput="document.getElementById('alSimVal').innerText = Math.round(this.value*100) + '%'" style="width:100%; accent-color:#0284c7;" />
+              </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end;">
+              <button id="btnRunDedup" onclick="runDeduplicationScan()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #0284c7, #0369a1); border-color:#38bdf8;">
+                Scan for Duplicates
+              </button>
+            </div>
+          </div>
+
+          <!-- Deduplication HUD -->
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Total Scanned</div>
+              <div id="alDedupTotalScanned" style="font-size:1.0rem; font-weight:800; color:#F8FAFC; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Redundant Duplicates</div>
+              <div id="alDedupTotalDups" style="font-size:1.0rem; font-weight:800; color:#F87171; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Redundancy Percentage</div>
+              <div id="alDedupRedundancy" style="font-size:1.0rem; font-weight:800; color:#FBBF24; margin-top:2px;">0%</div>
+            </div>
+          </div>
+
+          <!-- Duplicate Groups Container -->
+          <div id="alDedupResultsContainer" style="max-height:300px; overflow-y:auto;">
+            <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:20px;">Click "Scan for Duplicates" to detect near-identical frames across your image sets.</div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 3: LABEL QUALITY AUDITOR -->
+        <div id="alTab_auditTab" style="display:none;">
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
+            <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Audit YOLO Dataset Annotations</div>
+            
+            <div style="display:grid; grid-template-columns:1fr auto; gap:12px; align-items:flex-end;">
+              <div>
+                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Dataset Directory or YAML Path</label>
+                <input type="text" id="alAuditPathInput" placeholder="Leave blank to audit Demo Dataset" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+              </div>
+              <button id="btnRunAudit" onclick="runLabelAudit()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #7c3aed, #6d28d9); border-color:#a78bfa;">
+                Audit Annotations
+              </button>
+            </div>
+          </div>
+
+          <!-- Audit Metrics HUD -->
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Dataset Health Score</div>
+              <div id="alAuditHealthScore" style="font-size:1.0rem; font-weight:800; color:#34D399; margin-top:2px;">--%</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Total Boxes Audited</div>
+              <div id="alAuditTotalBoxes" style="font-size:1.0rem; font-weight:800; color:#38BDF8; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Anomalies Detected</div>
+              <div id="alAuditAnomaliesCount" style="font-size:1.0rem; font-weight:800; color:#F87171; margin-top:2px;">0</div>
+            </div>
+          </div>
+
+          <!-- Anomalies Table Container -->
+          <div id="alAuditAnomaliesContainer" style="max-height:280px; overflow-y:auto;">
+            <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">Click "Audit Annotations" to inspect boxes for micro-boxes, extreme aspect ratios, or coordinate errors.</div>
+          </div>
+        </div>
+
+        <!-- SUB-TAB 4: CURATED POOLS REGISTRY -->
+        <div id="alTab_poolsTab" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Active Learning Dataset Pools</span>
+            <button onclick="loadCuratedPools()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh Pools</button>
+          </div>
+          <div id="alPoolsListContainer" style="max-height:360px; overflow-y:auto;">
             <!-- Dynamically populated -->
           </div>
         </div>
