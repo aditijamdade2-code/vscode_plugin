@@ -1546,6 +1546,9 @@
       <button id="alertRulesBtn" class="btn-secondary" onclick="openRulesModal()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #f87171; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Real-Time Webhook Alert Rules & Event Dispatcher">
         <span>Alert Rules</span>
       </button>
+      <button id="optimizeStudioBtn" class="btn-secondary" onclick="openOptimizeModal()" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Compression, INT8 Quantization & Magnitude Weight Pruning">
+        <span>Optimize & Quantize</span>
+      </button>
       <a href="/download/package" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
@@ -6576,6 +6579,188 @@
       }
     }
 
+    // =========================================================================
+    // MODEL OPTIMIZATION, QUANTIZATION & PRUNING STUDIO (PHASE 10)
+    // =========================================================================
+    let currentOptimizedRecord = null;
+
+    function openOptimizeModal() {
+      const modal = document.getElementById('optimizeModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        loadOptimizedModels();
+      }
+    }
+
+    function closeOptimizeModal() {
+      const modal = document.getElementById('optimizeModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function onOptimizeTechniqueChange() {
+      const tech = document.getElementById('optTechniqueSelect').value;
+      const pruneSec = document.getElementById('optPruningSection');
+      if (pruneSec) {
+        pruneSec.style.display = (tech === 'pruning') ? 'block' : 'none';
+      }
+    }
+
+    async function runOptimization() {
+      const base = getBackendUrl();
+      const model = document.getElementById('optModelSelect').value;
+      const tech = document.getElementById('optTechniqueSelect').value;
+      const sparsity = parseFloat(document.getElementById('optSparsitySlider').value);
+      const runBench = document.getElementById('chkOptBenchmark').checked;
+      const btn = document.getElementById('btnRunOptimization');
+
+      btn.disabled = true;
+      btn.innerText = 'Optimizing...';
+
+      try {
+        let endpoint = '';
+        let payload = {};
+
+        if (tech === 'pruning') {
+          endpoint = '/api/optimize/prune';
+          payload = { model_name: model, sparsity: sparsity, benchmark: runBench };
+        } else {
+          endpoint = '/api/optimize/quantize';
+          payload = { model_name: model, technique: tech, benchmark: runBench };
+        }
+
+        const res = await fetch(base + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (data.status === 'success') {
+          currentOptimizedRecord = data.record;
+          displayOptimizationResults(data.record, data.benchmark);
+          loadOptimizedModels();
+          showToast(data.message || 'Optimization completed successfully!');
+        } else {
+          showToast('Optimization failed: ' + (data.message || 'Unknown error'), true);
+        }
+      } catch (e) {
+        showToast('Optimization error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Execute Optimization';
+      }
+    }
+
+    function displayOptimizationResults(record, bench) {
+      const card = document.getElementById('optimizeResultsCard');
+      if (!card) return;
+      card.style.display = 'block';
+
+      const resSize = document.getElementById('resSizeComp');
+      const resLat = document.getElementById('resLatComp');
+      const resFps = document.getElementById('resFpsComp');
+      const resSparsity = document.getElementById('resSparsity');
+      const speedupBadge = document.getElementById('optSpeedupBadge');
+      const btnDl = document.getElementById('btnDownloadOptModel');
+
+      const origSz = record.original_size_mb || 0;
+      const optSz = record.optimized_size_mb || 0;
+      const szRed = record.reduction_pct || (origSz > 0 ? Math.round((1 - optSz/origSz)*100) : 0);
+      if (resSize) resSize.innerText = optSz + ' MB (-' + szRed + '%)';
+
+      if (resSparsity) {
+        resSparsity.innerText = (record.actual_sparsity_pct !== undefined ? record.actual_sparsity_pct : 0) + '% Zeros';
+      }
+
+      if (bench && bench.comparison) {
+        const c = bench.comparison;
+        if (speedupBadge) speedupBadge.innerText = c.speedup_factor + ' Speedup';
+        if (resLat) resLat.innerText = bench.optimized.avg_latency_ms + 'ms (' + c.latency_delta_ms + 'ms faster)';
+        if (resFps) resFps.innerText = bench.optimized.throughput_fps + ' FPS (+' + c.fps_gain + ')';
+      } else {
+        if (speedupBadge) speedupBadge.innerText = 'Optimized';
+        if (resLat) resLat.innerText = 'FP32 -> ' + (record.format || 'model').toUpperCase();
+        if (resFps) resFps.innerText = 'Ready for edge deployment';
+      }
+
+      if (btnDl && record.optimized_filename) {
+        btnDl.href = getBackendUrl() + '/api/optimize/download/' + encodeURIComponent(record.optimized_filename);
+      }
+    }
+
+    function activateCurrentOptimizedModel() {
+      if (!currentOptimizedRecord) return;
+      const fname = currentOptimizedRecord.optimized_filename;
+      const optPath = currentOptimizedRecord.optimized_path;
+
+      // Update webcam and image inference model inputs
+      const selImg = document.getElementById('modelSelect');
+      const selCam = document.getElementById('webcamModelSelect');
+      if (selImg) {
+        const opt = document.createElement('option');
+        opt.value = optPath;
+        opt.text = fname + ' (Optimized)';
+        opt.selected = true;
+        selImg.appendChild(opt);
+      }
+      if (selCam) {
+        const opt = document.createElement('option');
+        opt.value = optPath;
+        opt.text = fname + ' (Optimized)';
+        opt.selected = true;
+        selCam.appendChild(opt);
+      }
+
+      showToast('Activated ' + fname + ' for inference & live webcam!');
+      closeOptimizeModal();
+    }
+
+    async function loadOptimizedModels() {
+      const base = getBackendUrl();
+      const cont = document.getElementById('optimizedModelsContainer');
+      if (!cont) return;
+
+      try {
+        const res = await fetch(base + '/api/optimize/models');
+        const data = await res.json();
+        if (data.status === 'success' && data.models) {
+          if (data.models.length === 0) {
+            cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No optimized checkpoints created yet. Click "Execute Optimization" above to compress models.</div>';
+            return;
+          }
+          cont.innerHTML = data.models.map(m => {
+            const dlUrl = base + '/api/optimize/download/' + encodeURIComponent(m.optimized_filename);
+            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.8); border:1px solid rgba(148,163,184,0.1); border-radius:6px; padding:8px 12px; margin-bottom:6px;">' +
+              '<div>' +
+                '<div style="font-size:0.76rem; font-weight:700; color:#F8FAFC;">' + m.optimized_filename + ' • <span style="color:#fbbf24;">' + m.technique + '</span></div>' +
+                '<div style="font-size:0.68rem; color:#94A3B8;">' + m.created_at + ' • ' + m.original_size_mb + 'MB -> ' + m.optimized_size_mb + 'MB' + (m.actual_sparsity_pct ? ' • ' + m.actual_sparsity_pct + '% zeros' : '') + '</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<a href="' + dlUrl + '" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#38BDF8; text-decoration:none;">Download</a>' +
+                '<button onclick="deleteOptimizedModel(\'' + m.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Failed to load optimized models:', e);
+      }
+    }
+
+    async function deleteOptimizedModel(modelId) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/optimize/models/' + modelId, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.status === 'success') {
+          showToast('Model checkpoint deleted');
+          loadOptimizedModels();
+        }
+      } catch (e) {
+        showToast('Delete failed: ' + e.message, true);
+      }
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       checkBackendHealth();
       fetchCreditStatus();
@@ -7125,6 +7310,116 @@
             </div>
           </div>
           <div id="eventsListContainer" style="max-height:180px; overflow-y:auto;">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEL COMPRESSION, QUANTIZATION & PRUNING MODAL (PHASE 10) -->
+  <div id="optimizeModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(245,158,11,0.35); border-radius:12px; max-width:840px; width:100%; box-shadow:0 0 40px rgba(245,158,11,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(245,158,11,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Model Compression, Pruning & Quantization Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">L1 Magnitude Weight Pruning • FP16 Half-Precision • ONNX Dynamic INT8 Quantization</div>
+          </div>
+        </div>
+        <button onclick="closeOptimizeModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!-- Optimization Configuration Card -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Compression & Acceleration Parameters</div>
+          
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Target Base Model Weights</label>
+              <select id="optModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                <option value="yolov8n.pt" selected>yolov8n.pt (Standard Nano Base)</option>
+                <option value="yolov8s.pt">yolov8s.pt (Small Base)</option>
+                <option value="my_trained_best.pt">my_trained_best.pt (Custom Trained)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Optimization Technique</label>
+              <select id="optTechniqueSelect" onchange="onOptimizeTechniqueChange()" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                <option value="pruning" selected>L1 Magnitude Weight Pruning (.pt)</option>
+                <option value="fp16">FP16 Half-Precision Compression (.pt)</option>
+                <option value="int8">ONNX Dynamic INT8 Quantization (.onnx)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Sparsity Slider for Pruning -->
+          <div id="optPruningSection" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-size:0.68rem; color:#94A3B8;">Target Sparsity Ratio (% of weights zeroed out)</span>
+              <span id="optSparsityVal" style="font-size:0.72rem; font-weight:700; color:#fbbf24;">30% Sparsity</span>
+            </div>
+            <input type="range" id="optSparsitySlider" min="0.10" max="0.75" step="0.05" value="0.30" oninput="document.getElementById('optSparsityVal').innerText = Math.round(this.value*100) + '% Sparsity'" style="width:100%; accent-color:#f59e0b;" />
+            <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">Higher sparsity zeroes out more redundant weights, reducing memory footprint and accelerating edge matrix operations.</div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkOptBenchmark" checked style="accent-color:#f59e0b;" />
+              <span>Run Side-by-Side Profiling Benchmark against Original Model</span>
+            </label>
+            <button id="btnRunOptimization" onclick="runOptimization()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #f59e0b, #d97706); border-color:#f59e0b;">
+              Execute Optimization
+            </button>
+          </div>
+        </div>
+
+        <!-- Comparative Benchmark Results Card -->
+        <div id="optimizeResultsCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:0.78rem; font-weight:800; color:#34D399;">Optimization & Performance Profiling Results</span>
+            <span id="optSpeedupBadge" style="font-size:0.70rem; font-weight:800; background:rgba(16,185,129,0.2); color:#10B981; padding:2px 8px; border-radius:4px;">1.0x Speedup</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Model Size</div>
+              <div id="resSizeComp" style="font-size:0.85rem; font-weight:700; color:#F8FAFC; margin-top:2px;">-- MB</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Latency</div>
+              <div id="resLatComp" style="font-size:0.85rem; font-weight:700; color:#38BDF8; margin-top:2px;">-- ms</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Throughput</div>
+              <div id="resFpsComp" style="font-size:0.85rem; font-weight:700; color:#34D399; margin-top:2px;">-- FPS</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Weight Sparsity</div>
+              <div id="resSparsity" style="font-size:0.85rem; font-weight:700; color:#FBBF24; margin-top:2px;">--%</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <a id="btnDownloadOptModel" href="#" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; color:#38BDF8; text-decoration:none; display:inline-flex; align-items:center;">Download Model</a>
+            <button id="btnActivateOptModel" onclick="activateCurrentOptimizedModel()" class="btn-primary" style="font-size:0.72rem; padding:4px 12px; background:rgba(16,185,129,0.3); border-color:#10B981; color:#34D399;">Activate for Inference</button>
+          </div>
+        </div>
+
+        <!-- Saved Optimized Models Registry -->
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Optimized Model Checkpoint Registry</span>
+            <button onclick="loadOptimizedModels()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh List</button>
+          </div>
+          <div id="optimizedModelsContainer" style="max-height:220px; overflow-y:auto;">
             <!-- Dynamically populated -->
           </div>
         </div>

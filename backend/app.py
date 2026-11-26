@@ -60,6 +60,7 @@ import batch_annotation_engine
 import benchmark_engine
 import webhook_rules_engine
 import tracking_engine
+import optimization_engine
 
 _template_dir = os.path.join(_backend_dir, "templates")
 _static_dir = os.path.join(_backend_dir, "static")
@@ -2027,6 +2028,125 @@ def api_tracking_tripwire_reset():
         "message": "Tripwire crossing stats and track IDs reset successfully",
         "stats": tracker.get_stats()
     }), 200
+
+
+# =============================================================================
+# MODEL OPTIMIZATION, QUANTIZATION & PRUNING REST ENDPOINTS
+# =============================================================================
+@app.route("/api/optimize/prune", methods=["POST", "OPTIONS"])
+def api_optimize_prune():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    model_name = data.get("model_name") or data.get("model") or "yolov8n.pt"
+    sparsity = float(data.get("sparsity", 0.30))
+    run_bench = str(data.get("benchmark", "true")).lower() in ("true", "1", "yes")
+
+    try:
+        resolved_weights, _ = resolve_yolo_weights(model_name)
+        opt_record = optimization_engine.prune_yolo_model(resolved_weights, sparsity_target=sparsity)
+
+        bench_res = None
+        if run_bench:
+            try:
+                bench_res = optimization_engine.benchmark_models(resolved_weights, opt_record["optimized_path"], iterations=10, imgsz=320)
+            except Exception as be:
+                bench_res = {"error": f"Benchmark notice: {str(be)}"}
+
+        return jsonify({
+            "status": "success",
+            "message": f"Successfully applied {int(sparsity*100)}% magnitude pruning",
+            "record": opt_record,
+            "benchmark": bench_res
+        }), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/optimize/quantize", methods=["POST", "OPTIONS"])
+def api_optimize_quantize():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    model_name = data.get("model_name") or data.get("model") or "yolov8n.pt"
+    technique = str(data.get("technique", "fp16")).lower()
+    run_bench = str(data.get("benchmark", "true")).lower() in ("true", "1", "yes")
+
+    try:
+        resolved_weights, _ = resolve_yolo_weights(model_name)
+        if technique == "int8":
+            opt_record = optimization_engine.quantize_onnx_int8(resolved_weights)
+        else:
+            opt_record = optimization_engine.convert_to_fp16(resolved_weights)
+
+        bench_res = None
+        if run_bench and opt_record.get("format") == "pt":
+            try:
+                bench_res = optimization_engine.benchmark_models(resolved_weights, opt_record["optimized_path"], iterations=10, imgsz=320)
+            except Exception as be:
+                bench_res = {"error": f"Benchmark notice: {str(be)}"}
+
+        return jsonify({
+            "status": "success",
+            "message": f"Successfully applied {technique.upper()} optimization",
+            "record": opt_record,
+            "benchmark": bench_res
+        }), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/optimize/benchmark", methods=["POST", "OPTIONS"])
+def api_optimize_benchmark():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    data = request.get_json(silent=True) or request.form or {}
+    orig_name = data.get("original_model") or "yolov8n.pt"
+    opt_name = data.get("optimized_model")
+    iterations = int(data.get("iterations", 15))
+    imgsz = int(data.get("imgsz", 320))
+
+    if not opt_name:
+        return jsonify({"status": "error", "message": "No optimized_model specified"}), 400
+
+    try:
+        orig_weights, _ = resolve_yolo_weights(orig_name)
+        if os.path.isabs(opt_name) and os.path.exists(opt_name):
+            opt_weights = opt_name
+        else:
+            opt_weights, _ = resolve_yolo_weights(opt_name)
+
+        bench = optimization_engine.benchmark_models(orig_weights, opt_weights, iterations=iterations, imgsz=imgsz)
+        return jsonify({"status": "success", "benchmark": bench}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/optimize/models", methods=["GET", "OPTIONS"])
+def api_optimize_list_models():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    models = optimization_engine.list_optimized_models()
+    return jsonify({"status": "success", "models": models}), 200
+
+
+@app.route("/api/optimize/models/<model_id>", methods=["DELETE", "OPTIONS"])
+def api_optimize_delete_model(model_id):
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    success = optimization_engine.delete_optimized_model(model_id)
+    if success:
+        return jsonify({"status": "success", "message": "Optimized model deleted"}), 200
+    return jsonify({"status": "error", "message": "Model not found"}), 404
+
+
+@app.route("/api/optimize/download/<path:filename>", methods=["GET"])
+def api_optimize_download(filename):
+    file_dir = optimization_engine._OPTIMIZED_DIR
+    target = os.path.join(file_dir, filename)
+    if not os.path.exists(target):
+        return jsonify({"error": f"File '{filename}' not found"}), 404
+    return send_file(target, as_attachment=True, download_name=os.path.basename(filename))
 
 
 @app.route("/api/preflight", methods=["POST", "OPTIONS"])
