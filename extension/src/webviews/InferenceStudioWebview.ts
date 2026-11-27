@@ -2383,12 +2383,7 @@ export class InferenceStudioWebview {
       <div class="metrics-panel" id="metricsPanel" style="display:none;">
         <div class="metrics-header-row">
           <span class="metrics-header">Detection Results</span>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-size:0.7rem; padding:3px 8px; font-weight:800;" onclick="sendInferenceDetectionsToLlm()" title="Send detection metrics to LLM for inspection report">
-              Explain Detections with LLM
-            </button>
-            <span class="latency-badge" id="latencyBadge">0ms</span>
-          </div>
+          <span class="latency-badge" id="latencyBadge">0ms</span>
         </div>
         <div class="detections-tags" id="detectionsList"></div>
         <div class="json-preview" id="rawJsonOutput"></div>
