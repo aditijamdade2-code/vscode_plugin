@@ -52,9 +52,33 @@
 
     body {
       display: flex;
-      flex-direction: column;
-      padding: 10px 14px;
-      gap: 10px;
+      flex-direction: row;
+      height: 100vh;
+      width: 100vw;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: #070a14;
+    }
+
+    .sidebar-item {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .sidebar-item:hover {
+      background: rgba(255, 255, 255, 0.06) !important;
+      color: #F8FAFC !important;
+    }
+    .sidebar-item.active {
+      background: rgba(6, 182, 212, 0.18) !important;
+      color: #38BDF8 !important;
+      border-left: 3px solid #06B6D4 !important;
+    }
+    .lyra-main-viewport::-webkit-scrollbar {
+      width: 6px;
+    }
+    .lyra-main-viewport::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.2);
+      border-radius: 3px;
     }
 
     /* Top Navigation Header: Unified single bar */
@@ -1490,6 +1514,448 @@
   </style>
 </head>
 <body>
+  <!-- LYRA AI LEFT SIDEBAR (Matches lyra.arenesha.ai) -->
+  <aside class="lyra-sidebar" style="width:230px; min-width:230px; background:#080c16; border-right:1px solid rgba(148,163,184,0.1); display:flex; flex-direction:column; justify-content:space-between; height:100vh; overflow-y:auto; z-index:100; flex-shrink:0;">
+    <!-- Sidebar Brand -->
+    <div style="padding:18px 16px 14px 16px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; align-items:center; gap:10px;">
+      <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
+        <circle cx="50" cy="50" r="44" stroke="#38bdf8" stroke-width="3" stroke-dasharray="4 4" opacity="0.4"/>
+        <circle cx="50" cy="20" r="8" fill="#38bdf8"/>
+        <circle cx="80" cy="50" r="8" fill="#818cf8"/>
+        <circle cx="65" cy="80" r="8" fill="#c084fc"/>
+        <circle cx="35" cy="80" r="8" fill="#f472b6"/>
+        <circle cx="20" cy="50" r="8" fill="#34d399"/>
+        <circle cx="50" cy="50" r="10" fill="#f59e0b"/>
+        <path d="M50 20 L50 50 M80 50 L50 50 M65 80 L50 50 M35 80 L50 50 M20 50 L50 50" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
+      </svg>
+      <div>
+        <div style="font-size:1.1rem; font-weight:900; color:#F8FAFC; letter-spacing:-0.5px; line-height:1.1;">Lyra <span style="color:#38BDF8;">AI</span></div>
+        <div style="font-size:0.60rem; color:#64748B; font-weight:700; letter-spacing:0.5px;">EDGE PLATFORM</div>
+      </div>
+    </div>
+
+    <!-- Sidebar Navigation Menu Items -->
+    <div style="padding:12px 10px; display:flex; flex-direction:column; gap:3px; flex:1; overflow-y:auto;">
+      <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:4px 8px;">Main</div>
+      
+      <button class="sidebar-item active" id="sideNavDash" onclick="switchTab('dashboard')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:rgba(6,182,212,0.18); color:#38BDF8; font-weight:700; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+        <span>Dashboard</span>
+      </button>
+
+      <button class="sidebar-item" id="sideNavTrain" onclick="switchTab('train')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+        <span>Train your Model</span>
+      </button>
+
+      <button class="sidebar-item" id="sideNavInference" onclick="switchTab('image')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+        <span>Run Inference</span>
+      </button>
+
+      <button class="sidebar-item" id="sideNavWebcam" onclick="switchTab('webcam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+        <span>Live Webcam & MOT</span>
+      </button>
+
+      <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Studio Modules</div>
+
+      <button class="sidebar-item" onclick="openOpenVocabModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#F59E0B; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#F59E0B;"></div>
+        <span>Open-Vocab & Seg</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openDriftModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#FB7185; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#FB7185;"></div>
+        <span>Drift Monitor</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openEnsembleModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#E879F9; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#E879F9;"></div>
+        <span>Ensemble & TTA</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openActiveLearningModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#34D399; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#34D399;"></div>
+        <span>Active Learning</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openValidationAnalyticsModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#818CF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#818CF8;"></div>
+        <span>Validation Studio</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openOptimizeModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#FBBF24; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#FBBF24;"></div>
+        <span>Optimize & Quantize</span>
+      </button>
+
+      <button class="sidebar-item" onclick="switchTab('multicam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#38BDF8;"></div>
+        <span>Multi-Camera Hub</span>
+      </button>
+
+      <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Multimodal & System</div>
+
+      <button class="sidebar-item" onclick="switchTab('whisper')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+        <span>Speech Studio (Whisper)</span>
+      </button>
+
+      <button class="sidebar-item" onclick="switchTab('llm')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+        <span>LLM Reasoning</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openRulesModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+        <span>Alert Rules</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openCreditModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+        <span>User Plans & Quota</span>
+      </button>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
+        <span>UI Mode: Dark</span>
+        <span style="color:#38BDF8; font-weight:700;">v1.4.7</span>
+      </div>
+      <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
+        Download Package (.ZIP)
+      </a>
+    </div>
+  </aside>
+
+  <!-- MAIN APPLICATION VIEWPORT -->
+  <main class="lyra-main-viewport" style="flex:1; height:100vh; overflow-y:auto; display:flex; flex-direction:column; padding:18px 24px; gap:16px;">
+
+  <!-- DASHBOARD TAB SECTION (lyra.arenesha.ai/dashboard aesthetic) -->
+  <div id="dashboardTabSection" style="display:flex; flex-direction:column; gap:16px;">
+    
+    <!-- Top Overview Header -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+      <div>
+        <div style="font-size:0.68rem; font-weight:800; color:#38BDF8; letter-spacing:1px; text-transform:uppercase;">Overview</div>
+        <h1 style="font-size:1.6rem; font-weight:800; color:#F8FAFC; margin-top:2px; letter-spacing:-0.5px;">Dashboard</h1>
+        <div style="font-size:0.75rem; color:#94A3B8;">Live snapshot of your ML & system usage</div>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="status-dot" id="statusDotDash" title="Backend Status"></span>
+        <input type="text" id="backendUrlDash" class="input-backend" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" style="width:170px;" onchange="syncBackendUrl(this.value)" />
+        <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
+        <a href="/download/package" class="btn-secondary" style="background:rgba(6,182,212,0.15); border-color:rgba(6,182,212,0.45); color:var(--accent-highlight); text-decoration:none; display:inline-flex; align-items:center; gap:4px; padding:4px 12px; font-weight:700; font-size:0.75rem;" title="Download complete Lyra AI package with models and plugin">Download Package (.ZIP)</a>
+        <button class="btn-secondary" onclick="openCreditModal()" style="background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.45); color:#10B981; font-weight:700; font-size:0.75rem; padding:4px 12px;">Credits: <span id="dashKpiCreditsVal">1000</span></button>
+      </div>
+    </div>
+
+    <!-- ROW 1: 4 KPI STAT CARDS (Matches lyra.arenesha.ai) -->
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px;">
+      <!-- Card 1: My Jobs -->
+      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.72rem; color:#94A3B8; font-weight:700;">My Jobs</span>
+          <div style="width:26px; height:26px; border-radius:6px; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.3); display:flex; align-items:center; justify-content:center;">
+            <svg width="14" height="14" fill="none" stroke="#38BDF8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+          </div>
+        </div>
+        <div id="dashKpiJobsCount" style="font-size:1.8rem; font-weight:800; color:#F8FAFC;">0</div>
+        <div style="font-size:0.65rem; color:#64748B;">Active training & inference queues</div>
+      </div>
+
+      <!-- Card 2: My Datasets -->
+      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.72rem; color:#94A3B8; font-weight:700;">My Datasets</span>
+          <div style="width:26px; height:26px; border-radius:6px; background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center;">
+            <svg width="14" height="14" fill="none" stroke="#C084FC" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7M4 7c0-2 1.5-3 3.5-3h9c2 0 3.5 1 3.5 3M4 7h16m-8 4v6m-3-3h6"></path></svg>
+          </div>
+        </div>
+        <div id="dashKpiDatasetsCount" style="font-size:1.8rem; font-weight:800; color:#F8FAFC;">2</div>
+        <div style="font-size:0.65rem; color:#64748B;">Validated benchmark datasets</div>
+      </div>
+
+      <!-- Card 3: Models in Use -->
+      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.72rem; color:#94A3B8; font-weight:700;">Models in Use</span>
+          <div style="width:26px; height:26px; border-radius:6px; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.3); display:flex; align-items:center; justify-content:center;">
+            <svg width="14" height="14" fill="none" stroke="#4ADE80" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+          </div>
+        </div>
+        <div style="font-size:1.8rem; font-weight:800; color:#F8FAFC;">7</div>
+        <div style="font-size:0.65rem; color:#64748B;">Detect, Seg, Pose, OBB, World, Speech, LLM</div>
+      </div>
+
+      <!-- Card 4: Lyra Credits -->
+      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(245,158,11,0.25); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px; box-shadow:0 0 20px rgba(245,158,11,0.06);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:0.72rem; color:#FBBF24; font-weight:700;">Lyra Credits</span>
+          <div style="width:26px; height:26px; border-radius:6px; background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.4); display:flex; align-items:center; justify-content:center;">
+            <svg width="14" height="14" fill="none" stroke="#F59E0B" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
+        </div>
+        <div id="dashKpiCreditsCounter" style="font-size:1.8rem; font-weight:800; color:#F59E0B;">1000</div>
+        <div style="font-size:0.65rem; color:#64748B;">Inference & training quota balance</div>
+      </div>
+    </div>
+
+    <!-- ROW 2: 3 MAIN CARDS GRID (Train Your Model, Run Inference, System Statistics) -->
+    <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:14px;">
+      
+      <!-- CARD 1: TRAIN YOUR MODEL -->
+      <div style="background:rgba(14,21,42,0.8); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px; backdrop-filter:blur(10px);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:0.95rem; font-weight:800; color:#F8FAFC;">Train your Model</div>
+            <div style="font-size:0.70rem; color:#94A3B8; margin-top:2px;">Upload a dataset, pick an available model, and launch a training job.</div>
+          </div>
+          <span style="font-size:0.62rem; padding:2px 8px; border-radius:999px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); color:#38BDF8; font-weight:700;">PyTorch / YOLOv8</span>
+        </div>
+
+        <!-- Mode selector -->
+        <div style="display:flex; gap:6px; margin-top:2px;">
+          <button type="button" id="dashTrainModeZipBtn" onclick="setDashTrainMode('zip')" class="btn-secondary" style="flex:1; padding:4px 8px; font-size:0.72rem; text-align:center; background:rgba(6,182,212,0.2); border-color:#06B6D4; color:#38BDF8; font-weight:700;">Upload New</button>
+          <button type="button" id="dashTrainModeDemoBtn" onclick="setDashTrainMode('demo')" class="btn-secondary" style="flex:1; padding:4px 8px; font-size:0.72rem; text-align:center; color:#94A3B8;">From Existing</button>
+        </div>
+
+        <!-- Dropzone -->
+        <div id="dashTrainDropzone" onclick="document.getElementById('dashTrainZipInput').click()" style="border:1px dashed rgba(56,189,248,0.35); border-radius:8px; background:rgba(10,14,32,0.6); padding:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; cursor:pointer; transition:all 0.2s;">
+          <svg width="28" height="28" fill="none" stroke="#38BDF8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+          <div id="dashTrainDropText" style="font-size:0.75rem; color:#E2E8F0; font-weight:600;">Drag and drop files here, or <span style="color:#38BDF8; text-decoration:underline;">Browse</span></div>
+          <div style="font-size:0.62rem; color:#64748B;">Supported formats: ZIP (data.yaml, images, labels)</div>
+          <input type="file" id="dashTrainZipInput" accept=".zip" style="display:none;" onchange="handleDashTrainZipSelect(event)" />
+        </div>
+
+        <!-- Form controls -->
+        <div style="display:grid; grid-template-columns:1.5fr 1fr; gap:10px;">
+          <div>
+            <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Select Model</label>
+            <select id="dashTrainModelSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;">
+              <option value="yolov8n.pt" selected>YOLOv8 Nano (Standard Detection)</option>
+              <option value="yolov8n-seg.pt">YOLOv8 Nano-Seg (Instance Segmentation)</option>
+              <option value="yolov8n-pose.pt">YOLOv8 Nano-Pose (Keypoint Estimation)</option>
+              <option value="yolov8n-obb.pt">YOLOv8 Nano-OBB (Oriented Bounding Boxes)</option>
+              <option value="yolov8s-worldv2.pt">YOLO-World (Open-Vocabulary)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Epochs</label>
+            <input type="number" id="dashTrainEpochs" value="2" min="1" max="100" class="control-input" style="width:100%; font-size:0.75rem; padding:6px 8px;" />
+          </div>
+        </div>
+
+        <!-- Start Training CTA Button -->
+        <button id="dashStartTrainBtn" onclick="launchDashboardTraining()" class="btn-primary" style="width:100%; padding:8px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #0284c7 0%, #2563eb 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer; margin-top:4px;">
+          Start Training
+        </button>
+      </div>
+
+      <!-- CARD 2: RUN INFERENCE -->
+      <div style="background:rgba(14,21,42,0.8); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px; backdrop-filter:blur(10px);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:0.95rem; font-weight:800; color:#F8FAFC;">Run Inference</div>
+            <div style="font-size:0.70rem; color:#94A3B8; margin-top:2px;">Pick a model and input type, then run inference and inspect output instantly.</div>
+          </div>
+          <span style="font-size:0.62rem; padding:2px 8px; border-radius:999px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:#4ADE80; font-weight:700;">Active Engine</span>
+        </div>
+
+        <!-- Model selection -->
+        <div>
+          <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Select Model</label>
+          <select id="dashInferenceModelSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;" onchange="syncSelectedModel(this.value)">
+            <option value="yolov8n.pt" selected>YOLOv8 Nano (80 COCO Classes)</option>
+            <option value="yolov8s-worldv2.pt">YOLO-World (Open-Vocabulary Zero-Shot)</option>
+            <option value="yolov8n-seg.pt">YOLOv8-Seg (Polygon Segmentation)</option>
+            <option value="yolov8n-pose.pt">YOLOv8-Pose (17 Keypoints)</option>
+            <option value="yolov8n-obb.pt">YOLOv8-OBB (Rotated Boxes)</option>
+            <option value="best.pt">Custom Trained Checkpoint (best.pt)</option>
+          </select>
+        </div>
+
+        <!-- Buttons -->
+        <button onclick="switchTab('image')" class="btn-primary" style="width:100%; padding:8px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
+          Run Inference Studio
+        </button>
+
+        <button onclick="switchTab('webcam')" class="btn-secondary" style="width:100%; padding:6px 14px; font-size:0.75rem; font-weight:700; color:#38BDF8; border-color:rgba(56,189,248,0.35);">
+          Launch Live Webcam (ByteTrack MOT)
+        </button>
+
+        <!-- Quick Launch Pills -->
+        <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+          <div style="font-size:0.65rem; color:#94A3B8; margin-bottom:6px; font-weight:700;">Specialized Vision Modules:</div>
+          <div style="display:flex; flex-wrap:wrap; gap:4px;">
+            <button onclick="openOpenVocabModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#F59E0B; border-color:rgba(245,158,11,0.4);">Open-Vocab & Seg</button>
+            <button onclick="openDriftModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#FB7185; border-color:rgba(244,63,94,0.4);">Drift Monitor</button>
+            <button onclick="openEnsembleModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#E879F9; border-color:rgba(217,70,239,0.4);">Ensemble (WBF)</button>
+            <button onclick="openActiveLearningModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#34D399; border-color:rgba(16,185,129,0.4);">Active Learning</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARD 3: SYSTEM STATISTICS -->
+      <div style="background:rgba(14,21,42,0.8); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px; backdrop-filter:blur(10px);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-size:0.95rem; font-weight:800; color:#F8FAFC;">System Statistics</div>
+            <div style="font-size:0.70rem; color:#94A3B8; margin-top:2px;">Real-time usage summary for compute resources</div>
+          </div>
+          <button onclick="fetchTelemetry()" class="btn-secondary" style="font-size:0.62rem; padding:2px 6px;">Refresh</button>
+        </div>
+
+        <!-- Alert banner -->
+        <div id="dashSysAlertBanner" style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:6px 10px; font-size:0.68rem; color:#FCA5A5; display:flex; align-items:center; gap:6px;">
+          <div style="width:6px; height:6px; border-radius:50%; background:#EF4444;"></div>
+          <span id="dashSysAlertText">No GPU detected / CPU Multi-Threading Engine Active</span>
+        </div>
+
+        <!-- Metrics Bars -->
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <!-- GPU -->
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#94A3B8; margin-bottom:2px;">
+              <span>GPU</span>
+              <span id="dashGpuStatus">-- (Offline)</span>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); height:6px; border-radius:3px; overflow:hidden;">
+              <div id="dashGpuBar" style="width:0%; height:100%; background:#818cf8;"></div>
+            </div>
+          </div>
+
+          <!-- GPU Memory -->
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#94A3B8; margin-bottom:2px;">
+              <span>GPU Memory</span>
+              <span id="dashGpuMemStatus">--</span>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); height:6px; border-radius:3px; overflow:hidden;">
+              <div id="dashGpuMemBar" style="width:0%; height:100%; background:#c084fc;"></div>
+            </div>
+          </div>
+
+          <!-- CPU -->
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#94A3B8; margin-bottom:2px;">
+              <span>CPU Utilization</span>
+              <span id="dashCpuStatus" style="color:#38BDF8; font-weight:700;">--%</span>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); height:6px; border-radius:3px; overflow:hidden;">
+              <div id="dashCpuBar" style="width:20%; height:100%; background:#38bdf8; transition:width 0.4s;"></div>
+            </div>
+          </div>
+
+          <!-- Memory -->
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:0.68rem; color:#94A3B8; margin-bottom:2px;">
+              <span>RAM Memory</span>
+              <span id="dashRamStatus" style="color:#34D399; font-weight:700;">-- / -- GB</span>
+            </div>
+            <div style="background:rgba(255,255,255,0.06); height:6px; border-radius:3px; overflow:hidden;">
+              <div id="dashRamBar" style="width:35%; height:100%; background:#34d399; transition:width 0.4s;"></div>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="purgeMemoryCache()" class="btn-secondary" style="width:100%; padding:5px 8px; font-size:0.68rem; color:#FBBF24; border-color:rgba(245,158,11,0.3); margin-top:2px;">
+          Purge Memory Cache
+        </button>
+      </div>
+
+    </div>
+
+    <!-- ROW 3: VALIDATION STUDIO (Full-Width Card) -->
+    <div style="background:rgba(14,21,42,0.8); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px; backdrop-filter:blur(10px);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:0.95rem; font-weight:800; color:#F8FAFC;">Validation Studio</div>
+          <div style="font-size:0.70rem; color:#94A3B8; margin-top:2px;">Select a model type, upload your validation dataset and ground truth to evaluate performance and download accuracy report.</div>
+        </div>
+        <span style="font-size:0.62rem; padding:2px 8px; border-radius:999px; background:rgba(99,102,241,0.15); border:1px solid rgba(99,102,241,0.35); color:#818cf8; font-weight:700;">mAP & Confusion Matrix</span>
+      </div>
+
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div style="flex:1; min-width:220px;">
+          <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Model Type</label>
+          <select id="dashValidationModelTypeSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;">
+            <option value="detect" selected>Object Detection (YOLOv8 Nano / Custom)</option>
+            <option value="segment">Instance Segmentation (YOLOv8-Seg)</option>
+            <option value="pose">Pose Estimation (YOLOv8-Pose)</option>
+            <option value="obb">Oriented Bounding Boxes (YOLOv8-OBB)</option>
+          </select>
+        </div>
+        <div style="display:flex; gap:8px; align-self:flex-end;">
+          <button onclick="openValidationAnalyticsModal()" class="btn-primary" style="padding:7px 16px; font-size:0.78rem; font-weight:800; background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
+            Validate Model & View Confusion Matrix
+          </button>
+          <button onclick="openBenchmarkModal()" class="btn-secondary" style="padding:7px 14px; font-size:0.75rem; font-weight:700; color:#C084FC; border-color:rgba(192,132,252,0.4);">
+            Model Arena Battle
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 4: JOB STATUS (TRAIN + INFERENCE) (Full-Width Card) -->
+    <div style="background:rgba(14,21,42,0.8); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:18px; display:flex; flex-direction:column; gap:12px; backdrop-filter:blur(10px);">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:0.95rem; font-weight:800; color:#F8FAFC;">Job Status (Train + Inference)</div>
+          <div style="font-size:0.70rem; color:#94A3B8; margin-top:2px;">Track training and inference progress. View files, live status, model, or run details.</div>
+        </div>
+        <button onclick="fetchDashboardJobs()" class="btn-secondary" style="font-size:0.65rem; padding:3px 8px;">Refresh Jobs</button>
+      </div>
+
+      <!-- Filters -->
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <input type="text" id="jobFilterName" placeholder="Filter by Name" class="control-input" style="width:140px; font-size:0.70rem; padding:4px 8px;" oninput="filterDashboardJobs()" />
+        <input type="text" id="jobFilterModel" placeholder="Filter by Model" class="control-input" style="width:140px; font-size:0.70rem; padding:4px 8px;" oninput="filterDashboardJobs()" />
+        <select id="jobFilterStatus" class="control-select" style="width:120px; font-size:0.70rem; padding:4px 8px;" onchange="filterDashboardJobs()">
+          <option value="all">All Status</option>
+          <option value="completed">Completed</option>
+          <option value="running">Running</option>
+          <option value="failed">Failed</option>
+        </select>
+      </div>
+
+      <!-- Table -->
+      <div style="border:1px solid rgba(255,255,255,0.06); border-radius:6px; overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.72rem; text-align:left;">
+          <thead>
+            <tr style="background:rgba(10,14,32,0.9); color:#94A3B8; border-bottom:1px solid rgba(255,255,255,0.08);">
+              <th style="padding:8px 10px;">Name</th>
+              <th style="padding:8px 10px;">Model</th>
+              <th style="padding:8px 10px;">Epochs</th>
+              <th style="padding:8px 10px;">Dataset</th>
+              <th style="padding:8px 10px;">Created Date</th>
+              <th style="padding:8px 10px;">Last Run Date</th>
+              <th style="padding:8px 10px;">Status</th>
+              <th style="padding:8px 10px;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="dashJobsTableBody">
+            <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+              <td style="padding:8px 10px; font-weight:700; color:#F8FAFC;">demo_obb_training</td>
+              <td style="padding:8px 10px; color:#38BDF8;">YOLOv8 Nano-OBB</td>
+              <td style="padding:8px 10px;">2</td>
+              <td style="padding:8px 10px; color:#94A3B8;">demo_obb_dataset</td>
+              <td style="padding:8px 10px; color:#94A3B8;">Today, 11:50 AM</td>
+              <td style="padding:8px 10px; color:#94A3B8;">Today, 11:51 AM</td>
+              <td style="padding:8px 10px;"><span style="background:rgba(16,185,129,0.2); color:#34D399; padding:2px 8px; border-radius:4px; font-weight:700;">Completed</span></td>
+              <td style="padding:8px 10px;"><button onclick="switchTab('image')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Test Model</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+  <!-- END DASHBOARD TAB SECTION -->
+
+
 
   <!-- Top Navigation Header -->
   <header>
@@ -3571,6 +4037,7 @@
     }
 
     function switchTab(tab) {
+      const dashSec = document.getElementById('dashboardTabSection');
       const imgSec = document.getElementById('imageTabSection');
       const camSec = document.getElementById('webcamTabSection');
       const trainSec = document.getElementById('trainTabSection');
@@ -3579,6 +4046,8 @@
       const llmSec = document.getElementById('llmTabSection');
       const arenaSec = document.getElementById('arenaTabSection');
       const multicamSec = document.getElementById('multicamTabSection');
+
+      if (dashSec) dashSec.style.display = 'none';
 
       const imgBtn = document.getElementById('tabImageBtn');
       const camBtn = document.getElementById('tabWebcamBtn');
@@ -3611,9 +4080,16 @@
         stopMulticamPolling();
       }
 
-      if (tab === 'image') {
+      // Update sidebar active states
+      document.querySelectorAll('.sidebar-item').forEach(function(el) { el.classList.remove('active'); });
+      if (tab === 'dashboard') {
+        if (dashSec) dashSec.style.display = 'flex';
+        document.getElementById('sideNavDash')?.classList.add('active');
+        fetchDashboardJobs();
+      } else if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
         if (imgBtn) imgBtn.classList.add('active');
+        document.getElementById('sideNavInference')?.classList.add('active');
       } else if (tab === 'webcam') {
         if (camSec) camSec.style.display = 'grid';
         if (camBtn) camBtn.classList.add('active');
@@ -8224,6 +8700,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      switchTab('dashboard');
+      fetchDashboardJobs();
       checkBackendHealth();
       fetchCreditStatus();
       fetchTelemetry();
