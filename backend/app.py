@@ -1844,12 +1844,32 @@ def api_arena_benchmark():
         return quota_resp
 
     try:
-        data = request.get_json(silent=True) or {}
-        model_a = data.get("model_a", "yolov8n.pt")
-        model_b = data.get("model_b")
-        dataset_path = data.get("dataset_path") or os.path.join(_backend_dir, "tmp_det", "images", "train")
-        conf_thresh = float(data.get("conf_thresh", 0.35))
-        max_images = int(data.get("max_images", 40))
+        uploaded_file = request.files.get("file")
+        if uploaded_file and uploaded_file.filename:
+            import zipfile
+            bench_dir = os.path.join(_backend_dir, "data", "benchmark_uploads")
+            os.makedirs(bench_dir, exist_ok=True)
+            saved_path = os.path.join(bench_dir, uploaded_file.filename)
+            uploaded_file.save(saved_path)
+            if saved_path.lower().endswith(".zip"):
+                extract_dir = os.path.join(bench_dir, Path(uploaded_file.filename).stem)
+                os.makedirs(extract_dir, exist_ok=True)
+                with zipfile.ZipFile(saved_path, "r") as z:
+                    z.extractall(extract_dir)
+                dataset_path = extract_dir
+            else:
+                dataset_path = saved_path
+            model_a = request.form.get("model_a", "yolov8n.pt")
+            model_b = request.form.get("model_b")
+            conf_thresh = float(request.form.get("conf_thresh", 0.35))
+            max_images = int(request.form.get("max_images", 40))
+        else:
+            data = request.get_json(silent=True) or {}
+            model_a = data.get("model_a", "yolov8n.pt")
+            model_b = data.get("model_b")
+            dataset_path = data.get("dataset_path") or os.path.join(_backend_dir, "tmp_det", "images", "train")
+            conf_thresh = float(data.get("conf_thresh", 0.35))
+            max_images = int(data.get("max_images", 40))
 
         if not os.path.exists(dataset_path):
             return jsonify({"status": "error", "message": f"Dataset path not found: {dataset_path}"}), 400

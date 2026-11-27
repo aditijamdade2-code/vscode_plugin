@@ -3581,7 +3581,11 @@ class InferenceStudioWebview {
       <div style="background:rgba(10,14,32,0.85); border:1px dashed rgba(148,163,184,0.25); border-radius:8px; padding:12px;">
         <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:4px;">Dataset Latency & Accuracy Benchmark</div>
         <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:8px;">Benchmark p50/p95 latency and throughput FPS across test images.</div>
-        <input type="text" id="arenaDatasetPath" placeholder="Dataset path (e.g. backend/tmp_det/images/train or data.yaml)" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.72rem; color:#F8FAFC; margin-bottom:8px;" />
+        <div style="display:flex; gap:6px; margin-bottom:8px;">
+          <input type="text" id="arenaDatasetPath" placeholder="Dataset path (e.g. backend/tmp_det/images/train or dataset.zip)" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.72rem; color:#F8FAFC;" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('arenaDatasetFileInput').click()" style="padding:6px 12px; font-size:0.72rem; font-weight:700;">Browse</button>
+          <input type="file" id="arenaDatasetFileInput" accept=".zip,.yaml,.yml,image/*" style="display:none;" onchange="handleArenaDatasetSelect(this)" />
+        </div>
         <button type="button" onclick="runArenaDatasetBenchmark()" class="btn-emerald" style="width:100%; padding:7px; font-size:0.75rem; font-weight:800;">
           Run Dataset Benchmark (p50/p95/FPS)
         </button>
@@ -7249,23 +7253,48 @@ class InferenceStudioWebview {
       });
     }
 
+    function handleArenaDatasetSelect(input) {
+      if (input.files && input.files.length > 0) {
+        const file = input.files[0];
+        const pathInput = document.getElementById('arenaDatasetPath');
+        if (pathInput) pathInput.value = file.name;
+        showToast('Dataset file selected: ' + file.name);
+      }
+    }
+
     async function runArenaDatasetBenchmark() {
       const base = getBackendUrl();
       const modelA = document.getElementById('arenaModelA') ? document.getElementById('arenaModelA').value : 'yolov8n.pt';
       const modelB = document.getElementById('arenaModelB') ? document.getElementById('arenaModelB').value : '';
       const datasetPath = document.getElementById('arenaDatasetPath') ? document.getElementById('arenaDatasetPath').value.trim() : '';
+      const fileInput = document.getElementById('arenaDatasetFileInput');
 
       try {
         showToast('Executing dataset benchmark evaluation...');
-        const res = await fetch(base + '/api/arena/benchmark', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        let body;
+        let headers = {};
+
+        if (fileInput && fileInput.files && fileInput.files.length > 0) {
+          const formData = new FormData();
+          formData.append('file', fileInput.files[0]);
+          formData.append('model_a', modelA);
+          if (modelB) formData.append('model_b', modelB);
+          formData.append('max_images', 30);
+          body = formData;
+        } else {
+          headers['Content-Type'] = 'application/json';
+          body = JSON.stringify({
             model_a: modelA,
             model_b: modelB || null,
             dataset_path: datasetPath || null,
             max_images: 30
-          })
+          });
+        }
+
+        const res = await fetch(base + '/api/arena/benchmark', {
+          method: 'POST',
+          headers: headers,
+          body: body
         });
         const data = await res.json();
         if (data.status === 'success') {

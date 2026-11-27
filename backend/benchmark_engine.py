@@ -235,6 +235,14 @@ def run_dataset_benchmark(
     img_files = []
     p = Path(dataset_path)
 
+    if p.is_file() and p.suffix.lower() == ".zip":
+        import zipfile
+        unzip_dir = p.parent / (p.stem + "_extracted")
+        unzip_dir.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(p, "r") as z:
+            z.extractall(unzip_dir)
+        p = unzip_dir
+
     if p.is_file() and p.name.endswith(".yaml"):
         # Parse data.yaml to locate test/val images
         try:
