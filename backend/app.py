@@ -1658,9 +1658,9 @@ def api_batch_start():
         return jsonify({"status": "ok"}), 200
 
     # Meter credits
-    quota_resp, quota_tel = check_api_quota("batch_annotation")
-    if quota_resp is not None:
-        return quota_resp
+    quota_ok, quota_msg, quota_tel = check_api_quota("batch_annotation")
+    if not quota_ok:
+        return jsonify({"status": "error", "message": quota_msg, "telemetry": quota_tel}), 402
 
     try:
         source_input = None
@@ -1785,15 +1785,64 @@ def api_batch_send_to_training():
 # MODEL ARENA, HEAD-TO-HEAD COMPARISON & LATENCY BENCHMARK ENDPOINTS
 # =============================================================================
 
+def resolve_arena_media_path(path_candidate=None):
+    """Smartly locate an image or dataset path across uploads, static folders, and workspace."""
+    if not path_candidate:
+        return None
+    p = Path(path_candidate)
+    if p.exists():
+        return str(p)
+    # Check inside backend
+    cand = Path(_backend_dir) / path_candidate
+    if cand.exists():
+        return str(cand)
+    # Check uploads and static folders
+    for folder in [
+        Path(_backend_dir) / "data" / "uploads" / "arena",
+        Path(_backend_dir) / "data" / "benchmark_uploads",
+        Path(_backend_dir) / "static" / "outputs",
+        Path(_backend_dir) / "static" / "user_uploads",
+        Path(_backend_dir) / "tmp_det" / "images" / "train"
+    ]:
+        cand = folder / path_candidate
+        if cand.exists():
+            return str(cand)
+        cand_base = folder / Path(path_candidate).name
+        if cand_base.exists():
+            return str(cand_base)
+        # Search for ending match (e.g. input_1ed0f23e_images.jpeg matching images.jpeg)
+        cand_name = Path(path_candidate).name
+        if folder.exists():
+            for f in folder.glob("*"):
+                if f.name == cand_name or f.name.endswith(cand_name):
+                    return str(f)
+    return None
+
+
+@app.route("/api/arena/media/<path:filename>", methods=["GET"])
+def api_arena_media(filename):
+    """Serve images uploaded or used in the Model Arena."""
+    for folder in [
+        os.path.join(_backend_dir, "data", "uploads", "arena"),
+        os.path.join(_backend_dir, "static", "outputs"),
+        os.path.join(_backend_dir, "static", "user_uploads"),
+        os.path.join(_backend_dir, "data", "benchmark_uploads")
+    ]:
+        target = os.path.join(folder, filename)
+        if os.path.exists(target) and os.path.isfile(target):
+            return send_from_directory(folder, filename)
+    return jsonify({"error": "Media file not found"}), 404
+
+
 @app.route("/api/arena/compare_image", methods=["POST", "OPTIONS"])
 def api_arena_compare_image():
     """Execute head-to-head model comparison on an image analyzing agreements and discrepancies."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
 
-    quota_resp, quota_tel = check_api_quota("model_arena")
-    if quota_resp is not None:
-        return quota_resp
+    quota_ok, quota_msg, quota_tel = check_api_quota("model_arena")
+    if not quota_ok:
+        return jsonify({"status": "error", "message": quota_msg, "telemetry": quota_tel}), 402
 
     try:
         image_path = None
@@ -1808,10 +1857,26 @@ def api_arena_compare_image():
 
         data = request.form.to_dict() if request.form else (request.get_json(silent=True) or {})
         if not image_path:
-            image_path = data.get("image_path")
+            raw_path = data.get("image_path")
+            image_path = resolve_arena_media_path(raw_path)
+
+        if not image_path:
+            # Fallback to any available sample image
+            for folder in [
+                Path(_backend_dir) / "data" / "uploads" / "arena",
+                Path(_backend_dir) / "static" / "outputs",
+                Path(_backend_dir) / "static" / "user_uploads"
+            ]:
+                if folder.exists():
+                    for f in folder.glob("*"):
+                        if f.suffix.lower() in [".jpg", ".jpeg", ".png", ".webp"]:
+                            image_path = str(f)
+                            break
+                if image_path:
+                    break
 
         if not image_path or not os.path.exists(image_path):
-            return jsonify({"status": "error", "message": f"Image file not found: {image_path}"}), 400
+            return jsonify({"status": "error", "message": "No test image found. Please browse or upload an image."}), 400
 
         model_a = data.get("model_a", "yolov8n.pt")
         model_b = data.get("model_b", "yolov8s-worldv2.pt")
@@ -1827,6 +1892,8 @@ def api_arena_compare_image():
             iou_thresh=iou_thresh,
             imgsz=imgsz
         )
+        result["image_filename"] = Path(image_path).name
+        result["image_url"] = f"/api/arena/media/{Path(image_path).name}"
         result["telemetry"] = quota_tel
         return jsonify(result)
     except Exception as e:
@@ -1835,13 +1902,13 @@ def api_arena_compare_image():
 
 @app.route("/api/arena/benchmark", methods=["POST", "OPTIONS"])
 def api_arena_benchmark():
-    """Run validation benchmark evaluating latency percentiles and detection volume across a dataset."""
+    """Run validation benchmark evaluating latency percentiles and detection volume across a dataset or test image."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
 
-    quota_resp, quota_tel = check_api_quota("model_arena")
-    if quota_resp is not None:
-        return quota_resp
+    quota_ok, quota_msg, quota_tel = check_api_quota("model_arena")
+    if not quota_ok:
+        return jsonify({"status": "error", "message": quota_msg, "telemetry": quota_tel}), 402
 
     try:
         uploaded_file = request.files.get("file")
@@ -1862,17 +1929,34 @@ def api_arena_benchmark():
             model_a = request.form.get("model_a", "yolov8n.pt")
             model_b = request.form.get("model_b")
             conf_thresh = float(request.form.get("conf_thresh", 0.35))
-            max_images = int(request.form.get("max_images", 40))
+            max_images = int(request.form.get("max_images", 30))
         else:
-            data = request.get_json(silent=True) or {}
+            data = request.form.to_dict() if request.form else (request.get_json(silent=True) or {})
             model_a = data.get("model_a", "yolov8n.pt")
             model_b = data.get("model_b")
-            dataset_path = data.get("dataset_path") or os.path.join(_backend_dir, "tmp_det", "images", "train")
+            raw_target = data.get("dataset_path") or data.get("image_path")
+            dataset_path = resolve_arena_media_path(raw_target)
             conf_thresh = float(data.get("conf_thresh", 0.35))
-            max_images = int(data.get("max_images", 40))
+            max_images = int(data.get("max_images", 30))
 
-        if not os.path.exists(dataset_path):
-            return jsonify({"status": "error", "message": f"Dataset path not found: {dataset_path}"}), 400
+        if not dataset_path:
+            # Fallback to any available image in outputs or user_uploads
+            for folder in [
+                Path(_backend_dir) / "data" / "uploads" / "arena",
+                Path(_backend_dir) / "static" / "outputs",
+                Path(_backend_dir) / "static" / "user_uploads",
+                Path(_backend_dir) / "tmp_det" / "images" / "train"
+            ]:
+                if folder.exists():
+                    for f in folder.glob("*"):
+                        if f.suffix.lower() in [".jpg", ".jpeg", ".png", ".webp", ".zip"]:
+                            dataset_path = str(f)
+                            break
+                if dataset_path:
+                    break
+
+        if not dataset_path or not os.path.exists(dataset_path):
+            return jsonify({"status": "error", "message": "No valid benchmark image or dataset found. Please select an image or dataset."}), 400
 
         if model_b:
             result = benchmark_engine.compare_models_benchmark(
@@ -1891,6 +1975,8 @@ def api_arena_benchmark():
             )
             result = {"status": "success", "report": single_report}
 
+        result["target_path"] = dataset_path
+        result["target_name"] = Path(dataset_path).name
         result["telemetry"] = quota_tel
         return jsonify(result)
     except Exception as e:

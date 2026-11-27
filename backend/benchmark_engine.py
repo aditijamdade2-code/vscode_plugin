@@ -73,11 +73,37 @@ def compute_box_iou(box1: List[float], box2: List[float]) -> float:
 def resolve_model_path(model_candidate: str) -> str:
     """Resolve model weights path safely."""
     p = Path(model_candidate)
-    if p.exists():
+    if p.exists() and p.is_file():
         return str(p)
     backend_p = BASE_DIR / model_candidate
-    if backend_p.exists():
+    if backend_p.exists() and backend_p.is_file():
         return str(backend_p)
+    
+    # Check standard model upload and output directories
+    search_dirs = [
+        BASE_DIR / "static" / "user_uploads",
+        BASE_DIR / "static" / "outputs",
+        BASE_DIR / "data" / "uploads" / "models",
+        BASE_DIR / "data" / "weights",
+        Path.cwd() / "runs" / "detect" / "train" / "weights",
+        Path.cwd() / "runs" / "train" / "weights"
+    ]
+    for d in search_dirs:
+        cand = d / model_candidate
+        if cand.exists() and cand.is_file():
+            return str(cand)
+        cand_base = d / Path(model_candidate).name
+        if cand_base.exists() and cand_base.is_file():
+            return str(cand_base)
+
+    # Search for matching .pt filename if user passed basename
+    cand_name = Path(model_candidate).name
+    for d in search_dirs:
+        if d.exists():
+            for pt_file in d.glob("*.pt"):
+                if pt_file.name == cand_name:
+                    return str(pt_file)
+
     # Fallback to default yolov8n.pt
     default_p = BASE_DIR / "yolov8n.pt"
     if default_p.exists():
@@ -272,7 +298,14 @@ def run_dataset_benchmark(
     if not img_files:
         raise ValueError(f"No test images found in target: {dataset_path}")
 
-    sample_imgs = img_files[:max_images]
+    # If single image, repeat for max_images passes to calculate real p50/p95 latency and throughput
+    if len(img_files) == 1 and max_images > 1:
+        sample_imgs = [img_files[0]] * max_images
+        benchmark_mode = "single_image_iterations"
+    else:
+        sample_imgs = img_files[:max_images]
+        benchmark_mode = "multi_image_dataset"
+
     latencies = []
     total_detections = 0
     class_distribution = {}
@@ -280,9 +313,13 @@ def run_dataset_benchmark(
     resolved_path = resolve_model_path(model_path)
     model = YOLO(resolved_path)
 
-    # Warmup
+    # Warmup passes for hardware stabilization
     if sample_imgs:
-        model.predict(source=sample_imgs[0], verbose=False)
+        try:
+            model.predict(source=sample_imgs[0], verbose=False)
+            model.predict(source=sample_imgs[0], verbose=False)
+        except Exception:
+            pass
 
     for img_path in sample_imgs:
         t0 = time.perf_counter()
@@ -304,8 +341,8 @@ def run_dataset_benchmark(
     n = len(latencies)
     mean_lat = round(sum(latencies) / max(n, 1), 2)
     p50 = round(latencies[int(n * 0.50)], 2) if n > 0 else 0.0
-    p95 = round(latencies[int(n * 0.95)], 2) if n > 0 else 0.0
-    p99 = round(latencies[int(n * 0.99)], 2) if n > 0 else 0.0
+    p95 = round(latencies[min(int(n * 0.95), n - 1)], 2) if n > 0 else 0.0
+    p99 = round(latencies[min(int(n * 0.99), n - 1)], 2) if n > 0 else 0.0
     fps = round(1000.0 / max(mean_lat, 0.01), 1)
 
     benchmark_id = f"bench_{uuid.uuid4().hex[:10]}"
@@ -314,6 +351,7 @@ def run_dataset_benchmark(
         "model_path": resolved_path,
         "model_name": Path(resolved_path).name,
         "dataset_path": str(dataset_path),
+        "benchmark_mode": benchmark_mode,
         "images_evaluated": n,
         "total_detections": total_detections,
         "detections_per_image": round(total_detections / max(n, 1), 2),

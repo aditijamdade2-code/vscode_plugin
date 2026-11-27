@@ -3316,9 +3316,14 @@
       <!-- Model A & Model B Selection -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div style="background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:8px; padding:10px;">
-          <div style="font-size:0.7rem; font-weight:800; color:#38bdf8; margin-bottom:4px; text-transform:uppercase;">Model A (Baseline)</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <div style="font-size:0.7rem; font-weight:800; color:#38bdf8; text-transform:uppercase;">Model A (Baseline)</div>
+            <button type="button" onclick="document.getElementById('arenaModelAFileInput').click()" style="background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.4); color:#38bdf8; font-size:0.65rem; border-radius:3px; padding:1px 6px; cursor:pointer; font-weight:700;">+ Custom .pt</button>
+            <input type="file" id="arenaModelAFileInput" accept=".pt,.zip" style="display:none;" onchange="uploadCustomArenaModel(this, 'arenaModelA')" />
+          </div>
           <select id="arenaModelA" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
             <option value="yolov8n.pt">YOLOv8 Nano (Default)</option>
+            <option value="yolov8s.pt">YOLOv8 Small</option>
             <option value="yolov8s-worldv2.pt">YOLO-World v2</option>
             <option value="yolov8n-seg.pt">YOLOv8 Nano Seg</option>
             <option value="yolov8n-obb.pt">YOLOv8 Nano OBB</option>
@@ -3326,10 +3331,15 @@
         </div>
 
         <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.3); border-radius:8px; padding:10px;">
-          <div style="font-size:0.7rem; font-weight:800; color:#c084fc; margin-bottom:4px; text-transform:uppercase;">Model B (Challenger)</div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <div style="font-size:0.7rem; font-weight:800; color:#c084fc; text-transform:uppercase;">Model B (Challenger)</div>
+            <button type="button" onclick="document.getElementById('arenaModelBFileInput').click()" style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.4); color:#c084fc; font-size:0.65rem; border-radius:3px; padding:1px 6px; cursor:pointer; font-weight:700;">+ Custom .pt</button>
+            <input type="file" id="arenaModelBFileInput" accept=".pt,.zip" style="display:none;" onchange="uploadCustomArenaModel(this, 'arenaModelB')" />
+          </div>
           <select id="arenaModelB" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
             <option value="yolov8s-worldv2.pt">YOLO-World v2</option>
             <option value="yolov8n.pt">YOLOv8 Nano</option>
+            <option value="yolov8s.pt">YOLOv8 Small</option>
             <option value="yolov8n-seg.pt">YOLOv8 Nano Seg</option>
             <option value="yolov8n-obb.pt">YOLOv8 Nano OBB</option>
           </select>
@@ -3340,7 +3350,7 @@
       <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; margin-bottom:12px;">
         <label style="font-size:0.72rem; font-weight:700; color:#E2E8F0; display:block; margin-bottom:6px;">Test Image Selection</label>
         <div style="display:flex; gap:8px;">
-          <input type="text" id="arenaImagePath" placeholder="e.g. backend/tmp_det/images/train/img0.jpg" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+          <input type="text" id="arenaImagePath" placeholder="e.g. images.jpeg or path to test image" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
           <input type="file" id="arenaFileInput" accept=".jpg,.jpeg,.png,.webp" style="display:none;" onchange="handleArenaFileSelect(event)" />
           <button type="button" class="btn-secondary" onclick="document.getElementById('arenaFileInput').click()" style="padding:6px 12px; font-size:0.72rem; font-weight:700;">Browse</button>
         </div>
@@ -3359,17 +3369,39 @@
         </button>
       </div>
 
-      <!-- Dataset Validation Benchmark Sub-Panel -->
-      <div style="background:rgba(10,14,32,0.85); border:1px dashed rgba(148,163,184,0.25); border-radius:8px; padding:12px;">
-        <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:4px;">Dataset Latency & Accuracy Benchmark</div>
-        <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:8px;">Benchmark p50/p95 latency and throughput FPS across test images.</div>
-        <div style="display:flex; gap:6px; margin-bottom:8px;">
-          <input type="text" id="arenaDatasetPath" placeholder="Dataset path (e.g. backend/tmp_det/images/train or dataset.zip)" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.72rem; color:#F8FAFC;" />
-          <button type="button" class="btn-secondary" onclick="document.getElementById('arenaDatasetFileInput').click()" style="padding:6px 12px; font-size:0.72rem; font-weight:700;">Browse</button>
-          <input type="file" id="arenaDatasetFileInput" accept=".zip,.yaml,.yml,image/*" style="display:none;" onchange="handleArenaDatasetSelect(this)" />
+      <!-- Latency & Throughput Benchmark Sub-Panel -->
+      <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Latency & Throughput Benchmark</div>
+          <span style="font-size:0.65rem; background:rgba(16,185,129,0.15); color:#34d399; padding:2px 6px; border-radius:4px; font-weight:700;">p50 / p95 / FPS</span>
         </div>
-        <button type="button" onclick="runArenaDatasetBenchmark()" class="btn-emerald" style="width:100%; padding:7px; font-size:0.75rem; font-weight:800;">
-          Run Dataset Benchmark (p50/p95/FPS)
+        <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">
+          Measure real hardware inference speed, latency distribution, and throughput comparing Model A vs Model B.
+        </div>
+
+        <!-- Mode Toggle: Current Image vs Dataset ZIP/Folder -->
+        <div style="display:flex; gap:6px; margin-bottom:10px;">
+          <label style="flex:1; display:flex; align-items:center; gap:6px; font-size:0.70rem; color:#E2E8F0; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.2); border-radius:6px; padding:6px 8px; cursor:pointer;">
+            <input type="radio" name="arenaBenchMode" id="benchModeImage" value="image" checked onchange="toggleArenaBenchMode()" />
+            <span>Benchmark Current Image (30 Passes)</span>
+          </label>
+          <label style="flex:1; display:flex; align-items:center; gap:6px; font-size:0.70rem; color:#E2E8F0; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.2); border-radius:6px; padding:6px 8px; cursor:pointer;">
+            <input type="radio" name="arenaBenchMode" id="benchModeDataset" value="dataset" onchange="toggleArenaBenchMode()" />
+            <span>Upload ZIP / Dataset Folder</span>
+          </label>
+        </div>
+
+        <!-- Dataset input (hidden by default when Mode is Current Image) -->
+        <div id="arenaDatasetInputContainer" style="display:none; margin-bottom:8px;">
+          <div style="display:flex; gap:6px;">
+            <input type="text" id="arenaDatasetPath" placeholder="Dataset ZIP or folder path (e.g. data.yaml or dataset.zip)" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.72rem; color:#F8FAFC;" />
+            <button type="button" class="btn-secondary" onclick="document.getElementById('arenaDatasetFileInput').click()" style="padding:6px 12px; font-size:0.72rem; font-weight:700;">Browse</button>
+            <input type="file" id="arenaDatasetFileInput" accept=".zip,.yaml,.yml,image/*" style="display:none;" onchange="handleArenaDatasetSelect(this)" />
+          </div>
+        </div>
+
+        <button type="button" id="btnRunArenaBenchmark" onclick="runArenaDatasetBenchmark()" class="btn-emerald" style="width:100%; padding:8px; font-size:0.75rem; font-weight:800;">
+          Run Latency & FPS Benchmark (30 Passes)
         </button>
       </div>
     </div>
@@ -3420,6 +3452,29 @@
             <canvas id="arenaCanvasB" style="width:100%; height:100%; object-fit:contain;"></canvas>
           </div>
         </div>
+      </div>
+
+      <!-- Dedicated Benchmark Comparison Report Panel -->
+      <div id="arenaBenchmarkResultsPanel" style="display:none; background:rgba(10,14,32,0.92); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(148,163,184,0.15); padding-bottom:6px;">
+          <div>
+            <span style="font-size:0.78rem; font-weight:800; color:#34d399;">Model Benchmark Performance Report</span>
+            <span id="arenaBenchTargetInfo" style="font-size:0.68rem; color:#94A3B8; margin-left:6px;">(30 Iterations)</span>
+          </div>
+          <span id="arenaBenchSpeedupBadge" class="badge-pill" style="background:rgba(16,185,129,0.2); color:#10b981; font-weight:800; font-size:0.68rem;">--</span>
+        </div>
+        <table style="width:100%; font-size:0.72rem; border-collapse:collapse; text-align:left;">
+          <thead>
+            <tr style="color:#94A3B8; border-bottom:1px solid rgba(148,163,184,0.2);">
+              <th style="padding:5px 6px;">Metric</th>
+              <th id="arenaBenchColA" style="padding:5px 6px; color:#38bdf8;">Model A</th>
+              <th id="arenaBenchColB" style="padding:5px 6px; color:#c084fc;">Model B</th>
+              <th style="padding:5px 6px; color:#34d399;">Advantage / Delta</th>
+            </tr>
+          </thead>
+          <tbody id="arenaBenchTableBody">
+          </tbody>
+        </table>
       </div>
 
       <!-- Discrepancy Breakdown List -->
@@ -6851,7 +6906,11 @@
 
       const imgToDraw = arenaLoadedImage || new Image();
       if (!arenaLoadedImage) {
-        imgToDraw.src = getBackendUrl() + '/static/samples/sample_containers.jpg';
+        if (data.image_url) {
+          imgToDraw.src = base + data.image_url;
+        } else {
+          imgToDraw.src = getBackendUrl() + '/static/samples/sample_containers.jpg';
+        }
       }
       imgToDraw.onload = function() {
         renderCanvasDetections('arenaCanvasA', imgToDraw, data.model_a ? data.model_a.detections : [], '#38bdf8');
@@ -6892,6 +6951,49 @@
       });
     }
 
+    async function uploadCustomArenaModel(input, targetSelectId) {
+      if (!input.files || input.files.length === 0) return;
+      const file = input.files[0];
+      const formData = new FormData();
+      formData.append('model', file);
+      try {
+        showToast('Uploading custom model weights: ' + file.name + '...');
+        const res = await fetch(getBackendUrl() + '/api/models/upload', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success || data.model_path) {
+          const select = document.getElementById(targetSelectId);
+          if (select) {
+            const modelVal = data.filename || data.model_path || file.name;
+            const opt = document.createElement('option');
+            opt.value = modelVal;
+            opt.text = modelVal + ' (Custom)';
+            select.add(opt);
+            select.value = modelVal;
+          }
+          showToast('Loaded custom weights: ' + file.name);
+        } else {
+          showToast('Upload failed: ' + (data.error || 'Unknown error'), true);
+        }
+      } catch (e) {
+        showToast('Upload error: ' + e.message, true);
+      }
+    }
+
+    function toggleArenaBenchMode() {
+      const isDataset = document.getElementById('benchModeDataset')?.checked;
+      const container = document.getElementById('arenaDatasetInputContainer');
+      if (container) {
+        container.style.display = isDataset ? 'block' : 'none';
+      }
+      const btn = document.getElementById('btnRunArenaBenchmark');
+      if (btn) {
+        btn.innerText = isDataset ? 'Run Dataset Benchmark (Batch)' : 'Run Latency & FPS Benchmark (30 Passes)';
+      }
+    }
+
     function handleArenaDatasetSelect(input) {
       if (input.files && input.files.length > 0) {
         const file = input.files[0];
@@ -6905,29 +7007,54 @@
       const base = getBackendUrl();
       const modelA = document.getElementById('arenaModelA') ? document.getElementById('arenaModelA').value : 'yolov8n.pt';
       const modelB = document.getElementById('arenaModelB') ? document.getElementById('arenaModelB').value : '';
+      const isDataset = document.getElementById('benchModeDataset')?.checked;
       const datasetPath = document.getElementById('arenaDatasetPath') ? document.getElementById('arenaDatasetPath').value.trim() : '';
-      const fileInput = document.getElementById('arenaDatasetFileInput');
+      const datasetFileInput = document.getElementById('arenaDatasetFileInput');
+      const arenaImageFileInput = document.getElementById('arenaFileInput');
+      const arenaImagePath = document.getElementById('arenaImagePath') ? document.getElementById('arenaImagePath').value.trim() : '';
+
+      const btn = document.getElementById('btnRunArenaBenchmark');
+      if (btn) btn.disabled = true;
 
       try {
-        showToast('Executing dataset benchmark evaluation...');
+        showToast('Executing latency & throughput benchmark (30 passes)...');
         let body;
         let headers = {};
 
-        if (fileInput && fileInput.files && fileInput.files.length > 0) {
-          const formData = new FormData();
-          formData.append('file', fileInput.files[0]);
-          formData.append('model_a', modelA);
-          if (modelB) formData.append('model_b', modelB);
-          formData.append('max_images', 30);
-          body = formData;
+        if (isDataset) {
+          if (datasetFileInput && datasetFileInput.files && datasetFileInput.files.length > 0) {
+            const formData = new FormData();
+            formData.append('file', datasetFileInput.files[0]);
+            formData.append('model_a', modelA);
+            if (modelB) formData.append('model_b', modelB);
+            formData.append('max_images', 30);
+            body = formData;
+          } else {
+            headers['Content-Type'] = 'application/json';
+            body = JSON.stringify({
+              model_a: modelA,
+              model_b: modelB || null,
+              dataset_path: datasetPath || null,
+              max_images: 30
+            });
+          }
         } else {
-          headers['Content-Type'] = 'application/json';
-          body = JSON.stringify({
-            model_a: modelA,
-            model_b: modelB || null,
-            dataset_path: datasetPath || null,
-            max_images: 30
-          });
+          if (arenaImageFileInput && arenaImageFileInput.files && arenaImageFileInput.files.length > 0) {
+            const formData = new FormData();
+            formData.append('file', arenaImageFileInput.files[0]);
+            formData.append('model_a', modelA);
+            if (modelB) formData.append('model_b', modelB);
+            formData.append('max_images', 30);
+            body = formData;
+          } else {
+            headers['Content-Type'] = 'application/json';
+            body = JSON.stringify({
+              model_a: modelA,
+              model_b: modelB || null,
+              image_path: arenaImagePath || null,
+              max_images: 30
+            });
+          }
         }
 
         const res = await fetch(base + '/api/arena/benchmark', {
@@ -6936,19 +7063,99 @@
           body: body
         });
         const data = await res.json();
+        if (btn) btn.disabled = false;
+
         if (data.status === 'success') {
-          const rep = data.report || (data.model_a ? data.model_a : null);
-          if (rep) {
-            showToast('Benchmark complete! p50 Latency: ' + rep.p50_latency_ms + 'ms (' + rep.throughput_fps + ' FPS)');
-          } else {
-            showToast('Benchmark completed!');
-          }
+          showToast('Benchmark completed successfully!');
+          displayArenaBenchmarkResults(data);
         } else {
           showToast('Benchmark failed: ' + (data.message || 'Error'), true);
         }
       } catch (e) {
+        if (btn) btn.disabled = false;
         showToast('Benchmark error: ' + e.message, true);
       }
+    }
+
+    function displayArenaBenchmarkResults(data) {
+      const panel = document.getElementById('arenaBenchmarkResultsPanel');
+      if (!panel) return;
+      panel.style.display = 'block';
+
+      const repA = data.model_a || data.report || null;
+      const repB = data.model_b || null;
+      const comp = data.comparison || null;
+
+      const colA = document.getElementById('arenaBenchColA');
+      const colB = document.getElementById('arenaBenchColB');
+      if (colA && repA) colA.innerText = repA.model_name || 'Model A';
+      if (colB && repB) colB.innerText = repB.model_name || 'Model B';
+
+      const targetInfo = document.getElementById('arenaBenchTargetInfo');
+      if (targetInfo) {
+        targetInfo.innerText = '(' + (data.images_evaluated || (repA ? repA.images_evaluated : 30)) + ' passes on ' + (data.target_name || 'image') + ')';
+      }
+
+      const badge = document.getElementById('arenaBenchSpeedupBadge');
+      if (badge && comp) {
+        badge.innerText = comp.faster_model + ' is ' + comp.speedup_ratio + 'x faster';
+      } else if (badge && repA) {
+        badge.innerText = repA.throughput_fps + ' FPS throughput';
+      }
+
+      const latA = document.getElementById('arenaStatLatA');
+      const fpsA = document.getElementById('arenaStatFpsA');
+      const latB = document.getElementById('arenaStatLatB');
+      const fpsB = document.getElementById('arenaStatFpsB');
+      if (latA && repA) latA.innerText = repA.p50_latency_ms + ' ms';
+      if (fpsA && repA) fpsA.innerText = repA.throughput_fps + ' FPS';
+      if (latB && repB) latB.innerText = repB.p50_latency_ms + ' ms';
+      if (fpsB && repB) fpsB.innerText = repB.throughput_fps + ' FPS';
+
+      const tbody = document.getElementById('arenaBenchTableBody');
+      if (!tbody) return;
+
+      const metrics = [
+        {
+          name: 'Median Latency (p50)',
+          valA: repA ? repA.p50_latency_ms + ' ms' : '--',
+          valB: repB ? repB.p50_latency_ms + ' ms' : '--',
+          diff: (repA && repB) ? (repA.p50_latency_ms < repB.p50_latency_ms ? 'Model A faster (-' + Math.abs(repA.p50_latency_ms - repB.p50_latency_ms).toFixed(1) + 'ms)' : 'Model B faster (-' + Math.abs(repB.p50_latency_ms - repA.p50_latency_ms).toFixed(1) + 'ms)') : '--'
+        },
+        {
+          name: 'Tail Latency (p95)',
+          valA: repA ? repA.p95_latency_ms + ' ms' : '--',
+          valB: repB ? repB.p95_latency_ms + ' ms' : '--',
+          diff: (repA && repB) ? Math.abs(repA.p95_latency_ms - repB.p95_latency_ms).toFixed(1) + ' ms spread' : '--'
+        },
+        {
+          name: 'Mean Latency',
+          valA: repA ? repA.mean_latency_ms + ' ms' : '--',
+          valB: repB ? repB.mean_latency_ms + ' ms' : '--',
+          diff: (repA && repB && comp) ? comp.speedup_ratio + 'x speedup' : '--'
+        },
+        {
+          name: 'Throughput (FPS)',
+          valA: repA ? repA.throughput_fps + ' FPS' : '--',
+          valB: repB ? repB.throughput_fps + ' FPS' : '--',
+          diff: (repA && repB && comp) ? '+' + Math.abs(comp.fps_delta) + ' FPS delta' : '--'
+        },
+        {
+          name: 'Detection Volume',
+          valA: repA ? repA.total_detections + ' boxes' : '--',
+          valB: repB ? repB.total_detections + ' boxes' : '--',
+          diff: (repA && repB && comp) ? Math.abs(comp.detections_delta) + ' box diff' : '--'
+        }
+      ];
+
+      tbody.innerHTML = metrics.map(m => `
+        <tr style="border-bottom:1px solid rgba(148,163,184,0.1); font-size:0.72rem;">
+          <td style="padding:5px 6px; font-weight:700; color:#E2E8F0;">${m.name}</td>
+          <td style="padding:5px 6px; color:#38bdf8; font-weight:800;">${m.valA}</td>
+          <td style="padding:5px 6px; color:#c084fc; font-weight:800;">${m.valB}</td>
+          <td style="padding:5px 6px; color:#34d399; font-weight:700;">${m.diff}</td>
+        </tr>
+      `).join('');
     }
 
     function openRulesModal() {
