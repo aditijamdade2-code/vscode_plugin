@@ -27,6 +27,8 @@ env/
 
 # Training outputs
 backend/data/runs/
+backend/data/benchmark_uploads/
+backend/data/benchmarks/
 backend/static/outputs/
 backend/tmp_det/
 

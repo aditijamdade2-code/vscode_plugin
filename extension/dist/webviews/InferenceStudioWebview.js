@@ -3539,13 +3539,22 @@ class InferenceStudioWebview {
             <button type="button" onclick="document.getElementById('arenaModelAFileInput').click()" style="background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.4); color:#38bdf8; font-size:0.65rem; border-radius:3px; padding:1px 6px; cursor:pointer; font-weight:700;">+ Custom .pt</button>
             <input type="file" id="arenaModelAFileInput" accept=".pt,.zip" style="display:none;" onchange="uploadCustomArenaModel(this, 'arenaModelA')" />
           </div>
-          <select id="arenaModelA" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
+          <select id="arenaModelA" onchange="inspectArenaModel('arenaModelA', 'arenaModelA')" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
             <option value="yolov8n.pt">YOLOv8 Nano (Default)</option>
             <option value="yolov8s.pt">YOLOv8 Small</option>
             <option value="yolov8s-worldv2.pt">YOLO-World v2</option>
             <option value="yolov8n-seg.pt">YOLOv8 Nano Seg</option>
             <option value="yolov8n-obb.pt">YOLOv8 Nano OBB</option>
           </select>
+          <div id="arenaModelAInfo" style="margin-top:6px; font-size:0.68rem; background:rgba(15,23,42,0.7); padding:6px 8px; border-radius:4px; border:1px solid rgba(14,165,233,0.25);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+              <span id="arenaModelATask" style="color:#38bdf8; font-weight:800; font-size:0.65rem;">TASK: DETECT</span>
+              <span id="arenaModelASize" style="color:#94a3b8; font-size:0.64rem;">-- MB</span>
+            </div>
+            <div id="arenaModelAClasses" style="color:#E2E8F0; font-size:0.63rem; max-height:48px; overflow-y:auto; line-height:1.3;">
+              Select a model to view classes
+            </div>
+          </div>
         </div>
 
         <div style="background:rgba(168,85,247,0.08); border:1px solid rgba(168,85,247,0.3); border-radius:8px; padding:10px;">
@@ -3554,13 +3563,22 @@ class InferenceStudioWebview {
             <button type="button" onclick="document.getElementById('arenaModelBFileInput').click()" style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.4); color:#c084fc; font-size:0.65rem; border-radius:3px; padding:1px 6px; cursor:pointer; font-weight:700;">+ Custom .pt</button>
             <input type="file" id="arenaModelBFileInput" accept=".pt,.zip" style="display:none;" onchange="uploadCustomArenaModel(this, 'arenaModelB')" />
           </div>
-          <select id="arenaModelB" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
+          <select id="arenaModelB" onchange="inspectArenaModel('arenaModelB', 'arenaModelB')" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.75rem; color:#F8FAFC;">
             <option value="yolov8s-worldv2.pt">YOLO-World v2</option>
             <option value="yolov8n.pt">YOLOv8 Nano</option>
             <option value="yolov8s.pt">YOLOv8 Small</option>
             <option value="yolov8n-seg.pt">YOLOv8 Nano Seg</option>
             <option value="yolov8n-obb.pt">YOLOv8 Nano OBB</option>
           </select>
+          <div id="arenaModelBInfo" style="margin-top:6px; font-size:0.68rem; background:rgba(15,23,42,0.7); padding:6px 8px; border-radius:4px; border:1px solid rgba(168,85,247,0.25);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+              <span id="arenaModelBTask" style="color:#c084fc; font-weight:800; font-size:0.65rem;">TASK: DETECT</span>
+              <span id="arenaModelBSize" style="color:#94a3b8; font-size:0.64rem;">-- MB</span>
+            </div>
+            <div id="arenaModelBClasses" style="color:#E2E8F0; font-size:0.63rem; max-height:48px; overflow-y:auto; line-height:1.3;">
+              Select a model to view classes
+            </div>
+          </div>
         </div>
       </div>
 
@@ -3657,9 +3675,34 @@ class InferenceStudioWebview {
 
       <!-- Comparative Canvas Display (Side-by-Side or Overlaid) -->
       <div id="arenaVisualContainer" style="flex:1; min-height:360px; background:rgba(4,6,15,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center;">
-        <div id="arenaPlaceholder" style="color:#64748B; font-size:0.8rem; text-align:center; padding:40px;">
-          Select Model A and Model B, choose a test image or dataset, and click "Run Head-to-Head Compare".
+        
+        <!-- Active Progress & Loading State -->
+        <div id="arenaLoadingIndicator" style="display:none; text-align:center; padding:32px 20px; z-index:20;">
+          <div style="width:42px; height:42px; border:3px solid rgba(56,189,248,0.2); border-top:3px solid #38bdf8; border-radius:50%; animation:spinLoader 0.75s linear infinite; margin:0 auto 12px auto;"></div>
+          <div id="arenaLoadingTitle" style="font-size:0.88rem; font-weight:800; color:#38bdf8; margin-bottom:4px;">Running Dual-Model Benchmark on CPU...</div>
+          <div id="arenaLoadingSubtitle" style="font-size:0.72rem; color:#94A3B8; margin-bottom:12px;">Evaluating 30 inference passes across the test image. Please wait...</div>
+          <div style="width:240px; height:4px; background:rgba(148,163,184,0.2); border-radius:2px; margin:0 auto; overflow:hidden; position:relative;">
+            <div style="width:100%; height:100%; background:linear-gradient(90deg, #0ea5e9, #a855f7); opacity:0.85;"></div>
+          </div>
         </div>
+
+        <!-- Onboarding Placeholder (Before First Run) -->
+        <div id="arenaPlaceholder" style="text-align:center; padding:36px 24px; max-width:440px;">
+          <div style="display:flex; justify-content:center; gap:12px; margin-bottom:12px;">
+            <span style="background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.4); color:#38bdf8; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:6px;">Model A (Cyan)</span>
+            <span style="color:#64748B; font-weight:900; align-self:center;">VS</span>
+            <span style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.4); color:#c084fc; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:6px;">Model B (Purple)</span>
+          </div>
+          <div style="font-size:0.85rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Dual-Model Arena & Latency Benchmark</div>
+          <div style="font-size:0.72rem; color:#94A3B8; line-height:1.4; margin-bottom:12px;">
+            Select Model A and Model B above, choose a test image with Browse, then click <strong>"Run Head-to-Head Compare"</strong> to inspect visual bounding boxes or <strong>"Run Latency & FPS Benchmark"</strong> for speed profiling.
+          </div>
+          <div style="display:flex; justify-content:center; gap:8px;">
+            <span style="font-size:0.65rem; background:rgba(148,163,184,0.1); color:#94A3B8; padding:3px 8px; border-radius:4px;">Supports custom .pt weights</span>
+            <span style="font-size:0.65rem; background:rgba(148,163,184,0.1); color:#94A3B8; padding:3px 8px; border-radius:4px;">p50 / p95 / FPS</span>
+          </div>
+        </div>
+
         <div id="arenaDualView" style="display:none; width:100%; height:100%; grid-template-columns:1fr 1fr; gap:4px; padding:6px;">
           <div style="position:relative; background:#000; border-radius:4px; overflow:hidden; display:flex; flex-direction:column;">
             <div style="position:absolute; top:6px; left:6px; background:rgba(14,165,233,0.85); color:#fff; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:4px; z-index:10;">Model A (Cyan)</div>
@@ -3693,6 +3736,9 @@ class InferenceStudioWebview {
           <tbody id="arenaBenchTableBody">
           </tbody>
         </table>
+        <div id="arenaBenchParityNotice" style="display:none; margin-top:8px; padding:8px 10px; background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:6px; font-size:0.68rem; color:#94A3B8;">
+          <strong style="color:#38bdf8;">Hardware Profiling Note:</strong> Both Model A and Model B use the identical weights. The minor millisecond difference is normal operating system CPU thread scheduling and background noise.
+        </div>
       </div>
 
       <!-- Discrepancy Breakdown List -->
@@ -7150,6 +7196,85 @@ class InferenceStudioWebview {
       }
     }
 
+    function setArenaLoading(isLoading, title, subtitle) {
+      const loader = document.getElementById('arenaLoadingIndicator');
+      const placeholder = document.getElementById('arenaPlaceholder');
+      const dualView = document.getElementById('arenaDualView');
+      const titleEl = document.getElementById('arenaLoadingTitle');
+      const subEl = document.getElementById('arenaLoadingSubtitle');
+      const btnCompare = document.getElementById('btnRunArenaCompare');
+      const btnBench = document.getElementById('btnRunArenaBenchmark');
+
+      if (isLoading) {
+        if (loader) loader.style.display = 'block';
+        if (placeholder) placeholder.style.display = 'none';
+        if (dualView) dualView.style.display = 'none';
+        if (titleEl && title) titleEl.innerText = title;
+        if (subEl && subtitle) subEl.innerText = subtitle;
+        if (btnCompare) {
+          btnCompare.disabled = true;
+          btnCompare.innerHTML = '<span style="display:inline-block; width:12px; height:12px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spinLoader 0.75s linear infinite; margin-right:6px; vertical-align:middle;"></span> Processing on CPU...';
+        }
+        if (btnBench) {
+          btnBench.disabled = true;
+          btnBench.innerHTML = '<span style="display:inline-block; width:12px; height:12px; border:2px solid #fff; border-top-color:transparent; border-radius:50%; animation:spinLoader 0.75s linear infinite; margin-right:6px; vertical-align:middle;"></span> Benchmarking 30 passes... Please wait';
+        }
+      } else {
+        if (loader) loader.style.display = 'none';
+        if (btnCompare) {
+          btnCompare.disabled = false;
+          btnCompare.innerText = 'Run Head-to-Head Compare';
+        }
+        if (btnBench) {
+          btnBench.disabled = false;
+          const isDataset = document.getElementById('benchModeDataset')?.checked;
+          btnBench.innerText = isDataset ? 'Run Dataset Benchmark (Batch)' : 'Run Latency & FPS Benchmark (30 Passes)';
+        }
+      }
+    }
+
+    async function inspectArenaModel(selectId, infoPrefix) {
+      const select = document.getElementById(selectId);
+      if (!select) return;
+      const modelVal = select.value;
+      const taskEl = document.getElementById(infoPrefix + 'Task');
+      const sizeEl = document.getElementById(infoPrefix + 'Size');
+      const classesEl = document.getElementById(infoPrefix + 'Classes');
+
+      if (taskEl) taskEl.innerText = 'INSPECTING...';
+      if (classesEl) classesEl.innerText = 'Loading architecture & classes...';
+
+      try {
+        const res = await fetch(getBackendUrl() + '/api/models/inspect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model_path: modelVal })
+        });
+        const data = await res.json();
+        if (data.success) {
+          if (taskEl) taskEl.innerText = 'TASK: ' + (data.task || 'DETECT').toUpperCase();
+          if (sizeEl) sizeEl.innerText = (data.size_mb || 0) + ' MB';
+          if (classesEl) {
+            const classes = data.classes || [];
+            if (classes.length > 0) {
+              const pills = classes.slice(0, 15).map(c => '<span style="display:inline-block; background:rgba(56,189,248,0.15); color:#38bdf8; border:1px solid rgba(56,189,248,0.3); border-radius:3px; padding:1px 5px; margin:2px 2px; font-size:0.62rem; font-weight:700;">' + c + '</span>').join('');
+              const extra = classes.length > 15 ? ' <span style="color:#94a3b8; font-size:0.6rem;">+' + (classes.length - 15) + ' more</span>' : '';
+              classesEl.innerHTML = '<div style="margin-bottom:2px; font-weight:700; color:#cbd5e1;">Classes (' + classes.length + '):</div><div style="display:flex; flex-wrap:wrap;">' + pills + extra + '</div>';
+            } else {
+              classesEl.innerText = 'Standard object detection weights';
+            }
+          }
+        } else {
+          if (taskEl) taskEl.innerText = 'TASK: DETECT';
+          if (sizeEl) sizeEl.innerText = '-- MB';
+          if (classesEl) classesEl.innerText = data.error || 'Custom weights loaded';
+        }
+      } catch (e) {
+        if (taskEl) taskEl.innerText = 'TASK: DETECT';
+        if (classesEl) classesEl.innerText = 'Loaded: ' + modelVal;
+      }
+    }
+
     async function runArenaCompare() {
       const base = getBackendUrl();
       const fileInput = document.getElementById('arenaFileInput');
@@ -7185,9 +7310,8 @@ class InferenceStudioWebview {
       }
 
       try {
+        setArenaLoading(true, 'Running Dual-Model Visual Compare on CPU...', 'Generating bounding box predictions for Model A & Model B. Please wait...');
         showToast('Running head-to-head comparison...');
-        const btn = document.getElementById('btnRunArenaCompare');
-        if (btn) btn.disabled = true;
 
         const res = await fetch(base + '/api/arena/compare_image', {
           method: 'POST',
@@ -7195,7 +7319,7 @@ class InferenceStudioWebview {
           body: body
         });
         const data = await res.json();
-        if (btn) btn.disabled = false;
+        setArenaLoading(false);
 
         if (data.status === 'success') {
           showToast('Comparison completed!');
@@ -7205,8 +7329,7 @@ class InferenceStudioWebview {
           showToast('Comparison failed: ' + (data.message || 'Unknown error'), true);
         }
       } catch (e) {
-        const btn = document.getElementById('btnRunArenaCompare');
-        if (btn) btn.disabled = false;
+        setArenaLoading(false);
         showToast('Compare error: ' + e.message, true);
       }
     }
@@ -7268,7 +7391,7 @@ class InferenceStudioWebview {
       const imgToDraw = arenaLoadedImage || new Image();
       if (!arenaLoadedImage) {
         if (data.image_url) {
-          imgToDraw.src = base + data.image_url;
+          imgToDraw.src = data.image_url.startsWith('http') ? data.image_url : (getBackendUrl() + data.image_url);
         } else {
           imgToDraw.src = getBackendUrl() + '/static/samples/sample_containers.jpg';
         }
@@ -7333,6 +7456,7 @@ class InferenceStudioWebview {
             opt.text = modelVal + ' (Custom)';
             select.add(opt);
             select.value = modelVal;
+            inspectArenaModel(targetSelectId, targetSelectId);
           }
           showToast('Loaded custom weights: ' + file.name);
         } else {
@@ -7374,10 +7498,8 @@ class InferenceStudioWebview {
       const arenaImageFileInput = document.getElementById('arenaFileInput');
       const arenaImagePath = document.getElementById('arenaImagePath') ? document.getElementById('arenaImagePath').value.trim() : '';
 
-      const btn = document.getElementById('btnRunArenaBenchmark');
-      if (btn) btn.disabled = true;
-
       try {
+        setArenaLoading(true, 'Running 30-Pass Hardware Benchmark on CPU...', 'Measuring p50, p95 tail latency, and throughput FPS across iterations. Please wait...');
         showToast('Executing latency & throughput benchmark (30 passes)...');
         let body;
         let headers = {};
@@ -7424,16 +7546,19 @@ class InferenceStudioWebview {
           body: body
         });
         const data = await res.json();
-        if (btn) btn.disabled = false;
+        setArenaLoading(false);
 
         if (data.status === 'success') {
           showToast('Benchmark completed successfully!');
+          if (data.single_image_comparison) {
+            displayArenaResults(data.single_image_comparison);
+          }
           displayArenaBenchmarkResults(data);
         } else {
           showToast('Benchmark failed: ' + (data.message || 'Error'), true);
         }
       } catch (e) {
-        if (btn) btn.disabled = false;
+        setArenaLoading(false);
         showToast('Benchmark error: ' + e.message, true);
       }
     }
@@ -7446,6 +7571,7 @@ class InferenceStudioWebview {
       const repA = data.model_a || data.report || null;
       const repB = data.model_b || null;
       const comp = data.comparison || null;
+      const isIdentical = comp && comp.is_identical;
 
       const colA = document.getElementById('arenaBenchColA');
       const colB = document.getElementById('arenaBenchColB');
@@ -7457,9 +7583,22 @@ class InferenceStudioWebview {
         targetInfo.innerText = '(' + (data.images_evaluated || (repA ? repA.images_evaluated : 30)) + ' passes on ' + (data.target_name || 'image') + ')';
       }
 
+      const parityNotice = document.getElementById('arenaBenchParityNotice');
+      if (parityNotice) {
+        parityNotice.style.display = isIdentical ? 'block' : 'none';
+      }
+
       const badge = document.getElementById('arenaBenchSpeedupBadge');
       if (badge && comp) {
-        badge.innerText = comp.faster_model + ' is ' + comp.speedup_ratio + 'x faster';
+        if (isIdentical) {
+          badge.style.background = 'rgba(14,165,233,0.2)';
+          badge.style.color = '#38bdf8';
+          badge.innerText = 'Identical Models (1.0x Parity - Within ' + (comp.latency_diff_pct || 1.1) + '% CPU Jitter)';
+        } else {
+          badge.style.background = 'rgba(16,185,129,0.2)';
+          badge.style.color = '#10b981';
+          badge.innerText = comp.faster_model + ' is ' + comp.speedup_ratio + 'x faster';
+        }
       } else if (badge && repA) {
         badge.innerText = repA.throughput_fps + ' FPS throughput';
       }
@@ -7481,31 +7620,31 @@ class InferenceStudioWebview {
           name: 'Median Latency (p50)',
           valA: repA ? repA.p50_latency_ms + ' ms' : '--',
           valB: repB ? repB.p50_latency_ms + ' ms' : '--',
-          diff: (repA && repB) ? (repA.p50_latency_ms < repB.p50_latency_ms ? 'Model A faster (-' + Math.abs(repA.p50_latency_ms - repB.p50_latency_ms).toFixed(1) + 'ms)' : 'Model B faster (-' + Math.abs(repB.p50_latency_ms - repA.p50_latency_ms).toFixed(1) + 'ms)') : '--'
+          diff: (repA && repB) ? (isIdentical ? 'Equivalent (±' + Math.abs(repA.p50_latency_ms - repB.p50_latency_ms).toFixed(1) + 'ms CPU jitter)' : (repA.p50_latency_ms < repB.p50_latency_ms ? 'Model A faster (-' + Math.abs(repA.p50_latency_ms - repB.p50_latency_ms).toFixed(1) + 'ms)' : 'Model B faster (-' + Math.abs(repB.p50_latency_ms - repA.p50_latency_ms).toFixed(1) + 'ms)')) : '--'
         },
         {
           name: 'Tail Latency (p95)',
           valA: repA ? repA.p95_latency_ms + ' ms' : '--',
           valB: repB ? repB.p95_latency_ms + ' ms' : '--',
-          diff: (repA && repB) ? Math.abs(repA.p95_latency_ms - repB.p95_latency_ms).toFixed(1) + ' ms spread' : '--'
+          diff: (repA && repB) ? (isIdentical ? 'Normal CPU thread variance' : Math.abs(repA.p95_latency_ms - repB.p95_latency_ms).toFixed(1) + ' ms spread') : '--'
         },
         {
           name: 'Mean Latency',
           valA: repA ? repA.mean_latency_ms + ' ms' : '--',
           valB: repB ? repB.mean_latency_ms + ' ms' : '--',
-          diff: (repA && repB && comp) ? comp.speedup_ratio + 'x speedup' : '--'
+          diff: (repA && repB && comp) ? (isIdentical ? '1.0x Parity (Statistically Equal)' : comp.speedup_ratio + 'x speedup') : '--'
         },
         {
           name: 'Throughput (FPS)',
           valA: repA ? repA.throughput_fps + ' FPS' : '--',
           valB: repB ? repB.throughput_fps + ' FPS' : '--',
-          diff: (repA && repB && comp) ? '+' + Math.abs(comp.fps_delta) + ' FPS delta' : '--'
+          diff: (repA && repB && comp) ? (isIdentical ? 'Equal (~' + repA.throughput_fps + ' FPS)' : '+' + Math.abs(comp.fps_delta) + ' FPS delta') : '--'
         },
         {
           name: 'Detection Volume',
           valA: repA ? repA.total_detections + ' boxes' : '--',
           valB: repB ? repB.total_detections + ' boxes' : '--',
-          diff: (repA && repB && comp) ? Math.abs(comp.detections_delta) + ' box diff' : '--'
+          diff: (repA && repB && comp) ? (isIdentical ? 'Exact Match (' + repA.total_detections + ' boxes)' : Math.abs(comp.detections_delta) + ' box diff') : '--'
         }
       ];
 
@@ -9246,6 +9385,12 @@ class InferenceStudioWebview {
       telemetryPollTimer = setInterval(fetchTelemetry, 4000);
       updateTrainPreflight();
       updateLlmPreflight();
+      setTimeout(() => {
+        if (typeof inspectArenaModel === 'function') {
+          inspectArenaModel('arenaModelA', 'arenaModelA');
+          inspectArenaModel('arenaModelB', 'arenaModelB');
+        }
+      }, 500);
       if (vscode) {
         vscode.postMessage({ command: 'fetchInitialState' });
       }

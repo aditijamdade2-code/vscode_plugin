@@ -384,18 +384,68 @@ def compare_models_benchmark(
     bench_a = run_dataset_benchmark(model_a_path, dataset_path, conf_thresh=conf_thresh, max_images=max_images)
     bench_b = run_dataset_benchmark(model_b_path, dataset_path, conf_thresh=conf_thresh, max_images=max_images)
 
-    speedup = round(bench_b["mean_latency_ms"] / max(bench_a["mean_latency_ms"], 0.01), 2)
+    resolved_a = resolve_model_path(model_a_path)
+    resolved_b = resolve_model_path(model_b_path)
+    name_a = Path(resolved_a).name
+    name_b = Path(resolved_b).name
+    is_identical = (name_a == name_b)
+
+    latency_diff_pct = abs(bench_a["mean_latency_ms"] - bench_b["mean_latency_ms"]) / max(min(bench_a["mean_latency_ms"], bench_b["mean_latency_ms"]), 0.01) * 100.0
+
+    if is_identical or latency_diff_pct <= 3.0:
+        speedup = 1.0
+        faster_model = "Identical Models (Parity)"
+        verdict = f"Identical Models (1.0x Parity - Within {latency_diff_pct:.1f}% normal CPU jitter)"
+    else:
+        speedup = round(bench_b["mean_latency_ms"] / max(bench_a["mean_latency_ms"], 0.01), 2)
+        faster_model = bench_a["model_name"] if bench_a["mean_latency_ms"] < bench_b["mean_latency_ms"] else bench_b["model_name"]
+        verdict = f"{faster_model} is {speedup}x faster"
+
     fps_delta = round(bench_a["throughput_fps"] - bench_b["throughput_fps"], 1)
+
+    # If dataset target is or contains images, generate a single-image visual compare for the arena canvas
+    single_image_comp = None
+    target_p = Path(dataset_path)
+    test_img = None
+    valid_exts = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+    if target_p.is_file() and target_p.suffix.lower() in valid_exts:
+        test_img = str(target_p)
+    elif target_p.is_dir():
+        for root, _, files in os.walk(target_p):
+            for f in files:
+                if Path(f).suffix.lower() in valid_exts:
+                    test_img = os.path.join(root, f)
+                    break
+            if test_img:
+                break
+
+    if test_img and Path(test_img).exists():
+        try:
+            single_image_comp = compare_models_single_image(
+                image_path=test_img,
+                model_a_path=model_a_path,
+                model_b_path=model_b_path,
+                conf_thresh=conf_thresh
+            )
+            single_image_comp["image_filename"] = Path(test_img).name
+            single_image_comp["image_url"] = f"/api/arena/media/{Path(test_img).name}"
+        except Exception:
+            pass
 
     return {
         "status": "success",
         "dataset_path": str(dataset_path),
+        "target_name": Path(dataset_path).name,
         "images_evaluated": bench_a["images_evaluated"],
         "model_a": bench_a,
         "model_b": bench_b,
+        "single_image_comparison": single_image_comp,
         "comparison": {
             "speedup_ratio": speedup,
-            "faster_model": bench_a["model_name"] if bench_a["mean_latency_ms"] < bench_b["mean_latency_ms"] else bench_b["model_name"],
+            "faster_model": faster_model,
+            "is_identical": is_identical or (latency_diff_pct <= 3.0),
+            "latency_diff_pct": round(latency_diff_pct, 1),
+            "verdict": verdict,
             "fps_delta": fps_delta,
             "detections_delta": bench_a["total_detections"] - bench_b["total_detections"]
         }

@@ -250,13 +250,16 @@ def api_upload_model():
         return jsonify({"error": f"{str(e)}"}), 400
 
 
-@app.route("/api/models/inspect", methods=["POST", "OPTIONS"])
+@app.route("/api/models/inspect", methods=["GET", "POST", "OPTIONS"])
 def api_inspect_model():
     """Inspect any YOLO model (.pt) by path/name and return classes, task, and size."""
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
-    data = request.get_json(silent=True) or request.form.to_dict()
-    model_name = data.get("model_path") or data.get("model_name") or data.get("filename") or ""
+    if request.method == "GET":
+        model_name = request.args.get("model_path") or request.args.get("model") or request.args.get("model_name") or ""
+    else:
+        data = request.get_json(silent=True) or request.form.to_dict() or {}
+        model_name = data.get("model_path") or data.get("model_name") or data.get("filename") or request.args.get("model_path") or request.args.get("model") or ""
     if not model_name:
         return jsonify({"error": "No model name or path specified"}), 400
 
@@ -1822,6 +1825,9 @@ def resolve_arena_media_path(path_candidate=None):
 @app.route("/api/arena/media/<path:filename>", methods=["GET"])
 def api_arena_media(filename):
     """Serve images uploaded or used in the Model Arena."""
+    resolved = resolve_arena_media_path(filename)
+    if resolved and os.path.isfile(resolved):
+        return send_file(resolved)
     for folder in [
         os.path.join(_backend_dir, "data", "uploads", "arena"),
         os.path.join(_backend_dir, "static", "outputs"),
@@ -1977,6 +1983,8 @@ def api_arena_benchmark():
 
         result["target_path"] = dataset_path
         result["target_name"] = Path(dataset_path).name
+        if result.get("single_image_comparison") and result["single_image_comparison"].get("image_url"):
+            result["image_url"] = result["single_image_comparison"]["image_url"]
         result["telemetry"] = quota_tel
         return jsonify(result)
     except Exception as e:
