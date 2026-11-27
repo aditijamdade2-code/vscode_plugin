@@ -1909,56 +1909,7 @@ export class InferenceStudioWebview {
       </div>
     </div>
 
-    <!-- ROW 1: 4 KPI STAT CARDS (Matches lyra.arenesha.ai) -->
-    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:14px;">
-      <!-- Card 1: My Jobs -->
-      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.72rem; color:#94A3B8; font-weight:700;">My Jobs</span>
-          <div style="width:26px; height:26px; border-radius:6px; background:rgba(56,189,248,0.15); border:1px solid rgba(56,189,248,0.3); display:flex; align-items:center; justify-content:center;">
-            <svg width="14" height="14" fill="none" stroke="#38BDF8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
-          </div>
-        </div>
-        <div id="dashKpiJobsCount" style="font-size:1.8rem; font-weight:800; color:#F8FAFC;">0</div>
-        <div style="font-size:0.65rem; color:#64748B;">Active training & inference queues</div>
-      </div>
 
-      <!-- Card 2: My Datasets -->
-      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.72rem; color:#94A3B8; font-weight:700;">My Datasets</span>
-          <div style="width:26px; height:26px; border-radius:6px; background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.3); display:flex; align-items:center; justify-content:center;">
-            <svg width="14" height="14" fill="none" stroke="#C084FC" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7M4 7c0-2 1.5-3 3.5-3h9c2 0 3.5 1 3.5 3M4 7h16m-8 4v6m-3-3h6"></path></svg>
-          </div>
-        </div>
-        <div id="dashKpiDatasetsCount" style="font-size:1.8rem; font-weight:800; color:#F8FAFC;">2</div>
-        <div style="font-size:0.65rem; color:#64748B;">Validated benchmark datasets</div>
-      </div>
-
-      <!-- Card 3: Models in Use -->
-      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.72rem; color:#94A3B8; font-weight:700;">Models in Use</span>
-          <div style="width:26px; height:26px; border-radius:6px; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.3); display:flex; align-items:center; justify-content:center;">
-            <svg width="14" height="14" fill="none" stroke="#4ADE80" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
-          </div>
-        </div>
-        <div style="font-size:1.8rem; font-weight:800; color:#F8FAFC;">7</div>
-        <div style="font-size:0.65rem; color:#64748B;">Detect, Seg, Pose, OBB, World, Speech, LLM</div>
-      </div>
-
-      <!-- Card 4: Lyra Credits -->
-      <div style="background:rgba(14,21,42,0.85); border:1px solid rgba(245,158,11,0.25); border-radius:10px; padding:16px; backdrop-filter:blur(10px); display:flex; flex-direction:column; gap:6px; box-shadow:0 0 20px rgba(245,158,11,0.06);">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <span style="font-size:0.72rem; color:#FBBF24; font-weight:700;">Lyra Credits</span>
-          <div style="width:26px; height:26px; border-radius:6px; background:rgba(245,158,11,0.2); border:1px solid rgba(245,158,11,0.4); display:flex; align-items:center; justify-content:center;">
-            <svg width="14" height="14" fill="none" stroke="#F59E0B" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-          </div>
-        </div>
-        <div id="dashKpiCreditsCounter" style="font-size:1.8rem; font-weight:800; color:#F59E0B;">1000</div>
-        <div style="font-size:0.65rem; color:#64748B;">Inference & training quota balance</div>
-      </div>
-    </div>
 
     <!-- ROW 2: 3 MAIN CARDS GRID (Train Your Model, Run Inference, System Statistics) -->
     <div style="display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:14px;">
