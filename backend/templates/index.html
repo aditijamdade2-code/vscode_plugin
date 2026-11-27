@@ -3644,8 +3644,14 @@
 
     function getBackendUrl() {
       const urlInput = document.getElementById('backendUrl');
-      const val = urlInput ? urlInput.value.trim() : '';
-      return (val || window.location.origin || 'http://127.0.0.1:8000').replace(/\/+$/, "");
+      const dashInput = document.getElementById('backendUrlDash');
+      const val = (urlInput && urlInput.value.trim()) || (dashInput && dashInput.value.trim()) || '';
+      if (val) return val.replace(/\/+$/, "");
+      const origin = (window.location && window.location.origin) ? window.location.origin : '';
+      if (origin && !origin.startsWith('vscode-webview') && origin !== 'null') {
+        return origin.replace(/\/+$/, "");
+      }
+      return 'http://127.0.0.1:8000';
     }
 
     function showToast(msg, isError = false) {
@@ -4036,6 +4042,178 @@
       }
     }
 
+    // ==========================================
+    // ARENESHA AI DASHBOARD METHODS & INTERACTION
+    // ==========================================
+    let dashboardJobsCache = [];
+    let dashTrainMode = 'zip';
+    let dashSelectedZipFile = null;
+
+    function syncBackendUrl(val) {
+      const mainInput = document.getElementById('backendUrl');
+      if (mainInput && val) mainInput.value = val;
+      const dashInput = document.getElementById('backendUrlDash');
+      if (dashInput && val) dashInput.value = val;
+      checkBackendHealth();
+    }
+
+    function syncSelectedModel(val) {
+      const dashSel = document.getElementById('dashInferenceModelSelect');
+      if (dashSel && dashSel.value !== val) dashSel.value = val;
+      const modelSel = document.getElementById('modelSelect');
+      if (modelSel && modelSel.value !== val) {
+        modelSel.value = val;
+        if (typeof handleModelChange === 'function') handleModelChange(val);
+      }
+    }
+
+    function setDashTrainMode(mode) {
+      dashTrainMode = mode;
+      const zipBtn = document.getElementById('dashTrainModeZipBtn');
+      const demoBtn = document.getElementById('dashTrainModeDemoBtn');
+      const dropzone = document.getElementById('dashTrainDropzone');
+      if (mode === 'zip') {
+        if (zipBtn) {
+          zipBtn.style.background = 'rgba(6,182,212,0.2)';
+          zipBtn.style.borderColor = '#06B6D4';
+          zipBtn.style.color = '#38BDF8';
+          zipBtn.style.fontWeight = '700';
+        }
+        if (demoBtn) {
+          demoBtn.style.background = 'transparent';
+          demoBtn.style.borderColor = 'rgba(148,163,184,0.2)';
+          demoBtn.style.color = '#94A3B8';
+          demoBtn.style.fontWeight = 'normal';
+        }
+        if (dropzone) dropzone.style.display = 'flex';
+      } else {
+        if (demoBtn) {
+          demoBtn.style.background = 'rgba(6,182,212,0.2)';
+          demoBtn.style.borderColor = '#06B6D4';
+          demoBtn.style.color = '#38BDF8';
+          demoBtn.style.fontWeight = '700';
+        }
+        if (zipBtn) {
+          zipBtn.style.background = 'transparent';
+          zipBtn.style.borderColor = 'rgba(148,163,184,0.2)';
+          zipBtn.style.color = '#94A3B8';
+          zipBtn.style.fontWeight = 'normal';
+        }
+        if (typeof loadDemoDataset === 'function') loadDemoDataset();
+      }
+    }
+
+    function handleDashTrainZipSelect(e) {
+      const file = e && e.target && e.target.files && e.target.files[0];
+      if (!file) return;
+      dashSelectedZipFile = file;
+      currentSelectedTrainZip = file;
+      trainSourceMode = 'zip';
+      showToast('Loaded training archive: ' + file.name);
+    }
+
+    function launchDashboardTraining() {
+      const model = document.getElementById('dashTrainModelSelect')?.value || 'yolov8n.pt';
+      const epochs = parseInt(document.getElementById('dashTrainEpochs')?.value || '2', 10);
+      const baseModelEl = document.getElementById('trainBaseModel');
+      if (baseModelEl) baseModelEl.value = model;
+      const epochsEl = document.getElementById('trainEpochsSlider');
+      if (epochsEl) {
+        epochsEl.value = epochs;
+        const epochVal = document.getElementById('trainEpochsVal');
+        if (epochVal) epochVal.innerText = epochs;
+      }
+      if (dashSelectedZipFile) {
+        currentSelectedTrainZip = dashSelectedZipFile;
+        trainSourceMode = 'zip';
+      }
+      switchTab('train');
+      showToast('Loaded training profile for ' + model + ' (' + epochs + ' epochs). Ready to train.');
+    }
+
+    function openBenchmarkModal() {
+      switchTab('arena');
+    }
+
+    function purgeMemoryCache() {
+      if (typeof executeMemoryPurge === 'function') {
+        return executeMemoryPurge();
+      }
+      const base = getBackendUrl();
+      fetch(base + '/api/system/purge_memory', { method: 'POST' })
+        .then(r => r.json())
+        .then(d => {
+          showToast(d.message || 'Memory purge complete');
+          if (typeof fetchTelemetry === 'function') fetchTelemetry();
+        })
+        .catch(err => showToast('Memory purge: ' + err.message, true));
+    }
+
+    async function fetchDashboardJobs() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(`${base}/api/jobs`);
+        if (!res.ok) return;
+        const jobs = await res.json();
+        dashboardJobsCache = Array.isArray(jobs) ? jobs : (jobs.jobs || []);
+        renderDashboardJobs(dashboardJobsCache);
+        const kpiJobs = document.getElementById('dashKpiJobsCounter');
+        if (kpiJobs) kpiJobs.innerText = dashboardJobsCache.length;
+      } catch (err) {
+        // Soft fallback
+      }
+    }
+
+    function renderDashboardJobs(jobs) {
+      const tbody = document.getElementById('dashJobsTableBody');
+      if (!tbody) return;
+      if (!jobs || jobs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="padding:16px; text-align:center; color:#64748B;">No training or inference jobs recorded yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = jobs.map(j => {
+        const status = (j.status || 'completed').toLowerCase();
+        const statusColor = status === 'completed' ? '#34D399' : (status === 'running' ? '#38BDF8' : '#EF4444');
+        const statusBg = status === 'completed' ? 'rgba(16,185,129,0.2)' : (status === 'running' ? 'rgba(6,182,212,0.2)' : 'rgba(239,68,68,0.2)');
+        const name = j.job_id || j.name || 'yolo_job';
+        const model = j.base_model || j.model || 'yolov8n.pt';
+        const epochs = j.epochs || 2;
+        const dataset = j.dataset_name || j.dataset || 'dataset';
+        const created = j.created_at || 'Today';
+        const lastRun = j.updated_at || j.last_run || 'Just now';
+        return `
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.04);">
+            <td style="padding:8px 10px; font-weight:700; color:#F8FAFC;">${name}</td>
+            <td style="padding:8px 10px; color:#38BDF8;">${model}</td>
+            <td style="padding:8px 10px;">${epochs}</td>
+            <td style="padding:8px 10px; color:#94A3B8;">${dataset}</td>
+            <td style="padding:8px 10px; color:#94A3B8;">${created}</td>
+            <td style="padding:8px 10px; color:#94A3B8;">${lastRun}</td>
+            <td style="padding:8px 10px;"><span style="background:${statusBg}; color:${statusColor}; padding:2px 8px; border-radius:4px; font-weight:700;">${j.status || 'Completed'}</span></td>
+            <td style="padding:8px 10px;"><button onclick="switchTab('image')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Test Model</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterDashboardJobs() {
+      const nameFilter = (document.getElementById('jobFilterName')?.value || '').toLowerCase();
+      const modelFilter = (document.getElementById('jobFilterModel')?.value || '').toLowerCase();
+      const statusFilter = (document.getElementById('jobFilterStatus')?.value || 'all').toLowerCase();
+
+      const filtered = dashboardJobsCache.filter(j => {
+        const jName = (j.job_id || j.name || '').toLowerCase();
+        const jModel = (j.base_model || j.model || '').toLowerCase();
+        const jStatus = (j.status || '').toLowerCase();
+
+        if (nameFilter && !jName.includes(nameFilter)) return false;
+        if (modelFilter && !jModel.includes(modelFilter)) return false;
+        if (statusFilter !== 'all' && jStatus !== statusFilter) return false;
+        return true;
+      });
+      renderDashboardJobs(filtered);
+    }
+
     function switchTab(tab) {
       const dashSec = document.getElementById('dashboardTabSection');
       const imgSec = document.getElementById('imageTabSection');
@@ -4240,7 +4418,10 @@
       const imgsz = parseInt(document.getElementById('imgszSelect').value, 10);
       const btn = document.getElementById('btnRunInference');
       const overlay = document.getElementById('inferenceLoadingOverlay');
-      if (overlay) overlay.style.display = 'flex';
+      if (overlay) {
+        overlay.style.pointerEvents = 'auto';
+        overlay.style.display = 'flex';
+      }
 
       btn.disabled = true;
       btn.innerText = "Analyzing...";
@@ -4344,19 +4525,27 @@
         }
 
         const previewData = { ...data };
-        if (previewData.annotated_image && previewData.annotated_image.length > 100) {
-          previewData.annotated_image = `[base64 image uri: ${Math.round(previewData.annotated_image.length / 1024)} KB]`;
+        delete previewData.annotated_image;
+        delete previewData.image_base64;
+        if (Array.isArray(previewData.boxes) && previewData.boxes.length > 10) {
+          previewData.boxes = `[${previewData.boxes.length} bounding boxes]`;
         }
-        if (previewData.image_base64 && previewData.image_base64.length > 100) {
-          previewData.image_base64 = `[base64 string: ${Math.round(previewData.image_base64.length / 1024)} KB]`;
+        if (Array.isArray(previewData.detections) && previewData.detections.length > 10) {
+          previewData.detections = previewData.detections.slice(0, 10).concat([`... +${previewData.detections.length - 10} more`]);
         }
-        document.getElementById('rawJsonOutput').innerText = JSON.stringify(previewData, null, 2);
+        const jsonOut = document.getElementById('rawJsonOutput');
+        if (jsonOut) {
+          jsonOut.textContent = JSON.stringify(previewData, null, 2);
+        }
         showToast(`Inference complete: ${detections.length} object(s) detected with ${data.model_used} (${data.latency_ms}ms)`);
       } catch (err) {
         showToast("Error: " + err.message, true);
       } finally {
         const overlay = document.getElementById('inferenceLoadingOverlay');
-        if (overlay) overlay.style.display = 'none';
+        if (overlay) {
+          overlay.style.display = 'none';
+          overlay.style.pointerEvents = 'none';
+        }
         btn.disabled = false;
         btn.innerText = "Run Inference";
         btn.style.boxShadow = "";

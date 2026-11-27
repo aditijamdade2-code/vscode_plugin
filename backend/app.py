@@ -10,6 +10,9 @@ _backend_dir = os.path.dirname(os.path.abspath(__file__))
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 os.environ["YOLO_CONFIG_DIR"] = os.path.join(_backend_dir, "yolo_config")
+os.environ["KMP_BLOCKTIME"] = "0"
+os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
+os.environ["OMP_NUM_THREADS"] = str(min(4, max(1, os.cpu_count() or 4)))
 
 # Suppress Windows modal "Entry Point Not Found" or missing DLL dialogs
 if os.name == "nt":
@@ -2943,4 +2946,4 @@ def auto_open_browser():
 if __name__ == "__main__":
     free_port_cross_platform(8000)
     threading.Thread(target=auto_open_browser, daemon=True).start()
-    app.run(host="0.0.0.0", port=8000, debug=False)
+    app.run(host="0.0.0.0", port=8000, debug=False, threaded=True)

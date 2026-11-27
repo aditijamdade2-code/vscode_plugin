@@ -26,32 +26,30 @@ except ImportError:
     _HAS_TORCH = False
 
 
+_GPU_CACHE: Dict[str, Any] = {"res": {"temperature_c": None, "gpu_util_percent": None}, "ts": 0.0, "has_nvidia_smi": True}
+
 def _get_gpu_temperature_and_util() -> Dict[str, Optional[float]]:
-    """Query nvidia-smi for GPU temperature and utilization if available."""
+    """Query nvidia-smi for GPU temperature and utilization with 15s caching to prevent laptop stutter."""
+    now = time.time()
+    if now - _GPU_CACHE["ts"] < 15.0:
+        return _GPU_CACHE["res"]
+    if not _GPU_CACHE["has_nvidia_smi"] and (now - _GPU_CACHE["ts"] < 60.0):
+        return _GPU_CACHE["res"]
+
     res = {"temperature_c": None, "gpu_util_percent": None}
-    if sys.platform == "win32":
-        try:
-            cmd = "nvidia-smi --query-gpu=temperature.gpu,utilization.gpu --format=csv,noheader,nounits"
-            output = subprocess.check_output(cmd, shell=True, stderr=subprocess.DEVNULL, timeout=1.0).decode().strip()
-            parts = [p.strip() for p in output.split(",")]
-            if len(parts) >= 2:
-                res["temperature_c"] = float(parts[0])
-                res["gpu_util_percent"] = float(parts[1])
-        except Exception:
-            pass
-    else:
-        try:
-            output = subprocess.check_output(
-                ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu", "--format=csv,noheader,nounits"],
-                stderr=subprocess.DEVNULL,
-                timeout=1.0
-            ).decode().strip()
-            parts = [p.strip() for p in output.split(",")]
-            if len(parts) >= 2:
-                res["temperature_c"] = float(parts[0])
-                res["gpu_util_percent"] = float(parts[1])
-        except Exception:
-            pass
+    try:
+        args = ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu", "--format=csv,noheader,nounits"]
+        output = subprocess.check_output(args, stderr=subprocess.DEVNULL, timeout=1.0).decode().strip()
+        parts = [p.strip() for p in output.split(",")]
+        if len(parts) >= 2:
+            res["temperature_c"] = float(parts[0])
+            res["gpu_util_percent"] = float(parts[1])
+        _GPU_CACHE["has_nvidia_smi"] = True
+    except Exception:
+        _GPU_CACHE["has_nvidia_smi"] = False
+
+    _GPU_CACHE["res"] = res
+    _GPU_CACHE["ts"] = now
     return res
 
 

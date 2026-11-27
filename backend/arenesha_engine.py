@@ -25,7 +25,10 @@ import random
 import threading
 from pathlib import Path
 
-# CPU Performance Optimization: Bound PyTorch CPU threads for maximum throughput and low latency
+# CPU Performance Optimization: Bound PyTorch CPU threads and suppress OpenMP spin-wait
+os.environ["KMP_BLOCKTIME"] = "0"
+os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
+os.environ["OMP_NUM_THREADS"] = str(min(4, max(1, os.cpu_count() or 4)))
 try:
     import torch
     torch_lib = os.path.join(os.path.dirname(torch.__file__), "lib")
@@ -38,6 +41,11 @@ try:
                 pass
     num_threads = min(4, max(1, os.cpu_count() or 4))
     torch.set_num_threads(num_threads)
+    if hasattr(torch, "set_num_interop_threads"):
+        try:
+            torch.set_num_interop_threads(2)
+        except Exception:
+            pass
 except Exception:
     pass
 
@@ -668,7 +676,14 @@ def infer_yolo_detect(
                 annotated = result.plot(labels=False, conf=False, line_width=1)
             annotated = draw_prominent_detections(annotated, detections)
             os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
-            if not cv2.imwrite(output_path, annotated, [cv2.IMWRITE_JPEG_QUALITY, 95]):
+            # Optimize image dimensions for smooth laptop rendering and lightweight IPC payloads
+            h, w = annotated.shape[:2]
+            max_dim = max(h, w)
+            save_img = annotated
+            if max_dim > 1280:
+                scale = 1280.0 / max_dim
+                save_img = cv2.resize(annotated, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+            if not cv2.imwrite(output_path, save_img, [cv2.IMWRITE_JPEG_QUALITY, 85]):
                 raise RuntimeError(f"Failed to save output image: {output_path}")
 
         latency_ms = round((time.time() - start_time) * 1000, 1)
