@@ -1815,6 +1815,11 @@ export class InferenceStudioWebview {
         <span>Live Webcam & MOT</span>
       </button>
 
+      <button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+        <span>Table OCR Studio</span>
+      </button>
+
       <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Studio Modules</div>
 
       <button class="sidebar-item" onclick="openOpenVocabModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#F59E0B; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
@@ -1847,31 +1852,41 @@ export class InferenceStudioWebview {
         <span>Optimize & Quantize</span>
       </button>
 
-      <button class="sidebar-item" onclick="switchTab('multicam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openBatchModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#C084FC; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#C084FC;"></div>
+        <span>Batch Auto-Annotate</span>
+      </button>
+
+      <button class="sidebar-item" onclick="openEdgeExportModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <div style="width:6px; height:6px; border-radius:50%; background:#38BDF8;"></div>
+        <span>Edge Export Suite</span>
+      </button>
+
+      <button class="sidebar-item" id="sideNavMulticam" onclick="switchTab('multicam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <div style="width:6px; height:6px; border-radius:50%; background:#38BDF8;"></div>
         <span>Multi-Camera Hub</span>
       </button>
 
       <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Multimodal & System</div>
 
-      <button class="sidebar-item" onclick="switchTab('whisper')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" id="sideNavWhisper" onclick="switchTab('whisper')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
         <span>Speech Studio (Whisper)</span>
       </button>
 
-      <button class="sidebar-item" onclick="switchTab('llm')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" id="sideNavLlm" onclick="switchTab('llm')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
         <span>LLM Reasoning</span>
+      </button>
+
+      <button class="sidebar-item" id="sideNavArena" onclick="switchTab('arena')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        <span>Model Arena & Benchmark</span>
       </button>
 
       <button class="sidebar-item" onclick="openRulesModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
         <span>Alert Rules</span>
-      </button>
-
-      <button class="sidebar-item" onclick="openCreditModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
-        <span>User Plans & Quota</span>
       </button>
     </div>
 
@@ -1905,7 +1920,6 @@ export class InferenceStudioWebview {
         <input type="text" id="backendUrlDash" class="input-backend" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" style="width:170px;" onchange="syncBackendUrl(this.value)" />
         <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
         <a href="/download/package" class="btn-secondary" style="background:rgba(6,182,212,0.15); border-color:rgba(6,182,212,0.45); color:var(--accent-highlight); text-decoration:none; display:inline-flex; align-items:center; gap:4px; padding:4px 12px; font-weight:700; font-size:0.75rem;" title="Download complete Lyra AI package with models and plugin">Download Package (.ZIP)</a>
-        <button class="btn-secondary" onclick="openCreditModal()" style="background:rgba(16,185,129,0.15); border-color:rgba(16,185,129,0.45); color:#10B981; font-weight:700; font-size:0.75rem; padding:4px 12px;">Credits: <span id="dashKpiCreditsVal">1000</span></button>
       </div>
     </div>
 
@@ -1986,24 +2000,9 @@ export class InferenceStudioWebview {
         </div>
 
         <!-- Buttons -->
-        <button onclick="switchTab('image')" class="btn-primary" style="width:100%; padding:8px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
-          Run Inference Studio
+        <button onclick="switchTab('image')" class="btn-primary" style="width:100%; padding:9px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
+          Run Inference
         </button>
-
-        <button onclick="switchTab('webcam')" class="btn-secondary" style="width:100%; padding:6px 14px; font-size:0.75rem; font-weight:700; color:#38BDF8; border-color:rgba(56,189,248,0.35);">
-          Launch Live Webcam (ByteTrack MOT)
-        </button>
-
-        <!-- Quick Launch Pills -->
-        <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
-          <div style="font-size:0.65rem; color:#94A3B8; margin-bottom:6px; font-weight:700;">Specialized Vision Modules:</div>
-          <div style="display:flex; flex-wrap:wrap; gap:4px;">
-            <button onclick="openOpenVocabModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#F59E0B; border-color:rgba(245,158,11,0.4);">Open-Vocab & Seg</button>
-            <button onclick="openDriftModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#FB7185; border-color:rgba(244,63,94,0.4);">Drift Monitor</button>
-            <button onclick="openEnsembleModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#E879F9; border-color:rgba(217,70,239,0.4);">Ensemble (WBF)</button>
-            <button onclick="openActiveLearningModal()" class="btn-secondary" style="font-size:0.62rem; padding:2px 8px; color:#34D399; border-color:rgba(16,185,129,0.4);">Active Learning</button>
-          </div>
-        </div>
       </div>
 
       <!-- CARD 3: SYSTEM STATISTICS -->
@@ -2166,82 +2165,23 @@ export class InferenceStudioWebview {
 
 
   <!-- Top Navigation Header -->
-  <header>
-    <div class="brand">
-      <div class="brand-logo">
-        LYRA <span class="accent">AI STUDIO</span>
-      </div>
+  <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:rgba(15,23,42,0.7); border-bottom:1px solid rgba(148,163,184,0.12); backdrop-filter:blur(10px); z-index:10; border-radius:8px;">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span id="topBarActiveTitle" style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:-0.3px;">Inference Studio</span>
       <span class="badge-pill" id="cpuSpecsBadge">Hardware Engine Initializing...</span>
     </div>
 
-    <!-- Segmented Navigation Tabs -->
-    <div class="header-tabs">
-      <button class="tab-btn \${initialTab === 'image' ? 'active' : ''}" id="tabImageBtn" onclick="switchTab('image')">
-        Inference Studio
-      </button>
-      <button class="tab-btn \${initialTab === 'webcam' ? 'active' : ''}" id="tabWebcamBtn" onclick="switchTab('webcam')">
-        Live Webcam
-      </button>
-      <button class="tab-btn \${initialTab === 'train' ? 'active' : ''}" id="tabTrainBtn" onclick="switchTab('train')">
-        Model Training
-      </button>
-      <button class="tab-btn \${initialTab === 'ocr' ? 'active' : ''}" id="tabOcrBtn" onclick="switchTab('ocr')">
-        Table OCR Studio
-      </button>
-      <button class="tab-btn \${initialTab === 'whisper' ? 'active' : ''}" id="tabWhisperBtn" onclick="switchTab('whisper')">
-        Whisper Speech Studio
-      </button>
-      <button class="tab-btn \${initialTab === 'llm' ? 'active' : ''}" id="tabLlmBtn" onclick="switchTab('llm')">
-        LLM Reasoning Studio
-      </button>
-      <button class="tab-btn \${initialTab === 'arena' ? 'active' : ''}" id="tabArenaBtn" onclick="switchTab('arena')">
-        Model Arena & Benchmark
-      </button>
-      <button class="tab-btn \${initialTab === 'multicam' ? 'active' : ''}" id="tabMulticamBtn" onclick="switchTab('multicam')">
-        Multi-Camera Hub
-      </button>
-    </div>
-
-    <!-- Backend Connection Config & Download Link -->
-    <div class="header-actions">
+    <!-- Backend Connection Config & Real-Time Hardware Telemetry -->
+    <div class="header-actions" style="display:flex; align-items:center; gap:8px;">
       <span class="status-dot" id="statusDot" title="Backend Status"></span>
-      <input type="text" id="backendUrl" class="input-backend" value="${configuredBaseUrl}" placeholder="http://127.0.0.1:8000" />
-      <button class="btn-secondary" onclick="checkBackendHealth()">Ping</button>
+      <input type="text" id="backendUrl" class="input-backend" value="${configuredBaseUrl}" placeholder="http://127.0.0.1:8000" onchange="syncBackendUrl(this.value)" />
+      <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
       <button id="telemetryBadgeBtn" class="btn-secondary" onclick="openTelemetryModal()" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View Real-Time Hardware Telemetry & Throttle Diagnostics">
         <span id="telemetryCpuText">CPU: --%</span>
         <span style="opacity: 0.4;">|</span>
         <span id="telemetryRamText">RAM: --%</span>
         <span id="telemetryGpuSpan" style="display:none;"><span style="opacity: 0.4;">|</span> <span id="telemetryGpuText">GPU</span></span>
       </button>
-      <button id="creditsBadgeBtn" class="btn-secondary" onclick="openCreditModal()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #10b981; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View API Key & Available AI Credits">
-        <span id="creditsValText">Credits: 100</span>
-        <span style="font-size: 10px; opacity: 0.8; background: rgba(16,185,129,0.25); padding: 1px 5px; border-radius: 4px;">Top Up</span>
-      </button>
-      <button id="batchAnnotateBtn" class="btn-secondary" onclick="openBatchModal()" style="background: rgba(168, 85, 247, 0.15); border-color: rgba(168, 85, 247, 0.45); color: #c084fc; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="High-Throughput Batch Processing & AI Auto-Annotation">
-        <span>Batch Auto-Annotate</span>
-      </button>
-      <button id="alertRulesBtn" class="btn-secondary" onclick="openRulesModal()" style="background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.45); color: #f87171; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Real-Time Webhook Alert Rules & Event Dispatcher">
-        <span>Alert Rules</span>
-      </button>
-      <button id="optimizeStudioBtn" class="btn-secondary" onclick="openOptimizeModal()" style="background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Compression, INT8 Quantization & Magnitude Weight Pruning">
-        <span>Optimize & Quantize</span>
-      </button>
-      <button id="validationAnalyticsBtn" class="btn-secondary" onclick="openValidationAnalyticsModal()" style="background: rgba(99, 102, 241, 0.15); border-color: rgba(99, 102, 241, 0.45); color: #818cf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Validation, Confusion Matrix & Error Analytics">
-        <span>Validation Analytics</span>
-      </button>
-      <button id="activeLearningBtn" class="btn-secondary" onclick="openActiveLearningModal()" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Active Learning Studio: Hard Negative Mining, Deduplication & Quality Audit">
-        <span>Active Learning</span>
-      </button>
-      <button id="ensembleTtaBtn" class="btn-secondary" onclick="openEnsembleModal()" style="background: rgba(217, 70, 239, 0.15); border-color: rgba(217, 70, 239, 0.45); color: #e879f9; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Model Ensembling & Test-Time Augmentation (TTA) Studio">
-        <span>Ensemble & TTA</span>
-      </button>
-      <button id="driftMonitorBtn" class="btn-secondary" onclick="openDriftModal()" style="background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: #fb7185; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Edge Drift Monitor & Production Telemetry Hub">
-        <span>Drift Monitor</span>
-      </button>
-      <button id="openVocabBtn" class="btn-secondary" onclick="openOpenVocabModal()" style="background: rgba(245, 158, 11, 0.18); border-color: rgba(245, 158, 11, 0.55); color: #f59e0b; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="Zero-Shot Open-Vocabulary Detection & Text-Prompted Segmentation Studio (YOLO-World + YOLOv8-Seg)">
-        <span>Open-Vocab & Seg</span>
-      </button>
-      <a href="${configuredBaseUrl}/download/package" target="_blank" class="btn-secondary" style="background: rgba(6, 182, 212, 0.15); border-color: rgba(6, 182, 212, 0.45); color: var(--accent-highlight); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; font-weight: 700;" title="Download complete Lyra AI package with CPU engine, models, and VS Code plugin">Download Package (.ZIP)</a>
     </div>
   </header>
 
@@ -4479,16 +4419,6 @@ export class InferenceStudioWebview {
       const multicamSec = document.getElementById('multicamTabSection');
 
       if (dashSec) dashSec.style.display = 'none';
-
-      const imgBtn = document.getElementById('tabImageBtn');
-      const camBtn = document.getElementById('tabWebcamBtn');
-      const trainBtn = document.getElementById('tabTrainBtn');
-      const ocrBtn = document.getElementById('tabOcrBtn');
-      const whisperBtn = document.getElementById('tabWhisperBtn');
-      const llmBtn = document.getElementById('tabLlmBtn');
-      const arenaBtn = document.getElementById('tabArenaBtn');
-      const multicamBtn = document.getElementById('tabMulticamBtn');
-
       if (imgSec) imgSec.style.display = 'none';
       if (camSec) camSec.style.display = 'none';
       if (trainSec) trainSec.style.display = 'none';
@@ -4498,51 +4428,59 @@ export class InferenceStudioWebview {
       if (arenaSec) arenaSec.style.display = 'none';
       if (multicamSec) multicamSec.style.display = 'none';
 
-      if (imgBtn) imgBtn.classList.remove('active');
-      if (camBtn) camBtn.classList.remove('active');
-      if (trainBtn) trainBtn.classList.remove('active');
-      if (ocrBtn) ocrBtn.classList.remove('active');
-      if (whisperBtn) whisperBtn.classList.remove('active');
-      if (llmBtn) llmBtn.classList.remove('active');
-      if (arenaBtn) arenaBtn.classList.remove('active');
-      if (multicamBtn) multicamBtn.classList.remove('active');
-
       if (tab !== 'multicam') {
         stopMulticamPolling();
       }
 
+      // Update top bar active workspace title
+      const titleEl = document.getElementById('topBarActiveTitle');
+      const titles = {
+        'dashboard': 'Overview Dashboard',
+        'image': 'Inference Studio',
+        'webcam': 'Live Webcam & MOT Tracking',
+        'train': 'Model Training Studio',
+        'ocr': 'Table OCR Studio',
+        'whisper': 'Whisper Speech Studio',
+        'llm': 'LLM Reasoning Studio',
+        'arena': 'Model Arena & Benchmark',
+        'multicam': 'Multi-Camera Hub'
+      };
+      if (titleEl && titles[tab]) {
+        titleEl.textContent = titles[tab];
+      }
+
       // Update sidebar active states
       document.querySelectorAll('.sidebar-item').forEach(function(el) { el.classList.remove('active'); });
+
       if (tab === 'dashboard') {
         if (dashSec) dashSec.style.display = 'flex';
         document.getElementById('sideNavDash')?.classList.add('active');
         fetchDashboardJobs();
       } else if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
-        if (imgBtn) imgBtn.classList.add('active');
         document.getElementById('sideNavInference')?.classList.add('active');
       } else if (tab === 'webcam') {
         if (camSec) camSec.style.display = 'grid';
-        if (camBtn) camBtn.classList.add('active');
+        document.getElementById('sideNavWebcam')?.classList.add('active');
       } else if (tab === 'train') {
         if (trainSec) trainSec.style.display = 'grid';
-        if (trainBtn) trainBtn.classList.add('active');
+        document.getElementById('sideNavTrain')?.classList.add('active');
       } else if (tab === 'ocr') {
         if (ocrSec) ocrSec.style.display = 'grid';
-        if (ocrBtn) ocrBtn.classList.add('active');
+        document.getElementById('sideNavOcr')?.classList.add('active');
       } else if (tab === 'whisper') {
         if (whisperSec) whisperSec.style.display = 'grid';
-        if (whisperBtn) whisperBtn.classList.add('active');
+        document.getElementById('sideNavWhisper')?.classList.add('active');
       } else if (tab === 'llm') {
         if (llmSec) llmSec.style.display = 'grid';
-        if (llmBtn) llmBtn.classList.add('active');
+        document.getElementById('sideNavLlm')?.classList.add('active');
         fetchLlmStatus();
       } else if (tab === 'arena') {
         if (arenaSec) arenaSec.style.display = 'grid';
-        if (arenaBtn) arenaBtn.classList.add('active');
+        document.getElementById('sideNavArena')?.classList.add('active');
       } else if (tab === 'multicam') {
         if (multicamSec) multicamSec.style.display = 'block';
-        if (multicamBtn) multicamBtn.classList.add('active');
+        document.getElementById('sideNavMulticam')?.classList.add('active');
         startMulticamPolling();
       }
     }
@@ -6832,7 +6770,7 @@ export class InferenceStudioWebview {
       }
     });
 
-    // ---------------- CLIENT API LICENSING & CREDIT GATEWAY ----------------
+    // ---------------- CLIENT API AUTHENTICATION & COMPATIBILITY ----------------
     function getLyraApiKey() {
       return localStorage.getItem('lyra_api_key') || 'lyra_demo_client_100';
     }
@@ -6840,144 +6778,19 @@ export class InferenceStudioWebview {
     function setLyraApiKey(key) {
       if (key && key.trim()) {
         localStorage.setItem('lyra_api_key', key.trim());
-        fetchCreditStatus();
       }
     }
 
     async function fetchCreditStatus() {
-      const base = getBackendUrl();
-      const key = getLyraApiKey();
-      try {
-        const res = await fetch(base + '/api/auth/status', {
-          method: 'GET',
-          headers: { 'X-API-Key': key }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          const client = data.client || {};
-          const credits = client.credits_remaining !== undefined ? client.credits_remaining : 100;
-          
-          const badgeText = document.getElementById('creditsValText');
-          const badgeBtn = document.getElementById('creditsBadgeBtn');
-          if (badgeText) badgeText.innerText = 'Credits: ' + credits;
-          if (badgeBtn) {
-            if (credits > 20) {
-              badgeBtn.style.color = '#10b981';
-              badgeBtn.style.borderColor = 'rgba(16, 185, 129, 0.45)';
-              badgeBtn.style.background = 'rgba(16, 185, 129, 0.15)';
-            } else if (credits > 0) {
-              badgeBtn.style.color = '#f59e0b';
-              badgeBtn.style.borderColor = 'rgba(245, 158, 11, 0.45)';
-              badgeBtn.style.background = 'rgba(245, 158, 11, 0.15)';
-            } else {
-              badgeBtn.style.color = '#ef4444';
-              badgeBtn.style.borderColor = 'rgba(239, 68, 68, 0.45)';
-              badgeBtn.style.background = 'rgba(239, 68, 68, 0.15)';
-            }
-          }
-
-          const balEl = document.getElementById('modalCreditBalance');
-          const infoEl = document.getElementById('modalClientInfo');
-          const keyInput = document.getElementById('modalActiveKeyInput');
-          if (balEl) balEl.innerHTML = credits + ' <span style="font-size:0.85rem; font-weight:600; color:#6ee7b7;">Credits</span>';
-          if (infoEl) infoEl.innerText = 'Client: ' + (client.client_name || 'Demo Client') + ' • Tier: ' + (client.tier || 'demo');
-          if (keyInput) keyInput.value = client.key || key;
-        }
-      } catch (err) {
-        console.warn('Licensing status poll failed:', err);
-      }
+      // Safe no-op - credit quota system removed
     }
 
     function openCreditModal() {
-      fetchCreditStatus();
-      const modal = document.getElementById('creditModal');
-      if (modal) modal.style.display = 'flex';
+      // Safe no-op - credit modal removed
     }
 
     function closeCreditModal() {
-      const modal = document.getElementById('creditModal');
-      if (modal) modal.style.display = 'none';
-    }
-
-    function copyActiveApiKey() {
-      const input = document.getElementById('modalActiveKeyInput');
-      if (input && input.value) {
-        navigator.clipboard.writeText(input.value);
-        showToast('API Key copied to clipboard!');
-      }
-    }
-
-    function applyApiKeyFromInput() {
-      const input = document.getElementById('inputSwitchApiKey');
-      if (input && input.value.trim()) {
-        setLyraApiKey(input.value.trim());
-        showToast('Client API Key applied successfully!');
-        input.value = '';
-      }
-    }
-
-    async function rechargePlan(planId) {
-      const base = getBackendUrl();
-      const key = getLyraApiKey();
-      try {
-        showToast('Initiating Razorpay checkout order...');
-        const orderRes = await fetch(base + '/api/billing/create_order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
-          body: JSON.stringify({ plan_id: planId, api_key: key })
-        });
-        if (!orderRes.ok) throw new Error('Order creation failed');
-        const orderData = await orderRes.json();
-        const order = orderData.order;
-
-        const payRes = await fetch(base + '/api/billing/complete_order', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-API-Key': key },
-          body: JSON.stringify({
-            order_id: order.order_id,
-            payment_id: 'pay_rzp_' + Date.now()
-          })
-        });
-        const payData = await payRes.json();
-        if (payData.status === 'success') {
-          showToast('Success! Recharged ' + order.credits + ' credits via Razorpay.');
-          fetchCreditStatus();
-        } else {
-          showToast('Payment processing error', true);
-        }
-      } catch (err) {
-        showToast('Recharge failed: ' + err.message, true);
-      }
-    }
-
-    async function generateClientKeyAction() {
-      const base = getBackendUrl();
-      const nameInput = document.getElementById('inputNewClientName');
-      const creditsInput = document.getElementById('inputNewClientCredits');
-      const name = nameInput ? nameInput.value.trim() : '';
-      const credits = creditsInput ? parseInt(creditsInput.value) || 50 : 50;
-
-      if (!name) {
-        showToast('Please enter a client name', true);
-        return;
-      }
-
-      try {
-        const res = await fetch(base + '/api/auth/generate_key', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ client_name: name, credits: credits, tier: 'demo' })
-        });
-        const data = await res.json();
-        if (data.status === 'success') {
-          const newKey = data.key_data.key;
-          navigator.clipboard.writeText(newKey);
-          showToast('Generated & copied key for ' + name + ': ' + newKey);
-          if (nameInput) nameInput.value = '';
-        }
-      } catch (err) {
-        showToast('Failed to generate key: ' + err.message, true);
-      }
+      // Safe no-op - credit modal removed
     }
 
     // ---------------- REAL-TIME HARDWARE TELEMETRY & PURGE ----------------
@@ -9392,127 +9205,7 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- CREDIT & LICENSING GATEWAY MODAL -->
-  <div id="creditModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
-    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(16,185,129,0.35); border-radius:12px; max-width:680px; width:100%; box-shadow:0 0 40px rgba(16,185,129,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
-      
-      <!-- Modal Header -->
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(16,185,129,0.12), transparent);">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div style="width:10px; height:10px; border-radius:50%; background:#10b981; box-shadow:0 0 10px #10b981;"></div>
-          <div>
-            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Lyra API Licensing & Credits Gateway</div>
-            <div style="font-size:0.72rem; color:#94A3B8;">Quota Tracking • Client Authentication • Razorpay Monetization</div>
-          </div>
-        </div>
-        <button onclick="closeCreditModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
-      </div>
 
-      <!-- Modal Body -->
-      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
-        
-        <!-- Balance Card -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:14px;">
-            <div style="font-size:0.7rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">Remaining Balance</div>
-            <div id="modalCreditBalance" style="font-size:1.8rem; font-weight:900; color:#10b981; margin-top:2px;">100 <span style="font-size:0.85rem; font-weight:600; color:#6ee7b7;">Credits</span></div>
-            <div id="modalClientInfo" style="font-size:0.72rem; color:#94A3B8; margin-top:4px;">Client: Demo Evaluation Client • Tier: demo</div>
-          </div>
-          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(95,185,221,0.2); border-radius:8px; padding:14px; display:flex; flex-direction:column; justify-content:center;">
-            <div style="font-size:0.7rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">Active Client API Key</div>
-            <div style="display:flex; gap:6px; margin-top:6px;">
-              <input type="text" id="modalActiveKeyInput" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(95,185,221,0.3); border-radius:4px; padding:5px 8px; font-family:monospace; font-size:0.75rem; color:#38BDF8;" readonly />
-              <button onclick="copyActiveApiKey()" class="btn-secondary" style="padding:4px 8px; font-size:0.72rem;">Copy</button>
-            </div>
-            <div style="font-size:0.68rem; color:#64748B; margin-top:4px;">Passed via header X-API-Key with every request</div>
-          </div>
-        </div>
-
-        <!-- Switch or Paste API Key -->
-        <div style="background:rgba(10,14,32,0.6); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
-          <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Switch Active API Key</div>
-          <div style="display:flex; gap:8px;">
-            <input type="text" id="inputSwitchApiKey" placeholder="Paste client API key (e.g. lyra_demo_...)" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:6px; padding:6px 10px; color:#F8FAFC; font-size:0.78rem;" />
-            <button onclick="applyApiKeyFromInput()" class="btn-secondary" style="font-weight:700; padding:6px 14px; font-size:0.78rem;">Apply Key</button>
-          </div>
-        </div>
-
-        <!-- Recharge Plans (Razorpay Ready) -->
-        <div>
-          <div style="font-size:0.8rem; font-weight:800; color:#E2E8F0; margin-bottom:8px; display:flex; justify-content:space-between; align-items:center;">
-            <span>Instant Credit Recharge Plans (Razorpay)</span>
-            <span style="font-size:0.68rem; color:#10b981; font-weight:600;">Secure 256-Bit SSL Checkout</span>
-          </div>
-          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px;">
-            
-            <!-- Plan 1 -->
-            <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(148,163,184,0.2); border-radius:8px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
-              <div>
-                <div style="font-size:0.72rem; color:#94A3B8; font-weight:700; text-transform:uppercase;">Starter Pack</div>
-                <div style="font-size:1.25rem; font-weight:900; color:#F8FAFC; margin:4px 0;">250 <span style="font-size:0.75rem; color:#94A3B8;">Credits</span></div>
-                <div style="font-size:0.85rem; font-weight:800; color:#38BDF8;">INR 299</div>
-                <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">~1.19 INR/credit</div>
-              </div>
-              <button onclick="rechargePlan('starter')" class="btn-secondary" style="margin-top:10px; width:100%; font-size:0.72rem; font-weight:800; padding:6px 4px;">Recharge</button>
-            </div>
-
-            <!-- Plan 2 (Highlighted) -->
-            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.5); border-radius:8px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between; position:relative;">
-              <div style="position:absolute; top:-9px; left:50%; transform:translateX(-50%); background:#10b981; color:#04060F; font-size:0.6rem; font-weight:900; padding:1px 6px; border-radius:10px; text-transform:uppercase;">Popular</div>
-              <div>
-                <div style="font-size:0.72rem; color:#10b981; font-weight:700; text-transform:uppercase;">Growth Pack</div>
-                <div style="font-size:1.25rem; font-weight:900; color:#F8FAFC; margin:4px 0;">1,000 <span style="font-size:0.75rem; color:#94A3B8;">Credits</span></div>
-                <div style="font-size:0.85rem; font-weight:800; color:#10b981;">INR 999</div>
-                <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">~0.99 INR/credit</div>
-              </div>
-              <button onclick="rechargePlan('growth')" class="btn-emerald" style="margin-top:10px; width:100%; font-size:0.72rem; font-weight:800; padding:6px 4px;">Recharge</button>
-            </div>
-
-            <!-- Plan 3 -->
-            <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(148,163,184,0.2); border-radius:8px; padding:12px; text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
-              <div>
-                <div style="font-size:0.72rem; color:#94A3B8; font-weight:700; text-transform:uppercase;">Scale Pack</div>
-                <div style="font-size:1.25rem; font-weight:900; color:#F8FAFC; margin:4px 0;">5,000 <span style="font-size:0.75rem; color:#94A3B8;">Credits</span></div>
-                <div style="font-size:0.85rem; font-weight:800; color:#38BDF8;">INR 3,999</div>
-                <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">~0.79 INR/credit</div>
-              </div>
-              <button onclick="rechargePlan('enterprise')" class="btn-secondary" style="margin-top:10px; width:100%; font-size:0.72rem; font-weight:800; padding:6px 4px;">Recharge</button>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Task Cost Catalog & Key Generator Row -->
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
-          <!-- Costs -->
-          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
-            <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Task Credit Pricing</div>
-            <div style="display:flex; flex-direction:column; gap:4px; font-size:0.7rem; color:#94A3B8;">
-              <div style="display:flex; justify-content:space-between;"><span>YOLO Vision Inference:</span><strong style="color:#F8FAFC;">1 credit</strong></div>
-              <div style="display:flex; justify-content:space-between;"><span>Live Camera Stream:</span><strong style="color:#F8FAFC;">1 credit</strong></div>
-              <div style="display:flex; justify-content:space-between;"><span>Table OCR Extraction:</span><strong style="color:#F8FAFC;">2 credits</strong></div>
-              <div style="display:flex; justify-content:space-between;"><span>Whisper Audio Transcription:</span><strong style="color:#F8FAFC;">3 credits</strong></div>
-              <div style="display:flex; justify-content:space-between;"><span>LLM Document Reasoning:</span><strong style="color:#F8FAFC;">2 credits</strong></div>
-              <div style="display:flex; justify-content:space-between;"><span>Model Fine-Tuning:</span><strong style="color:#F8FAFC;">25 credits</strong></div>
-              <div style="display:flex; justify-content:space-between;"><span>Edge Bundle Export:</span><strong style="color:#F8FAFC;">10 credits</strong></div>
-            </div>
-          </div>
-
-          <!-- Generate New Client Demo Key -->
-          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; justify-content:space-between;">
-            <div>
-              <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Issue Client Demo Key</div>
-              <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:8px;">Generate a secure locked API key to send to prospective clients.</div>
-              <input type="text" id="inputNewClientName" placeholder="Client Name (e.g. Acme Corp)" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC; margin-bottom:6px;" />
-              <input type="number" id="inputNewClientCredits" value="50" placeholder="Starting Credits" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;" />
-            </div>
-            <button onclick="generateClientKeyAction()" class="btn-secondary" style="margin-top:8px; font-size:0.72rem; font-weight:800; padding:6px;">Generate Client Key</button>
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
 
   <!-- REAL-TIME HARDWARE TELEMETRY & THROTTLE DIAGNOSTICS MODAL -->
   <div id="telemetryModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
