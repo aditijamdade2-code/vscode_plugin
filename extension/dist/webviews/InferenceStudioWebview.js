@@ -2150,7 +2150,7 @@ class InferenceStudioWebview {
     <div class="panel">
       <div class="panel-title">
         <span>Inference Controls</span>
-        <span class="badge-pill" id="modelTypeBadge">YOLOv8 Nano</span>
+        <span class="badge-pill" id="modelTypeBadge">Custom .pt</span>
       </div>
 
       <!-- Step Guidance Card -->
@@ -2159,7 +2159,7 @@ class InferenceStudioWebview {
         <div class="guidance-steps">
           <div class="guidance-step">
             <span class="guidance-num">1</span>
-            <span><b>Select Model:</b> Upload custom <code>.pt</code> weights, choose a sample, or select built-in YOLO.</span>
+            <span><b>Select Model:</b> Upload custom <code>.pt</code> weights or choose a sample below.</span>
           </div>
           <div class="guidance-step">
             <span class="guidance-num">2</span>
@@ -2177,13 +2177,15 @@ class InferenceStudioWebview {
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
           <span style="font-size:0.75rem; font-weight:700; color:#FFFFFF; text-transform:uppercase; letter-spacing:0.04em;">Model Weights</span>
           <div style="display:flex; gap:4px;">
+            <!-- Built-in Models (5) Option (Commented Out)
             <button type="button" id="btnModelModeBuiltin" onclick="setModelSourceMode('builtin')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Built-in Models (5)</button>
-            <button type="button" id="btnModelModeUpload" onclick="setModelSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; color:var(--text-muted);">Custom .pt</button>
+            -->
+            <button type="button" id="btnModelModeUpload" onclick="setModelSourceMode('upload')" class="btn-secondary" style="padding:2px 8px; font-size:0.7rem; background:rgba(6,182,212,0.2); border-color:var(--accent-cyan); color:#38BDF8; font-weight:700;">Custom .pt</button>
           </div>
         </div>
 
         <!-- Section A: Upload Custom .pt Model -->
-        <div id="modelUploadSection" style="display:none;">
+        <div id="modelUploadSection" style="display:block;">
           <div class="upload-zone" id="modelDropZone" onclick="triggerModelPicker()" style="border-color:rgba(6,182,212,0.4); background:rgba(6,182,212,0.06); min-height:54px;">
             <svg style="width:20px; height:20px; color:var(--accent-cyan);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -2214,8 +2216,8 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Section B: Built-in / Saved Models Dropdown -->
-        <div id="modelBuiltinSection" style="display:block;">
+        <!-- Section B: Built-in / Saved Models Dropdown (Commented Out)
+        <div id="modelBuiltinSection" style="display:none;">
           <select id="modelSelect" class="control-select" onchange="handleModelChange(this.value)">
             <option value="yolov8n.pt" selected>YOLOv8 Standard (80 Everyday Classes: Person, Car, etc.)</option>
             <option value="yolov8n-seg.pt">YOLOv8-Seg Instance Segmentation (Polygon Masks)</option>
@@ -2224,8 +2226,9 @@ class InferenceStudioWebview {
             <option value="yolov8s-worldv2.pt">YOLO-World Open-Vocabulary Zero-Shot (Prompt Any Classes)</option>
           </select>
         </div>
+        -->
 
-        <!-- Section C: YOLO-World Prompt Row (Shown only when YOLO-World model is selected) -->
+        <!-- Section C: YOLO-World Prompt Row (Commented Out)
         <div id="worldPromptRow" style="display:none; margin-top:8px;">
           <div class="control-label" style="display:flex; justify-content:space-between; align-items:center;">
             <span>Zero-Shot Classes Prompt</span>
@@ -2233,6 +2236,7 @@ class InferenceStudioWebview {
           </div>
           <input type="text" id="worldPromptInput" class="control-input" placeholder="e.g. person, car, dog, helmet, crack, screw" value="person, car, tree" style="width:100%; margin-top:4px; background:rgba(15,23,42,0.8); border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:6px 10px; color:#f8fafc; font-size:12px;" />
         </div>
+        -->
 
         <!-- Edge Model Export Button (Commented Out)
         <div style="margin-top:6px;">
@@ -3869,7 +3873,7 @@ class InferenceStudioWebview {
     let currentSelectedSample = null;
     let customModelFile = null;
     let uploadedModelData = null;
-    let modelSourceMode = 'builtin'; // 'upload' or 'builtin'
+    let modelSourceMode = 'upload'; // 'upload' (default) or 'builtin'
     let currentSelectedTrainZip = null;
     let selectedTrainZipPath = null;
     let trainSourceMode = 'zip';
@@ -4067,31 +4071,39 @@ class InferenceStudioWebview {
       const btnBlt = document.getElementById('btnModelModeBuiltin');
 
       if (mode === 'upload') {
-        upSec.style.display = 'block';
-        bltSec.style.display = 'none';
-        btnUp.style.background = 'rgba(6,182,212,0.2)';
-        btnUp.style.borderColor = 'var(--accent-cyan)';
-        btnUp.style.color = '#38BDF8';
-        btnUp.style.fontWeight = '700';
-        btnBlt.style.background = 'transparent';
-        btnBlt.style.borderColor = 'var(--border-color)';
-        btnBlt.style.color = 'var(--text-muted)';
-        btnBlt.style.fontWeight = 'normal';
-        if (uploadedModelData) {
-          document.getElementById('modelTypeBadge').innerText = 'Custom .pt';
+        if (upSec) upSec.style.display = 'block';
+        if (bltSec) bltSec.style.display = 'none';
+        if (btnUp) {
+          btnUp.style.background = 'rgba(6,182,212,0.2)';
+          btnUp.style.borderColor = 'var(--accent-cyan)';
+          btnUp.style.color = '#38BDF8';
+          btnUp.style.fontWeight = '700';
         }
+        if (btnBlt) {
+          btnBlt.style.background = 'transparent';
+          btnBlt.style.borderColor = 'var(--border-color)';
+          btnBlt.style.color = 'var(--text-muted)';
+          btnBlt.style.fontWeight = 'normal';
+        }
+        const badge = document.getElementById('modelTypeBadge');
+        if (badge) badge.innerText = 'Custom .pt';
       } else {
-        upSec.style.display = 'none';
-        bltSec.style.display = 'block';
-        btnBlt.style.background = 'rgba(6,182,212,0.2)';
-        btnBlt.style.borderColor = 'var(--accent-cyan)';
-        btnBlt.style.color = '#38BDF8';
-        btnBlt.style.fontWeight = '700';
-        btnUp.style.background = 'transparent';
-        btnUp.style.borderColor = 'var(--border-color)';
-        btnUp.style.color = 'var(--text-muted)';
-        btnUp.style.fontWeight = 'normal';
-        document.getElementById('modelTypeBadge').innerText = 'Built-in';
+        if (upSec) upSec.style.display = 'none';
+        if (bltSec) bltSec.style.display = 'block';
+        if (btnBlt) {
+          btnBlt.style.background = 'rgba(6,182,212,0.2)';
+          btnBlt.style.borderColor = 'var(--accent-cyan)';
+          btnBlt.style.color = '#38BDF8';
+          btnBlt.style.fontWeight = '700';
+        }
+        if (btnUp) {
+          btnUp.style.background = 'transparent';
+          btnUp.style.borderColor = 'var(--border-color)';
+          btnUp.style.color = 'var(--text-muted)';
+          btnUp.style.fontWeight = 'normal';
+        }
+        const badge = document.getElementById('modelTypeBadge');
+        if (badge) badge.innerText = 'Built-in';
       }
     }
 
@@ -4759,6 +4771,7 @@ class InferenceStudioWebview {
           const classesKnown = data.classes_in_model && data.classes_in_model.length > 0 ?
             \`<div style="margin-top:4px; font-size:0.7rem; color:#94A3B8;">Classes this model detects: <span style="color:#38BDF8;">\${data.classes_in_model.slice(0, 10).join(', ')}</span></div>\` : '';
           let suggestionHtml = '';
+          /*
           if (data.suggested_model) {
             suggestionHtml = \`
               <div style="margin-top:8px; padding:8px 10px; background:rgba(6,182,212,0.15); border:1px solid rgba(6,182,212,0.5); border-radius:6px;">
@@ -4768,6 +4781,7 @@ class InferenceStudioWebview {
                 </button>
               </div>\`;
           }
+          */
           list.innerHTML = \`
             <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.45; padding:4px 0;">
               <span style="color:#F59E0B; font-weight:700;">No detections with \${modelUsed}</span><br>
