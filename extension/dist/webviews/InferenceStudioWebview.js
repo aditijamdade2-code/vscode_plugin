@@ -2730,9 +2730,11 @@ class InferenceStudioWebview {
           <button type="button" id="btnTestInference" class="btn-primary" onclick="testTrainedModelInInference()" style="flex:1; font-weight:700;">
             Test Trained Model in Inference Studio
           </button>
+          <!-- Diagnose with LLM (Commented Out)
           <button type="button" id="btnDiagnoseTrainingLlm" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800; padding:8px 14px;" onclick="sendTrainingMetricsToLlm()" title="Diagnose training convergence, loss, and get tuning advice from LLM">
             Diagnose with LLM
           </button>
+          -->
           <!-- Edge Export from Training (Commented Out)
           <button type="button" id="btnOpenExportSuite" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(37, 99, 235, 0.35) 100%); border-color:rgba(6, 182, 212, 0.5); color:#38BDF8; font-weight:800; padding:8px 14px;" onclick="openEdgeExportModalFromTraining()" title="Export trained weights to ONNX, OpenVINO, or TorchScript for edge devices">
             Export to Edge (ONNX / OpenVINO)
@@ -2918,9 +2920,11 @@ class InferenceStudioWebview {
           <button type="button" class="ocr-export-btn" onclick="copyOcrMarkdown()" title="Copy Markdown">
             Copy Markdown
           </button>
+          <!-- Analyze with LLM (Commented Out)
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendTableOcrToLlm()" title="Send extracted CSV table to LLM Reasoning Studio for analysis & validation">
             Analyze with LLM
           </button>
+          -->
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
             Download CSV
           </button>
@@ -3178,9 +3182,11 @@ class InferenceStudioWebview {
           <button type="button" class="ocr-export-btn" onclick="copyWhisperSrt()" title="Copy Subtitles (.SRT)">
             Copy SRT
           </button>
+          <!-- Send to LLM Reasoning (Commented Out)
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendWhisperTranscriptToLlm()" title="Send full transcript to LLM Reasoning Studio for summary & analysis">
             Send to LLM Reasoning
           </button>
+          -->
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadWhisperSrt()">
             Download SRT
           </button>
