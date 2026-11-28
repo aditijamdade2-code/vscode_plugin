@@ -1820,6 +1820,7 @@ export class InferenceStudioWebview {
         <span>Table OCR Studio</span>
       </button>
 
+      <!-- STUDIO MODULES (COMMENTED OUT)
       <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Studio Modules</div>
 
       <button class="sidebar-item" onclick="openOpenVocabModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#F59E0B; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
@@ -1851,6 +1852,7 @@ export class InferenceStudioWebview {
         <div style="width:6px; height:6px; border-radius:50%; background:#FBBF24;"></div>
         <span>Optimize & Quantize</span>
       </button>
+      -->
 
       <!-- Batch Inference & Auto-Annotation Suite (Commented Out)
       <button class="sidebar-item" onclick="openBatchModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#C084FC; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
@@ -2100,9 +2102,11 @@ export class InferenceStudioWebview {
           </select>
         </div>
         <div style="display:flex; gap:8px; align-self:flex-end;">
+          <!--
           <button onclick="openValidationAnalyticsModal()" class="btn-primary" style="padding:7px 16px; font-size:0.78rem; font-weight:800; background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
             Validate Model & View Confusion Matrix
           </button>
+          -->
           <button onclick="openBenchmarkModal()" class="btn-secondary" style="padding:7px 14px; font-size:0.75rem; font-weight:700; color:#C084FC; border-color:rgba(192,132,252,0.4);">
             Model Arena Battle
           </button>
@@ -9590,11 +9594,14 @@ export class InferenceStudioWebview {
   </div>
   ======================================================== -->
 
-  <!-- MODEL COMPRESSION, QUANTIZATION & PRUNING MODAL (PHASE 10) -->
+  <!-- ========================================================
+       STUDIO MODALS (OPTIMIZE, VALIDATION, ACTIVE LEARNING, ENSEMBLE, DRIFT, OPEN-VOCAB) (COMMENTED OUT)
+  ========================================================
+<!- - MODEL COMPRESSION, QUANTIZATION & PRUNING MODAL (PHASE 10) - ->
   <div id="optimizeModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(245,158,11,0.35); border-radius:12px; max-width:840px; width:100%; box-shadow:0 0 40px rgba(245,158,11,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      <!-- Modal Header -->
+      <!- - Modal Header - ->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(245,158,11,0.12), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></div>
@@ -9606,10 +9613,10 @@ export class InferenceStudioWebview {
         <button onclick="closeOptimizeModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Modal Body -->
+      <!- - Modal Body - ->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        <!-- Optimization Configuration Card -->
+        <!- - Optimization Configuration Card - ->
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Compression & Acceleration Parameters</div>
           
@@ -9632,7 +9639,7 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Sparsity Slider for Pruning -->
+          <!- - Sparsity Slider for Pruning - ->
           <div id="optPruningSection" style="margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
               <span style="font-size:0.68rem; color:#94A3B8;">Target Sparsity Ratio (% of weights zeroed out)</span>
@@ -9653,7 +9660,7 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Comparative Benchmark Results Card -->
+        <!- - Comparative Benchmark Results Card - ->
         <div id="optimizeResultsCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <span style="font-size:0.78rem; font-weight:800; color:#34D399;">Optimization & Performance Profiling Results</span>
@@ -9685,14 +9692,14 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Saved Optimized Models Registry -->
+        <!- - Saved Optimized Models Registry - ->
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Optimized Model Checkpoint Registry</span>
             <button onclick="loadOptimizedModels()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh List</button>
           </div>
           <div id="optimizedModelsContainer" style="max-height:220px; overflow-y:auto;">
-            <!-- Dynamically populated -->
+            <!- - Dynamically populated - ->
           </div>
         </div>
 
@@ -9700,11 +9707,11 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- MODEL VALIDATION & CONFUSION MATRIX ANALYTICS MODAL (PHASE 12) -->
+  <!- - MODEL VALIDATION & CONFUSION MATRIX ANALYTICS MODAL (PHASE 12) - ->
   <div id="validationAnalyticsModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(99,102,241,0.35); border-radius:12px; max-width:960px; width:100%; box-shadow:0 0 40px rgba(99,102,241,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      <!-- Modal Header -->
+      <!- - Modal Header - ->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(99,102,241,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#818cf8; box-shadow:0 0 10px #818cf8;"></div>
@@ -9716,10 +9723,10 @@ export class InferenceStudioWebview {
         <button onclick="closeValidationAnalyticsModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Modal Body -->
+      <!- - Modal Body - ->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        <!-- Validation Run Configuration Card -->
+        <!- - Validation Run Configuration Card - ->
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Validation Evaluation</div>
           
@@ -9762,7 +9769,7 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Summary Performance Metrics HUD -->
+        <!- - Summary Performance Metrics HUD - ->
         <div id="valSummaryCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(99,102,241,0.35); border-radius:8px; padding:14px;">
           <div style="font-size:0.78rem; font-weight:800; color:#818cf8; margin-bottom:10px;">Validation Evaluation Summary</div>
           
@@ -9789,31 +9796,31 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Multi-Class Confusion Matrix Heat Table -->
+          <!- - Multi-Class Confusion Matrix Heat Table - ->
           <div style="margin-bottom:14px;">
             <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Multi-Class Confusion Matrix</div>
             <div id="valConfusionMatrixContainer" style="overflow-x:auto;">
-              <!-- Dynamically populated matrix table -->
+              <!- - Dynamically populated matrix table - ->
             </div>
           </div>
 
-          <!-- Diagnostic Plots & Visual Error Inspection -->
+          <!- - Diagnostic Plots & Visual Error Inspection - ->
           <div>
             <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Diagnostic Curves & Visual Batch Inspection</div>
             <div id="valPlotsContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
-              <!-- Dynamically populated plot images -->
+              <!- - Dynamically populated plot images - ->
             </div>
           </div>
         </div>
 
-        <!-- Historical Reports Registry -->
+        <!- - Historical Reports Registry - ->
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Historical Validation Reports</span>
             <button onclick="loadValidationReports()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh History</button>
           </div>
           <div id="valReportsContainer" style="max-height:180px; overflow-y:auto;">
-            <!-- Dynamically populated -->
+            <!- - Dynamically populated - ->
           </div>
         </div>
 
@@ -9821,11 +9828,11 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- ACTIVE LEARNING & DATASET AUTO-CURATION MODAL (PHASE 13) -->
+  <!- - ACTIVE LEARNING & DATASET AUTO-CURATION MODAL (PHASE 13) - ->
   <div id="activeLearningModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(16,185,129,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(16,185,129,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      <!-- Modal Header -->
+      <!- - Modal Header - ->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(16,185,129,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#34d399; box-shadow:0 0 10px #34d399;"></div>
@@ -9837,7 +9844,7 @@ export class InferenceStudioWebview {
         <button onclick="closeActiveLearningModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Sub-Tab Navigation Bar -->
+      <!- - Sub-Tab Navigation Bar - ->
       <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
         <button id="alTabBtn_miningTab" onclick="switchActiveLearningTab('miningTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(16,185,129,0.25); border-color:#10B981; color:#34D399;">
           Hard Sample Mining
@@ -9853,10 +9860,10 @@ export class InferenceStudioWebview {
         </button>
       </div>
 
-      <!-- Modal Body -->
+      <!- - Modal Body - ->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        <!-- SUB-TAB 1: HARD SAMPLE MINING -->
+        <!- - SUB-TAB 1: HARD SAMPLE MINING - ->
         <div id="alTab_miningTab">
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
             <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Uncertainty & Entropy Mining Parameters</div>
@@ -9900,7 +9907,7 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Mined Samples Header & Batch Action -->
+          <!- - Mined Samples Header & Batch Action - ->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <div style="display:flex; align-items:center; gap:10px;">
               <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Mined Borderline & Hard Negative Samples</span>
@@ -9915,13 +9922,13 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Samples Grid -->
+          <!- - Samples Grid - ->
           <div id="alHardSamplesGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; max-height:360px; overflow-y:auto; padding-right:4px;">
             <div style="grid-column:1/-1; color:#64748B; font-size:0.75rem; text-align:center; padding:24px;">Click "Mine Hard Samples" above to surface high-entropy predictions from unlabelled frame pools.</div>
           </div>
         </div>
 
-        <!-- SUB-TAB 2: PERCEPTUAL DEDUPLICATION -->
+        <!- - SUB-TAB 2: PERCEPTUAL DEDUPLICATION - ->
         <div id="alTab_dedupTab" style="display:none;">
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
             <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Perceptual Hash (dHash) Deduplication</div>
@@ -9947,7 +9954,7 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Deduplication HUD -->
+          <!- - Deduplication HUD - ->
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
               <div style="font-size:0.65rem; color:#94A3B8;">Total Scanned</div>
@@ -9963,13 +9970,13 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Duplicate Groups Container -->
+          <!- - Duplicate Groups Container - ->
           <div id="alDedupResultsContainer" style="max-height:300px; overflow-y:auto;">
             <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:20px;">Click "Scan for Duplicates" to detect near-identical frames across your image sets.</div>
           </div>
         </div>
 
-        <!-- SUB-TAB 3: LABEL QUALITY AUDITOR -->
+        <!- - SUB-TAB 3: LABEL QUALITY AUDITOR - ->
         <div id="alTab_auditTab" style="display:none;">
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
             <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Audit YOLO Dataset Annotations</div>
@@ -9985,7 +9992,7 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Audit Metrics HUD -->
+          <!- - Audit Metrics HUD - ->
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
               <div style="font-size:0.65rem; color:#94A3B8;">Dataset Health Score</div>
@@ -10001,20 +10008,20 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Anomalies Table Container -->
+          <!- - Anomalies Table Container - ->
           <div id="alAuditAnomaliesContainer" style="max-height:280px; overflow-y:auto;">
             <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">Click "Audit Annotations" to inspect boxes for micro-boxes, extreme aspect ratios, or coordinate errors.</div>
           </div>
         </div>
 
-        <!-- SUB-TAB 4: CURATED POOLS REGISTRY -->
+        <!- - SUB-TAB 4: CURATED POOLS REGISTRY - ->
         <div id="alTab_poolsTab" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Active Learning Dataset Pools</span>
             <button onclick="loadCuratedPools()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh Pools</button>
           </div>
           <div id="alPoolsListContainer" style="max-height:360px; overflow-y:auto;">
-            <!-- Dynamically populated -->
+            <!- - Dynamically populated - ->
           </div>
         </div>
 
@@ -10022,11 +10029,11 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO MODAL (PHASE 14) -->
+  <!- - ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO MODAL (PHASE 14) - ->
   <div id="ensembleModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(217,70,239,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(217,70,239,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      <!-- Modal Header -->
+      <!- - Modal Header - ->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(217,70,239,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#e879f9; box-shadow:0 0 10px #e879f9;"></div>
@@ -10038,7 +10045,7 @@ export class InferenceStudioWebview {
         <button onclick="closeEnsembleModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Mode Selector -->
+      <!- - Mode Selector - ->
       <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
         <button id="btnModeEnsemble" onclick="switchEnsembleMode('ensemble')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(217,70,239,0.25); border-color:#d946ef; color:#e879f9;">
           Multi-Model Ensemble
@@ -10048,15 +10055,15 @@ export class InferenceStudioWebview {
         </button>
       </div>
 
-      <!-- Modal Body -->
+      <!- - Modal Body - ->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        <!-- MODE 1: MULTI-MODEL ENSEMBLE CONFIG -->
+        <!- - MODE 1: MULTI-MODEL ENSEMBLE CONFIG - ->
         <div id="ensembleConfigSection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Select Models & Confidence Weighting</div>
           
           <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
-            <!-- Model A -->
+            <!- - Model A - ->
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,99,71,0.3);">
               <label style="font-size:0.65rem; color:#ff6347; font-weight:700; display:block; margin-bottom:4px;">Primary Model A</label>
               <select id="ensModelSelectA" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
@@ -10068,7 +10075,7 @@ export class InferenceStudioWebview {
               <input type="range" id="ensWeightSliderA" min="0.2" max="3.0" step="0.1" value="1.0" oninput="document.getElementById('ensWeightValA').innerText = this.value" style="width:100%; accent-color:#ff6347;" />
             </div>
 
-            <!-- Model B -->
+            <!- - Model B - ->
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
               <label style="font-size:0.65rem; color:#38bdf8; font-weight:700; display:block; margin-bottom:4px;">Secondary Model B</label>
               <select id="ensModelSelectB" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
@@ -10080,7 +10087,7 @@ export class InferenceStudioWebview {
               <input type="range" id="ensWeightSliderB" min="0.2" max="3.0" step="0.1" value="1.2" oninput="document.getElementById('ensWeightValB').innerText = this.value" style="width:100%; accent-color:#38bdf8;" />
             </div>
 
-            <!-- Model C (Optional) -->
+            <!- - Model C (Optional) - ->
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(192,132,252,0.3);">
               <label style="font-size:0.65rem; color:#c084fc; font-weight:700; display:block; margin-bottom:4px;">Auxiliary Model C (Optional)</label>
               <select id="ensModelSelectC" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
@@ -10094,7 +10101,7 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- MODE 2: TTA CONFIG -->
+        <!- - MODE 2: TTA CONFIG - ->
         <div id="ttaConfigSection" style="display:none; background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Test-Time Augmentation Transformations</div>
           
@@ -10121,7 +10128,7 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- COMMON FUSION & IMAGE CONTROLS -->
+        <!- - COMMON FUSION & IMAGE CONTROLS - ->
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
             <div>
@@ -10151,7 +10158,7 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- RESULTS HUD -->
+        <!- - RESULTS HUD - ->
         <div id="ensResultsCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(217,70,239,0.35); border-radius:8px; padding:14px;">
           <div style="font-size:0.78rem; font-weight:800; color:#e879f9; margin-bottom:10px;">Ensemble Consensus Results</div>
           
@@ -10174,7 +10181,7 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Preview & Canvas -->
+          <!- - Preview & Canvas - ->
           <div style="margin-bottom:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Visual Output & Attribution</span>
@@ -10192,11 +10199,11 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Detections Table -->
+          <!- - Detections Table - ->
           <div>
             <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Fused Detections Attribution</div>
             <div id="ensDetectionsTableContainer" style="overflow-x:auto;">
-              <!-- Dynamically populated table -->
+              <!- - Dynamically populated table - ->
             </div>
           </div>
         </div>
@@ -10205,11 +10212,11 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- EDGE DRIFT MONITOR & PRODUCTION TELEMETRY MODAL (PHASE 15) -->
+  <!- - EDGE DRIFT MONITOR & PRODUCTION TELEMETRY MODAL (PHASE 15) - ->
   <div id="driftModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(244,63,94,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(244,63,94,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      <!-- Modal Header -->
+      <!- - Modal Header - ->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(244,63,94,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#fb7185; box-shadow:0 0 10px #fb7185;"></div>
@@ -10221,10 +10228,10 @@ export class InferenceStudioWebview {
         <button onclick="closeDriftModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Modal Body -->
+      <!- - Modal Body - ->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        <!-- TOP DRIFT HUD -->
+        <!- - TOP DRIFT HUD - ->
         <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(244,63,94,0.25); border-radius:8px; padding:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -10262,31 +10269,31 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- TWO COLUMN TELEMETRY GRID -->
+        <!- - TWO COLUMN TELEMETRY GRID - ->
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
 
-          <!-- LEFT COLUMN: CONFIDENCE DRIFT & CLASS PROPORTIONS -->
+          <!- - LEFT COLUMN: CONFIDENCE DRIFT & CLASS PROPORTIONS - ->
           <div style="display:flex; flex-direction:column; gap:14px;">
-            <!-- Confidence Histogram -->
+            <!- - Confidence Histogram - ->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Confidence Distribution Shift (Baseline vs Current)</div>
               <div id="driftConfBarsContainer">
-                <!-- Dynamically populated bars -->
+                <!- - Dynamically populated bars - ->
               </div>
             </div>
 
-            <!-- Class Proportions Shift -->
+            <!- - Class Proportions Shift - ->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Class Proportions Divergence</div>
               <div id="driftClassTableContainer" style="overflow-x:auto;">
-                <!-- Dynamically populated table -->
+                <!- - Dynamically populated table - ->
               </div>
             </div>
           </div>
 
-          <!-- RIGHT COLUMN: OOD FRAME INSPECTOR & SIMULATION -->
+          <!- - RIGHT COLUMN: OOD FRAME INSPECTOR & SIMULATION - ->
           <div style="display:flex; flex-direction:column; gap:14px;">
-            <!-- OOD Inspector -->
+            <!- - OOD Inspector - ->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Out-of-Distribution (OOD) Sensor Inspector</div>
               <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Inspect camera input for severe optical anomalies (blur, darkness, glare, lens blockage).</div>
@@ -10301,12 +10308,12 @@ export class InferenceStudioWebview {
                 </button>
               </div>
 
-              <!-- Verdict Banner -->
+              <!- - Verdict Banner - ->
               <div id="driftOodVerdictBanner" style="padding:8px 12px; border-radius:6px; font-size:0.72rem; font-weight:800; text-align:center; border:1px solid #10B981; background:rgba(16,185,129,0.15); color:#34D399; margin-bottom:10px;">
                 Clean Camera Distribution
               </div>
 
-              <!-- Metrics Mini Grid -->
+              <!- - Metrics Mini Grid - ->
               <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.65rem; margin-bottom:10px;">
                 <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
                   <div style="color:#94A3B8;">Blur Var</div>
@@ -10327,7 +10334,7 @@ export class InferenceStudioWebview {
               </div>
             </div>
 
-            <!-- Drift Simulation & Actions -->
+            <!- - Drift Simulation & Actions - ->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Live Drift Simulation & Controls</div>
               <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Synthesize edge distribution shifts to test alarms and metric calculations.</div>
@@ -10359,11 +10366,11 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- ZERO-SHOT OPEN-VOCABULARY DETECTION & TEXT-PROMPTED SEGMENTATION STUDIO MODAL (PHASE 16) -->
+  <!- - ZERO-SHOT OPEN-VOCABULARY DETECTION & TEXT-PROMPTED SEGMENTATION STUDIO MODAL (PHASE 16) - ->
   <div id="openVocabModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(245,158,11,0.40); border-radius:12px; max-width:1050px; width:100%; box-shadow:0 0 40px rgba(245,158,11,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      <!-- Modal Header -->
+      <!- - Modal Header - ->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(245,158,11,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></div>
@@ -10375,12 +10382,12 @@ export class InferenceStudioWebview {
         <button onclick="closeOpenVocabModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Modal Body -->
+      <!- - Modal Body - ->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
         
-        <!-- TOP CONTROL BAR -->
+        <!- - TOP CONTROL BAR - ->
         <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:12px;">
-          <!-- Mode Switcher & Presets -->
+          <!- - Mode Switcher & Presets - ->
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:0.75rem; color:#94A3B8; font-weight:700;">Engine Mode:</span>
@@ -10391,7 +10398,7 @@ export class InferenceStudioWebview {
                 Instance Segmentation (YOLOv8-Seg)
               </button>
             </div>
-            <!-- Presets -->
+            <!- - Presets - ->
             <div style="display:flex; align-items:center; gap:6px;">
               <span style="font-size:0.68rem; color:#94A3B8;">Presets:</span>
               <button onclick="addOpenVocabPreset('safety helmet, reflective vest, goggles')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Safety PPE</button>
@@ -10400,7 +10407,7 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Text Prompt Input -->
+          <!- - Text Prompt Input - ->
           <div id="ovPromptInputRow" style="display:flex; flex-direction:column; gap:4px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <label style="font-size:0.72rem; color:#E2E8F0; font-weight:700;">Open-Vocabulary Prompts (Comma-Separated Natural Language Queries):</label>
@@ -10409,16 +10416,16 @@ export class InferenceStudioWebview {
             <input id="ovPromptInput" type="text" value="safety helmet, reflective vest, backpack, coffee cup" placeholder="e.g. red sports car, hard hat, safety glasses, laptop" style="width:100%; background:rgba(15,23,42,0.8); border:1px solid rgba(245,158,11,0.4); border-radius:6px; color:#F8FAFC; padding:8px 12px; font-size:0.80rem;" />
           </div>
 
-          <!-- Threshold Controls & Actions -->
+          <!- - Threshold Controls & Actions - ->
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div style="display:flex; align-items:center; gap:16px;">
-              <!-- Confidence Slider -->
+              <!- - Confidence Slider - ->
               <div style="display:flex; align-items:center; gap:8px;">
                 <label style="font-size:0.70rem; color:#94A3B8;">Confidence:</label>
                 <input id="ovConfSlider" type="range" min="0.05" max="0.95" step="0.05" value="0.25" oninput="document.getElementById('ovConfVal').innerText = this.value" style="width:90px;" />
                 <span id="ovConfVal" style="font-size:0.70rem; color:#FBBF24; font-family:monospace; min-width:28px;">0.25</span>
               </div>
-              <!-- IoU Slider -->
+              <!- - IoU Slider - ->
               <div style="display:flex; align-items:center; gap:8px;">
                 <label style="font-size:0.70rem; color:#94A3B8;">IoU NMS:</label>
                 <input id="ovIouSlider" type="range" min="0.10" max="0.90" step="0.05" value="0.50" oninput="document.getElementById('ovIouVal').innerText = this.value" style="width:90px;" />
@@ -10426,7 +10433,7 @@ export class InferenceStudioWebview {
               </div>
             </div>
 
-            <!-- Run Actions -->
+            <!- - Run Actions - ->
             <div style="display:flex; align-items:center; gap:8px;">
               <button id="ovRunInferenceBtn" onclick="runOpenVocabInference()" class="btn-primary" style="font-size:0.75rem; padding:6px 14px; font-weight:800; background:linear-gradient(135deg, #f59e0b, #d97706); color:#0F172A; border:none; border-radius:6px; cursor:pointer;">
                 Run Open-Vocab Detection
@@ -10438,22 +10445,22 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- MAIN DUAL-PANE VIEW -->
+        <!- - MAIN DUAL-PANE VIEW - ->
         <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:14px;">
           
-          <!-- LEFT: PREVIEW CANVAS & IMAGE SOURCE CONTROLS -->
+          <!- - LEFT: PREVIEW CANVAS & IMAGE SOURCE CONTROLS - ->
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Inference Preview</span>
               <div id="ovStatsBadge" style="font-size:0.68rem; color:#94A3B8;">Ready for inference</div>
             </div>
 
-            <!-- Canvas Container -->
+            <!- - Canvas Container - ->
             <div style="background:#090d16; border:1px solid rgba(255,255,255,0.06); border-radius:6px; min-height:320px; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
               <img id="ovPreviewImage" src="" alt="Open-Vocab Preview" style="max-width:100%; max-height:420px; object-fit:contain;" />
             </div>
 
-            <!-- Image controls -->
+            <!- - Image controls - ->
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <input id="ovImageFileInput" type="file" accept="image/*" onchange="handleOpenVocabImageUpload(event)" style="display:none;" />
@@ -10464,10 +10471,10 @@ export class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- RIGHT: DETECTIONS & AUTO-LABEL PIPELINE -->
+          <!- - RIGHT: DETECTIONS & AUTO-LABEL PIPELINE - ->
           <div style="display:flex; flex-direction:column; gap:14px;">
             
-            <!-- Detections Table -->
+            <!- - Detections Table - ->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; flex:1;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Predictions Inspector</span>
@@ -10492,11 +10499,11 @@ export class InferenceStudioWebview {
               </div>
             </div>
 
-            <!-- Auto-Label Progress & Export Box -->
+            <!- - Auto-Label Progress & Export Box - ->
             <div id="ovAutoLabelProgressBox" style="background:rgba(10,14,32,0.7); border:1px solid rgba(16,185,129,0.25); border-radius:8px; padding:12px; display:none; font-size:0.72rem;">
             </div>
 
-            <!-- Model Info Card -->
+            <!- - Model Info Card - ->
             <div style="background:rgba(10,14,32,0.5); border:1px solid rgba(148,163,184,0.1); border-radius:8px; padding:10px; font-size:0.68rem; color:#94A3B8; line-height:1.4;">
               <div style="font-weight:700; color:#F8FAFC; margin-bottom:2px;">Zero-Shot Knowledge Architecture:</div>
               <div>• <b>YOLO-World v2</b> integrates real-time Vision-Language modeling via pre-trained CLIP text encoders to detect arbitrary user classes without annotation.</div>
@@ -10510,6 +10517,7 @@ export class InferenceStudioWebview {
       </div>
     </div>
   </div>
+  ======================================================== -->
 </body>
 </html>`;
   }
