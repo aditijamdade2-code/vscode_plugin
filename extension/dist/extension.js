@@ -33,7 +33,7 @@ function activate(context) {
     updateStatusBar();
     // 1. Command: Open Lyra AI Vision & Training Studio
     context.subscriptions.push(vscode.commands.registerCommand('lyra.openPlatform', () => {
-        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri);
+        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, undefined, 'dashboard');
     }));
     // 2. Command: Start New Chat
     context.subscriptions.push(vscode.commands.registerCommand('lyra.newChat', () => {
@@ -93,7 +93,7 @@ function activate(context) {
     }));
     // 7. Command: Open Inference Studio
     context.subscriptions.push(vscode.commands.registerCommand('lyra.openInferenceStudio', (imagePath) => {
-        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, imagePath);
+        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, imagePath, 'image');
     }));
     // Command: Open Camera Tab (Reveals studio in webcam view without opening extra tabs)
     context.subscriptions.push(vscode.commands.registerCommand('lyra.openCameraTab', () => {
@@ -234,6 +234,9 @@ class TrainingLaunchpadProvider {
         return element;
     }
     async getChildren() {
+        const dashOverviewItem = new vscode.TreeItem('Overview Dashboard', vscode.TreeItemCollapsibleState.None);
+        dashOverviewItem.iconPath = new vscode.ThemeIcon('dashboard');
+        dashOverviewItem.command = { command: 'lyra.openPlatform', title: 'Open Dashboard' };
         const studioItem = new vscode.TreeItem('Open Lyra AI Studio', vscode.TreeItemCollapsibleState.None);
         studioItem.iconPath = new vscode.ThemeIcon('zap');
         studioItem.command = { command: 'lyra.openInferenceStudio', title: 'Open Studio' };
@@ -261,7 +264,7 @@ class TrainingLaunchpadProvider {
         const dashItem = new vscode.TreeItem('Open Web Browser Studio', vscode.TreeItemCollapsibleState.None);
         dashItem.iconPath = new vscode.ThemeIcon('globe');
         dashItem.command = { command: 'lyra.openWebDashboard', title: 'Open Web Dashboard' };
-        return [studioItem, trainItem, cameraItem, startServerItem, chatItem, dashItem];
+        return [dashOverviewItem, studioItem, trainItem, cameraItem, startServerItem, chatItem, dashItem];
     }
 }
 function deactivate() {

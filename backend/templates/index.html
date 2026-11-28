@@ -1938,7 +1938,7 @@
   </header>
 
   <!-- TAB 1: IMAGE INFERENCE -->
-  <div id="imageTabSection" class="main-grid">
+  <div id="imageTabSection" class="main-grid" style="display:none;">
     <div class="panel">
       <div class="panel-title">
         <span>Inference Controls</span>
@@ -3670,10 +3670,10 @@
       const urlInput = document.getElementById('backendUrl');
       const dashInput = document.getElementById('backendUrlDash');
       const val = (urlInput && urlInput.value.trim()) || (dashInput && dashInput.value.trim()) || '';
-      if (val) return val.replace(/\/+$/, "");
+      if (val) return val.replace(new RegExp('/+$'), "");
       const origin = (window.location && window.location.origin) ? window.location.origin : '';
       if (origin && !origin.startsWith('vscode-webview') && origin !== 'null') {
-        return origin.replace(/\/+$/, "");
+        return origin.replace(new RegExp('/+$'), "");
       }
       return 'http://127.0.0.1:8000';
     }

@@ -11,7 +11,7 @@ export class InferenceStudioWebview {
   public static createOrShow(
     extensionUri: vscode.Uri,
     initialImagePath?: string,
-    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam' = 'image',
+    initialTab: 'dashboard' | 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam' = 'dashboard',
     initialDatasetPath?: string,
     forceNew: boolean = false
   ) {
@@ -62,7 +62,7 @@ export class InferenceStudioWebview {
     panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
     initialImagePath?: string,
-    initialTab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam' = 'image',
+    initialTab: 'dashboard' | 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam' = 'dashboard',
     initialDatasetPath?: string
   ) {
     this._panel = panel;
@@ -230,7 +230,7 @@ export class InferenceStudioWebview {
     this._panel.webview.postMessage({ command: 'setAudioPath', path });
   }
 
-  public setTab(tab: 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam') {
+  public setTab(tab: 'dashboard' | 'image' | 'webcam' | 'train' | 'ocr' | 'whisper' | 'llm' | 'arena' | 'multicam') {
     this._panel.webview.postMessage({ command: 'switchTab', tab });
   }
 
@@ -253,7 +253,7 @@ export class InferenceStudioWebview {
     }
   }
 
-  public static getHtml(initialTab: string = 'image', initialDatasetPath: string = ''): string {
+  public static getHtml(initialTab: string = 'dashboard', initialDatasetPath: string = ''): string {
     const configuredBaseUrl = LyraApiClient.getBaseUrl();
     return `<!DOCTYPE html>
 <html lang="en">
@@ -1914,7 +1914,7 @@ export class InferenceStudioWebview {
   <main class="lyra-main-viewport" style="flex:1; height:100vh; overflow-y:auto; display:flex; flex-direction:column; padding:18px 24px; gap:16px;">
 
   <!-- DASHBOARD TAB SECTION (lyra.arenesha.ai/dashboard aesthetic) -->
-  <div id="dashboardTabSection" style="display:flex; flex-direction:column; gap:16px;">
+  <div id="dashboardTabSection" style="${initialTab === 'dashboard' ? 'display:flex; flex-direction:column; gap:16px;' : 'display:none;'}">
     
     <!-- Top Overview Header -->
     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
@@ -2196,7 +2196,7 @@ export class InferenceStudioWebview {
   </header>
 
   <!-- TAB 1: IMAGE INFERENCE -->
-  <div id="imageTabSection" class="main-grid" style="\${initialTab === 'image' ? '' : 'display:none;'}">
+  <div id="imageTabSection" class="main-grid" style="${initialTab === 'image' ? '' : 'display:none;'}">
     <div class="panel">
       <div class="panel-title">
         <span>Inference Controls</span>
@@ -2404,7 +2404,7 @@ export class InferenceStudioWebview {
   </div>
 
   <!-- TAB 2: LIVE WEBCAM STREAM -->
-  <div id="webcamTabSection" class="main-grid" style="\${initialTab === 'webcam' ? '' : 'display:none;'}">
+  <div id="webcamTabSection" class="main-grid" style="${initialTab === 'webcam' ? '' : 'display:none;'}">
     <div class="panel">
       <div class="panel-title">
         <span>Webcam Controls</span>
@@ -2584,7 +2584,7 @@ export class InferenceStudioWebview {
   </div>
 
   <!-- TAB 3: CPU MODEL TRAINING (DUAL INPUT: ZIP & PATH) -->
-  <div id="trainTabSection" class="main-grid" style="\${initialTab === 'train' ? '' : 'display:none;'}">
+  <div id="trainTabSection" class="main-grid" style="${initialTab === 'train' ? '' : 'display:none;'}">
     <div class="panel">
       <div class="panel-title">
         <span>Training Setup</span>
@@ -3941,10 +3941,10 @@ export class InferenceStudioWebview {
       const urlInput = document.getElementById('backendUrl');
       const dashInput = document.getElementById('backendUrlDash');
       const val = (urlInput && urlInput.value.trim()) || (dashInput && dashInput.value.trim()) || '';
-      if (val) return val.replace(/\\/+$/, "");
+      if (val) return val.replace(new RegExp('/+$'), "");
       const origin = (window.location && window.location.origin) ? window.location.origin : '';
       if (origin && !origin.startsWith('vscode-webview') && origin !== 'null') {
-        return origin.replace(/\\/+$/, "");
+        return origin.replace(new RegExp('/+$'), "");
       }
       return 'http://127.0.0.1:8000';
     }
@@ -6298,7 +6298,7 @@ export class InferenceStudioWebview {
     function loadLlmFileContent(filename, text, sizeBytes) {
       const parts = filename.split('.');
       const ext = parts.length > 1 ? parts.pop().toLowerCase() : 'txt';
-      const lineCount = (text.match(/\n/g) || []).length + 1;
+      const lineCount = (text.match(/\\n/g) || []).length + 1;
       const sizeStr = sizeBytes ? \`\${(sizeBytes / 1024).toFixed(1)} KB\` : \`\${(text.length / 1024).toFixed(1)} KB\`;
 
       llmUploadedFile = {
@@ -7593,7 +7593,7 @@ export class InferenceStudioWebview {
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
                 (j.status === 'completed' ? '<a href="' + base + '/api/batch/download/' + j.job_id + '" target="_blank" class="btn-secondary" style="font-size:0.68rem; padding:3px 8px; font-weight:700; text-decoration:none;">Download ZIP</a>' : '') +
-                (j.status === 'completed' ? '<button onclick="sendBatchToTraining(\'' + j.job_id + '\')" class="btn-emerald" style="font-size:0.68rem; padding:3px 8px; font-weight:700;">Train</button>' : '') +
+                (j.status === 'completed' ? '<button onclick="sendBatchToTraining(\\'' + j.job_id + '\\')" class="btn-emerald" style="font-size:0.68rem; padding:3px 8px; font-weight:700;">Train</button>' : '') +
               '</div>' +
             '</div>';
           }).join('');
@@ -8232,7 +8232,7 @@ export class InferenceStudioWebview {
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
                 '<a href="' + dlUrl + '" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#38BDF8; text-decoration:none;">Download</a>' +
-                '<button onclick="deleteOptimizedModel(\'' + m.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+                '<button onclick="deleteOptimizedModel(\\'' + m.id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -8336,8 +8336,8 @@ export class InferenceStudioWebview {
                   '<span style="color:#FBBF24;">Tracks: ' + cam.active_tracks + '</span>' +
                 '</div>' +
                 '<div style="display:flex; gap:6px;">' +
-                  '<button type="button" onclick="resetCameraStream(\'' + cam.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(56,189,248,0.3); color:#38BDF8;">Reset</button>' +
-                  '<button type="button" onclick="deleteCameraStream(\'' + cam.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(239,68,68,0.3); color:#EF4444;">Delete</button>' +
+                  '<button type="button" onclick="resetCameraStream(\\'' + cam.id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(56,189,248,0.3); color:#38BDF8;">Reset</button>' +
+                  '<button type="button" onclick="deleteCameraStream(\\'' + cam.id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(239,68,68,0.3); color:#EF4444;">Delete</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -8560,8 +8560,8 @@ export class InferenceStudioWebview {
                 '<div style="font-size:0.68rem; color:#94A3B8;">' + r.created_at + ' • Precision: ' + r.precision + ' • Recall: ' + r.recall + ' • F1: ' + r.f1_score + '</div>' +
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
-                '<button onclick="viewValidationReportDetail(\'' + r.run_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#818cf8;">View Report</button>' +
-                '<button onclick="deleteValidationReport(\'' + r.run_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+                '<button onclick="viewValidationReportDetail(\\'' + r.run_id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#818cf8;">View Report</button>' +
+                '<button onclick="deleteValidationReport(\\'' + r.run_id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -8711,7 +8711,7 @@ export class InferenceStudioWebview {
           '<div style="display:flex; justify-content:space-between; align-items:center;">' +
             '<div style="font-size:0.68rem; font-weight:700; color:#E2E8F0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; max-width:180px;">' + s.image_name + '</div>' +
             '<label style="display:flex; align-items:center; gap:4px; font-size:0.65rem; color:#94A3B8; cursor:pointer;">' +
-              '<input type="checkbox" ' + (isSelected ? 'checked' : '') + ' onchange="toggleHardSampleSelect(\'' + s.image_path.replace(/\\/g, '\\\\') + '\')" style="accent-color:#10b981;" />' +
+              '<input type="checkbox" ' + (isSelected ? 'checked' : '') + ' onchange="toggleHardSampleSelect(\\'" + s.image_path.split("\\").join("/") + "\\')" style="accent-color:#10b981;" />' +
               '<span>Pool</span>' +
             '</label>' +
           '</div>' +
@@ -8903,7 +8903,7 @@ export class InferenceStudioWebview {
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
                 '<a href="' + dlUrl + '" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#38BDF8; text-decoration:none;">Download .ZIP</a>' +
-                '<button onclick="deleteCuratedPool(\'' + p.pool_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+                '<button onclick="deleteCuratedPool(\\'' + p.pool_id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -9607,7 +9607,7 @@ export class InferenceStudioWebview {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      switchTab('dashboard');
+      switchTab('${initialTab || 'dashboard'}');
       fetchDashboardJobs();
       checkBackendHealth();
       fetchCreditStatus();
