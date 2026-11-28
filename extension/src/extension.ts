@@ -201,6 +201,30 @@ export function activate(context: vscode.ExtensionContext) {
     })
   );
 
+  context.subscriptions.push(
+    vscode.commands.registerCommand('lyra.openArena', () => {
+      InferenceStudioWebview.createOrShow(
+        context.extensionUri,
+        undefined,
+        'arena',
+        undefined,
+        false
+      );
+    })
+  );
+
+  context.subscriptions.push(
+    vscode.commands.registerCommand('lyra.openMulticam', () => {
+      InferenceStudioWebview.createOrShow(
+        context.extensionUri,
+        undefined,
+        'multicam',
+        undefined,
+        false
+      );
+    })
+  );
+
   // 8. Command: Generate Demo YOLO-OBB Dataset
   context.subscriptions.push(
     vscode.commands.registerCommand('lyra.createSampleDataset', async () => {
@@ -352,29 +376,37 @@ class TrainingLaunchpadProvider implements vscode.TreeDataProvider<vscode.TreeIt
     dashOverviewItem.iconPath = new vscode.ThemeIcon('dashboard');
     dashOverviewItem.command = { command: 'lyra.openPlatform', title: 'Open Dashboard' };
 
-    const studioItem = new vscode.TreeItem('Open Lyra AI Studio', vscode.TreeItemCollapsibleState.None);
-    studioItem.iconPath = new vscode.ThemeIcon('zap');
-    studioItem.command = { command: 'lyra.openInferenceStudio', title: 'Open Studio' };
-
-    const cameraItem = new vscode.TreeItem('Live Camera Stream', vscode.TreeItemCollapsibleState.None);
-    cameraItem.iconPath = new vscode.ThemeIcon('device-camera-video');
-    cameraItem.command = { command: 'lyra.openCameraTab', title: 'Open Camera' };
-
     const trainItem = new vscode.TreeItem('Model Training Launchpad', vscode.TreeItemCollapsibleState.None);
     trainItem.iconPath = new vscode.ThemeIcon('rocket');
     trainItem.command = { command: 'lyra.openTrainingDashboard', title: 'Open Training' };
 
-    // const ocrItem = new vscode.TreeItem('Table OCR & Extraction Studio', vscode.TreeItemCollapsibleState.None);
-    // ocrItem.iconPath = new vscode.ThemeIcon('table');
-    // ocrItem.command = { command: 'lyra.openTableOcr', title: 'Open Table OCR' };
+    const studioItem = new vscode.TreeItem('Inference Studio (YOLO Vision)', vscode.TreeItemCollapsibleState.None);
+    studioItem.iconPath = new vscode.ThemeIcon('zap');
+    studioItem.command = { command: 'lyra.openInferenceStudio', title: 'Open Studio' };
 
-    // const whisperItem = new vscode.TreeItem('Whisper Speech Studio', vscode.TreeItemCollapsibleState.None);
-    // whisperItem.iconPath = new vscode.ThemeIcon('unmute');
-    // whisperItem.command = { command: 'lyra.openWhisperStudio', title: 'Open Whisper Studio' };
+    const cameraItem = new vscode.TreeItem('Live Camera Stream & MOT', vscode.TreeItemCollapsibleState.None);
+    cameraItem.iconPath = new vscode.ThemeIcon('device-camera-video');
+    cameraItem.command = { command: 'lyra.openCameraTab', title: 'Open Camera' };
 
-    // const llmItem = new vscode.TreeItem('LLM Reasoning Studio', vscode.TreeItemCollapsibleState.None);
-    // llmItem.iconPath = new vscode.ThemeIcon('hubot');
-    // llmItem.command = { command: 'lyra.openLlmStudio', title: 'Open LLM Studio' };
+    const ocrItem = new vscode.TreeItem('Table OCR & Extraction Studio', vscode.TreeItemCollapsibleState.None);
+    ocrItem.iconPath = new vscode.ThemeIcon('table');
+    ocrItem.command = { command: 'lyra.openTableOcr', title: 'Open Table OCR' };
+
+    const whisperItem = new vscode.TreeItem('Whisper Speech Studio', vscode.TreeItemCollapsibleState.None);
+    whisperItem.iconPath = new vscode.ThemeIcon('unmute');
+    whisperItem.command = { command: 'lyra.openWhisperStudio', title: 'Open Whisper Studio' };
+
+    const llmItem = new vscode.TreeItem('LLM Reasoning Studio', vscode.TreeItemCollapsibleState.None);
+    llmItem.iconPath = new vscode.ThemeIcon('hubot');
+    llmItem.command = { command: 'lyra.openLlmStudio', title: 'Open LLM Studio' };
+
+    const arenaItem = new vscode.TreeItem('Model Arena & Benchmark', vscode.TreeItemCollapsibleState.None);
+    arenaItem.iconPath = new vscode.ThemeIcon('graph');
+    arenaItem.command = { command: 'lyra.openArena', title: 'Open Model Arena' };
+
+    const multicamItem = new vscode.TreeItem('Multi-Camera Hub', vscode.TreeItemCollapsibleState.None);
+    multicamItem.iconPath = new vscode.ThemeIcon('broadcast');
+    multicamItem.command = { command: 'lyra.openMulticam', title: 'Open Multi-Camera Hub' };
 
     const startServerItem = new vscode.TreeItem('Start Backend Server (Port 8000)', vscode.TreeItemCollapsibleState.None);
     startServerItem.iconPath = new vscode.ThemeIcon('play');
@@ -388,7 +420,20 @@ class TrainingLaunchpadProvider implements vscode.TreeDataProvider<vscode.TreeIt
     dashItem.iconPath = new vscode.ThemeIcon('globe');
     dashItem.command = { command: 'lyra.openWebDashboard', title: 'Open Web Dashboard' };
 
-    return [dashOverviewItem, studioItem, trainItem, cameraItem, startServerItem, chatItem, dashItem];
+    return [
+      dashOverviewItem,
+      trainItem,
+      studioItem,
+      cameraItem,
+      ocrItem,
+      whisperItem,
+      llmItem,
+      arenaItem,
+      multicamItem,
+      startServerItem,
+      chatItem,
+      dashItem
+    ];
   }
 }
 
