@@ -264,9 +264,9 @@ class TrainingLaunchpadProvider {
         const arenaItem = new vscode.TreeItem('Model Arena & Benchmark', vscode.TreeItemCollapsibleState.None);
         arenaItem.iconPath = new vscode.ThemeIcon('graph');
         arenaItem.command = { command: 'lyra.openArena', title: 'Open Model Arena' };
-        const multicamItem = new vscode.TreeItem('Multi-Camera Hub', vscode.TreeItemCollapsibleState.None);
-        multicamItem.iconPath = new vscode.ThemeIcon('broadcast');
-        multicamItem.command = { command: 'lyra.openMulticam', title: 'Open Multi-Camera Hub' };
+        // const multicamItem = new vscode.TreeItem('Multi-Camera Hub', vscode.TreeItemCollapsibleState.None);
+        // multicamItem.iconPath = new vscode.ThemeIcon('broadcast');
+        // multicamItem.command = { command: 'lyra.openMulticam', title: 'Open Multi-Camera Hub' };
         const startServerItem = new vscode.TreeItem('Start Backend Server (Port 8000)', vscode.TreeItemCollapsibleState.None);
         startServerItem.iconPath = new vscode.ThemeIcon('play');
         startServerItem.command = { command: 'lyra.startBackend', title: 'Start Backend' };
@@ -285,7 +285,7 @@ class TrainingLaunchpadProvider {
             whisperItem,
             // llmItem,
             arenaItem,
-            multicamItem,
+            // multicamItem,
             startServerItem,
             chatItem,
             dashItem

@@ -1862,10 +1862,12 @@ export class InferenceStudioWebview {
         <span>Edge Export Suite</span>
       </button>
 
+      <!-- Multi-Camera Hub Tab (Commented Out)
       <button class="sidebar-item" id="sideNavMulticam" onclick="switchTab('multicam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <div style="width:6px; height:6px; border-radius:50%; background:#38BDF8;"></div>
         <span>Multi-Camera Hub</span>
       </button>
+      -->
 
       <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Multimodal & System</div>
 
@@ -3801,10 +3803,12 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- TAB 8: MULTI-CAMERA RTSP STREAM MANAGEMENT HUB (PHASE 11) -->
+  <!-- ========================================================
+       TAB 8: MULTI-CAMERA RTSP STREAM MANAGEMENT HUB (PHASE 11) (COMMENTED OUT)
+  ========================================================
   <div id="multicamTabSection" style="\${initialTab === 'multicam' ? '' : 'display:none;'} padding:16px 20px; max-width:1440px; margin:0 auto;">
     
-    <!-- Top Global Metrics & Stream Controls Bar -->
+    <!- - Top Global Metrics & Stream Controls Bar - ->
     <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; backdrop-filter:blur(10px);">
       <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
         <div style="display:flex; align-items:center; gap:8px;">
@@ -3836,7 +3840,7 @@ export class InferenceStudioWebview {
       </div>
     </div>
 
-    <!-- Collapsible Add Camera Form -->
+    <!- - Collapsible Add Camera Form - ->
     <div id="addCameraFormCard" style="display:none; background:rgba(10,14,32,0.9); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:16px; margin-bottom:16px;">
       <div style="font-size:0.80rem; font-weight:800; color:#38BDF8; margin-bottom:10px;">Configure New Camera Stream Source</div>
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:12px;">
@@ -3867,12 +3871,12 @@ export class InferenceStudioWebview {
       </div>
     </div>
 
-    <!-- Multi-Camera Video Grid (Responsive 1x1, 2x2, 3x1) -->
+    <!- - Multi-Camera Video Grid (Responsive 1x1, 2x2, 3x1) - ->
     <div id="multicamGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:16px;">
-      <!-- Dynamically populated camera stream cards -->
+      <!- - Dynamically populated camera stream cards - ->
     </div>
 
-    <!-- Empty State Placeholder -->
+    <!- - Empty State Placeholder - ->
     <div id="mcamEmptyState" style="text-align:center; padding:48px 20px; background:rgba(15,23,42,0.5); border:1px dashed rgba(56,189,248,0.25); border-radius:12px;">
       <div style="font-size:1.1rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">No Active Camera Streams Connected</div>
       <div style="font-size:0.78rem; color:#94A3B8; margin-bottom:16px;">Connect live RTSP cameras, local USB cameras, video files, or launch simulated demo streams.</div>
@@ -3882,6 +3886,7 @@ export class InferenceStudioWebview {
     </div>
 
   </div>
+  ======================================================== -->
 
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
