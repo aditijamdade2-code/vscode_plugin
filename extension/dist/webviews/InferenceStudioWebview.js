@@ -3022,6 +3022,10 @@ class InferenceStudioWebview {
         <!-- Mode 3: Live Microphone Recording -->
         <div id="whisperMicSection" style="display:none;">
           <div style="text-align:center; padding:10px 6px;">
+            <div style="display:flex; justify-content:center; align-items:center; gap:6px; margin-bottom:8px;">
+              <span style="font-size:0.65rem; color:#94A3B8;">Audio Capture Engine:</span>
+              <span id="whisperMicEngineBadge" style="font-size:0.65rem; font-weight:700; background:rgba(56,189,248,0.15); border:1px solid #38BDF8; color:#38BDF8; padding:2px 8px; border-radius:12px;">Native Edge Hardware (Realtek)</span>
+            </div>
             <button type="button" id="whisperMicBtn" class="whisper-mic-btn" onclick="toggleWhisperRecording()">
               <span id="whisperMicIcon" style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#EF4444;"></span>
               <span id="whisperMicBtnText">Record from Microphone</span>
@@ -5408,6 +5412,8 @@ class InferenceStudioWebview {
     let whisperPcmBuffers = [];
     let whisperRecordingPromise = null;
     let whisperRecordingResolve = null;
+    let whisperNativeMicInterval = null;
+    let whisperMicEngine = 'native';
 
     function setWhisperInputMode(mode) {
       whisperInputMode = mode;
@@ -5551,15 +5557,78 @@ class InferenceStudioWebview {
       const meterBar = document.getElementById('whisperAudioMeterBar');
       const meterLabel = document.getElementById('whisperAudioMeterLabel');
       const meterText = document.getElementById('whisperAudioMeterText');
+      const engineBadge = document.getElementById('whisperMicEngineBadge');
 
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        showToast('Microphone access is not supported or blocked in this browser environment. Use localhost or upload an audio file.', true);
-        if (statusEl) statusEl.textContent = 'Microphone API unavailable (Insecure context or permissions restricted).';
-        return;
+      const isVsCodeEnv = (typeof acquireVsCodeApi === 'function') || (window.location.protocol === 'vscode-webview:');
+
+      // 1. Prefer Native Edge Hardware Microphone (Bypasses VS Code Electron permissions policy)
+      if (whisperMicEngine === 'native' || isVsCodeEnv || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        try {
+          if (statusEl) statusEl.textContent = 'Activating native hardware microphone...';
+          const base = getBackendUrl();
+          const startRes = await fetch(base + '/api/whisper/mic/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          const startData = await startRes.json();
+          if (!startRes.ok || startData.status !== 'ok') {
+            throw new Error(startData.message || 'Failed to start native microphone recording');
+          }
+
+          whisperMicEngine = 'native';
+          if (engineBadge) engineBadge.textContent = 'Native Edge Hardware (Realtek)';
+          isWhisperRecording = true;
+          whisperMicSeconds = 0;
+          whisperRecordedBase64 = null;
+          whisperSelectedAudioPath = null;
+
+          whisperRecordingPromise = new Promise((resolve) => {
+            whisperRecordingResolve = resolve;
+          });
+
+          if (btn) btn.classList.add('recording');
+          if (btnText) btnText.textContent = 'Stop Recording';
+          if (micIcon) micIcon.style.background = '#FFFFFF';
+          if (timerEl) {
+            timerEl.textContent = '00:00';
+            timerEl.style.display = 'block';
+          }
+          if (meterContainer) meterContainer.style.display = 'block';
+          if (meterLabel) meterLabel.style.display = 'block';
+          if (statusEl) statusEl.textContent = 'Recording live voice via Hardware Mic... Speak now.';
+
+          whisperNativeMicInterval = setInterval(async () => {
+            if (!isWhisperRecording) return;
+            try {
+              const stRes = await fetch(base + '/api/whisper/mic/status');
+              if (stRes.ok) {
+                const stData = await stRes.json();
+                const dur = Math.floor(stData.duration_seconds || 0);
+                whisperMicSeconds = dur;
+                const mins = String(Math.floor(dur / 60)).padStart(2, '0');
+                const secs = String(dur % 60).padStart(2, '0');
+                if (timerEl) timerEl.textContent = mins + ':' + secs;
+
+                const lvl = stData.level_percent || 0;
+                if (meterBar) meterBar.style.width = Math.min(100, Math.max(lvl, 4)) + '%';
+                if (meterText) {
+                  meterText.textContent = lvl > 5 ? 'Active (' + lvl + '%)' : 'Listening...';
+                  meterText.style.color = lvl > 5 ? '#10B981' : '#38BDF8';
+                }
+              }
+            } catch (pollErr) {}
+          }, 100);
+
+          return;
+        } catch (nativeErr) {
+          console.warn('Native mic start failed, falling back to browser getUserMedia:', nativeErr);
+        }
       }
 
+      // 2. Browser Web Audio API fallback (for external Chrome/Edge)
       try {
-        if (statusEl) statusEl.textContent = 'Requesting microphone permission...';
+        if (statusEl) statusEl.textContent = 'Requesting browser microphone permission...';
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: true,
@@ -5572,14 +5641,16 @@ class InferenceStudioWebview {
         whisperPcmBuffers = [];
         whisperAudioChunks = [];
         whisperRecordedBase64 = null;
+        whisperSelectedAudioPath = null;
         isWhisperRecording = true;
         whisperMicSeconds = 0;
+        whisperMicEngine = 'browser';
+        if (engineBadge) engineBadge.textContent = 'Browser Web Audio (16kHz WAV)';
 
         whisperRecordingPromise = new Promise((resolve) => {
           whisperRecordingResolve = resolve;
         });
 
-        // Initialize Web Audio API for 16kHz native Whisper capture
         const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
         if (AudioCtxClass) {
           try {
@@ -5592,7 +5663,6 @@ class InferenceStudioWebview {
             whisperAudioAnalyser.fftSize = 256;
             whisperAudioSource.connect(whisperAudioAnalyser);
 
-            // 4096 buffer size = ~0.25s per chunk at 16kHz
             whisperAudioProcessor = whisperAudioContext.createScriptProcessor(4096, 1, 1);
             whisperAudioProcessor.onaudioprocess = (e) => {
               if (!isWhisperRecording) return;
@@ -5602,7 +5672,6 @@ class InferenceStudioWebview {
             whisperAudioSource.connect(whisperAudioProcessor);
             whisperAudioProcessor.connect(whisperAudioContext.destination);
 
-            // Real-time audio VU volume meter loop
             function updateMeter() {
               if (!isWhisperRecording || !whisperAudioAnalyser) return;
               const dataArray = new Uint8Array(whisperAudioAnalyser.frequencyBinCount);
@@ -5625,7 +5694,6 @@ class InferenceStudioWebview {
           }
         }
 
-        // Secondary fallback: MediaRecorder
         if (!whisperAudioContext) {
           let chosenMime = '';
           const candidateMimes = [
@@ -5653,7 +5721,6 @@ class InferenceStudioWebview {
           whisperMediaRecorder.start(250);
         }
 
-        // Update UI to recording state
         if (btn) btn.classList.add('recording');
         if (btnText) btnText.textContent = 'Stop Recording';
         if (micIcon) micIcon.style.background = '#FFFFFF';
@@ -5673,8 +5740,9 @@ class InferenceStudioWebview {
         }, 1000);
 
       } catch (err) {
-        showToast('Microphone access denied or unavailable: ' + err.message, true);
-        if (statusEl) statusEl.textContent = 'Microphone permission error: ' + err.message;
+        console.warn('Browser getUserMedia failed, auto-retrying via native hardware mic:', err);
+        whisperMicEngine = 'native';
+        await startWhisperRecording();
       }
     }
 
@@ -5685,10 +5753,13 @@ class InferenceStudioWebview {
       const meterContainer = document.getElementById('whisperAudioMeterContainer');
       const meterLabel = document.getElementById('whisperAudioMeterLabel');
       const statusEl = document.getElementById('whisperMicStatus');
+      const player = document.getElementById('whisperAudioPlayer');
 
       if (!isWhisperRecording) return;
       isWhisperRecording = false;
-      clearInterval(whisperMicTimerInterval);
+
+      if (whisperMicTimerInterval) clearInterval(whisperMicTimerInterval);
+      if (whisperNativeMicInterval) clearInterval(whisperNativeMicInterval);
       if (whisperAudioAnimFrame) cancelAnimationFrame(whisperAudioAnimFrame);
 
       if (btn) btn.classList.remove('recording');
@@ -5698,7 +5769,37 @@ class InferenceStudioWebview {
       if (meterLabel) meterLabel.style.display = 'none';
       if (statusEl) statusEl.textContent = 'Processing recorded speech...';
 
-      // 1. If Web Audio API was used, build authentic 16kHz PCM WAV
+      // 1. If Native Hardware Mic was used
+      if (whisperMicEngine === 'native') {
+        try {
+          const base = getBackendUrl();
+          const stopRes = await fetch(base + '/api/whisper/mic/stop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+          });
+          const stopData = await stopRes.json();
+          if (stopRes.ok && stopData.status === 'ok') {
+            whisperRecordedBase64 = stopData.audio_base64;
+            whisperSelectedAudioPath = stopData.audio_file;
+            if (player) {
+              player.src = stopData.audio_base64 || (base + stopData.audio_url);
+            }
+            const dur = stopData.duration_seconds || whisperMicSeconds;
+            if (statusEl) statusEl.textContent = 'Voice note recorded (' + dur + 's). Ready to transcribe.';
+            showToast('Microphone recording captured (' + dur + 's)! Click "Transcribe Audio" below.');
+            if (whisperRecordingResolve) whisperRecordingResolve(whisperRecordedBase64);
+            return;
+          } else {
+            throw new Error(stopData.message || 'Stop failed');
+          }
+        } catch (stopErr) {
+          console.error('Native mic stop error:', stopErr);
+          if (statusEl) statusEl.textContent = 'Error finalizing native recording: ' + stopErr.message;
+        }
+      }
+
+      // 2. If Web Audio API was used, build authentic 16kHz PCM WAV
       if (whisperAudioContext && whisperPcmBuffers.length > 0) {
         try {
           const totalLength = whisperPcmBuffers.reduce((acc, b) => acc + b.length, 0);
@@ -5772,7 +5873,7 @@ class InferenceStudioWebview {
         await new Promise(r => setTimeout(r, 250));
       }
 
-      if (whisperInputMode === 'mic' && !whisperRecordedBase64) {
+      if (whisperInputMode === 'mic' && !whisperRecordedBase64 && !whisperSelectedAudioPath) {
         showToast('No microphone audio found. Please click "Record from Microphone", speak, and then click "Stop Recording".', true);
         const statusEl = document.getElementById('whisperMicStatus');
         if (statusEl) statusEl.textContent = 'Please record your voice first before clicking Transcribe Audio.';
@@ -5793,7 +5894,19 @@ class InferenceStudioWebview {
         const base = getBackendUrl();
         let response = null;
 
-        if (whisperSelectedAudioPath) {
+        if (whisperInputMode === 'mic' && (whisperRecordedBase64 || whisperSelectedAudioPath)) {
+          response = await fetch(base + '/api/whisper/transcribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              audio_path: whisperSelectedAudioPath,
+              audio_base64: whisperRecordedBase64,
+              model_size: modelSize,
+              task: task,
+              language: (lang !== 'auto') ? lang : null
+            })
+          });
+        } else if (whisperSelectedAudioPath) {
           response = await fetch(base + '/api/whisper/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

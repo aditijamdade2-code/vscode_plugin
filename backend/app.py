@@ -1488,6 +1488,154 @@ def api_whisper_samples():
     return jsonify({"samples": samples})
 
 
+class NativeAudioRecorder:
+    def __init__(self):
+        self.is_recording = False
+        self.stream = None
+        self.frames = []
+        self.lock = threading.Lock()
+        self.start_time = 0.0
+        self.current_level = 0
+        self.sample_rate = 16000
+
+    def start(self):
+        with self.lock:
+            if self.is_recording:
+                return False, "Already recording"
+            self.frames = []
+            self.current_level = 0
+            self.start_time = time.time()
+
+            try:
+                import sounddevice as sd
+                def callback(indata, frame_count, time_info, status):
+                    if not self.is_recording:
+                        return
+                    self.frames.append(indata.copy())
+                    try:
+                        peak = float(np.max(np.abs(indata)))
+                        # Scale peak to 0-100%
+                        self.current_level = min(100, int((peak / 32768.0) * 350))
+                    except Exception:
+                        pass
+
+                self.stream = sd.InputStream(
+                    samplerate=self.sample_rate,
+                    channels=1,
+                    dtype='int16',
+                    callback=callback
+                )
+                self.stream.start()
+                self.is_recording = True
+                return True, "Recording started"
+            except Exception as e:
+                self.is_recording = False
+                self.stream = None
+                return False, str(e)
+
+    def stop(self):
+        with self.lock:
+            if not self.is_recording:
+                return None, None, None, 0.0, "Not recording"
+            self.is_recording = False
+            duration = max(0.1, time.time() - self.start_time)
+            if self.stream:
+                try:
+                    self.stream.stop()
+                    self.stream.close()
+                except Exception:
+                    pass
+                self.stream = None
+
+            if not self.frames:
+                return None, None, None, 0.0, "No audio data captured"
+
+            try:
+                import wave
+                audio_data = np.concatenate(self.frames, axis=0)
+                filename = f"mic_{uuid.uuid4().hex[:8]}.wav"
+                filepath = os.path.join(USER_UPLOADS_DIR, filename)
+                with wave.open(filepath, "wb") as wf:
+                    wf.setnchannels(1)
+                    wf.setsampwidth(2)
+                    wf.setframerate(self.sample_rate)
+                    wf.writeframes(audio_data.tobytes())
+
+                with open(filepath, "rb") as f:
+                    b64 = "data:audio/wav;base64," + base64.b64encode(f.read()).decode("ascii")
+
+                return filepath, filename, b64, duration, "OK"
+            except Exception as e:
+                return None, None, None, 0.0, f"Failed to save audio: {e}"
+
+    def get_status(self):
+        with self.lock:
+            dur = (time.time() - self.start_time) if self.is_recording else 0.0
+            return {
+                "is_recording": self.is_recording,
+                "duration_seconds": round(dur, 1),
+                "level_percent": self.current_level if self.is_recording else 0
+            }
+
+native_mic_recorder = NativeAudioRecorder()
+
+
+@app.route("/api/whisper/mic/devices", methods=["GET", "OPTIONS"])
+def api_whisper_mic_devices():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    try:
+        import sounddevice as sd
+        devices = []
+        host_devs = sd.query_devices()
+        default_in = sd.default.device[0] if hasattr(sd, 'default') else 0
+        for idx, dev in enumerate(host_devs):
+            if dev.get('max_input_channels', 0) > 0:
+                devices.append({
+                    "id": idx,
+                    "name": dev.get("name", f"Microphone {idx}"),
+                    "channels": dev.get("max_input_channels", 1),
+                    "is_default": (idx == default_in)
+                })
+        return jsonify({"status": "ok", "devices": devices})
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e), "devices": []})
+
+
+@app.route("/api/whisper/mic/start", methods=["POST", "OPTIONS"])
+def api_whisper_mic_start():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    ok, msg = native_mic_recorder.start()
+    if not ok:
+        return jsonify({"status": "error", "message": msg}), 400
+    return jsonify({"status": "ok", "message": msg})
+
+
+@app.route("/api/whisper/mic/status", methods=["GET", "OPTIONS"])
+def api_whisper_mic_status():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    return jsonify(native_mic_recorder.get_status())
+
+
+@app.route("/api/whisper/mic/stop", methods=["POST", "OPTIONS"])
+def api_whisper_mic_stop():
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    filepath, filename, b64, duration, msg = native_mic_recorder.stop()
+    if not filepath:
+        return jsonify({"status": "error", "message": msg}), 400
+    return jsonify({
+        "status": "ok",
+        "audio_file": filename,
+        "audio_url": f"/static/user_uploads/{filename}",
+        "audio_base64": b64,
+        "duration_seconds": round(duration, 2),
+        "message": msg
+    })
+
+
 @app.route("/api/whisper/transcribe", methods=["POST", "OPTIONS"])
 def api_whisper_transcribe():
     """
@@ -1550,11 +1698,16 @@ def api_whisper_transcribe():
                     audio_file_path = raw_path
                     audio_url = f"/static/{os.path.basename(raw_path)}"
                 else:
-                    clean_rel = raw_path.lstrip("/\\")
-                    cand = os.path.join(os.path.dirname(__file__), "static", clean_rel)
-                    if os.path.exists(cand):
-                        audio_file_path = cand
-                        audio_url = "/" + clean_rel.replace("\\", "/")
+                    cand_upload = os.path.join(USER_UPLOADS_DIR, os.path.basename(raw_path))
+                    if os.path.exists(cand_upload):
+                        audio_file_path = cand_upload
+                        audio_url = f"/static/user_uploads/{os.path.basename(raw_path)}"
+                    else:
+                        clean_rel = raw_path.lstrip("/\\")
+                        cand = os.path.join(os.path.dirname(__file__), "static", clean_rel)
+                        if os.path.exists(cand):
+                            audio_file_path = cand
+                            audio_url = "/" + clean_rel.replace("\\", "/")
 
             b64_audio = data.get("audio_base64") or data.get("audio")
             if not audio_file_path and b64_audio:
