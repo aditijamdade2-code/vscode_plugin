@@ -9,7 +9,7 @@ class InferenceStudioWebview {
     _panel;
     _extensionUri;
     _disposables = [];
-    static createOrShow(extensionUri, initialImagePath, initialTab = 'dashboard', initialDatasetPath, forceNew = false) {
+    static createOrShow(extensionUri, initialImagePath, initialTab = 'image', initialDatasetPath, forceNew = false) {
         const column = vscode.window.activeTextEditor
             ? vscode.window.activeTextEditor.viewColumn
             : undefined;
@@ -37,7 +37,7 @@ class InferenceStudioWebview {
         InferenceStudioWebview.panels.add(studio);
         InferenceStudioWebview.currentPanel = studio;
     }
-    constructor(panel, extensionUri, initialImagePath, initialTab = 'dashboard', initialDatasetPath) {
+    constructor(panel, extensionUri, initialImagePath, initialTab = 'image', initialDatasetPath) {
         this._panel = panel;
         this._extensionUri = extensionUri;
         this._panel.onDidDispose(() => {
@@ -205,7 +205,7 @@ class InferenceStudioWebview {
             }
         }
     }
-    static getHtml(initialTab = 'dashboard', initialDatasetPath = '') {
+    static getHtml(initialTab = 'image', initialDatasetPath = '') {
         const configuredBaseUrl = apiClient_1.LyraApiClient.getBaseUrl();
         return `<!DOCTYPE html>
 <html lang="en">
@@ -1766,8 +1766,8 @@ class InferenceStudioWebview {
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
         <span>Live Webcam & MOT</span>
       </button>
-<!-- NON-YOLO SIDEBAR MODULES (OCR, WHISPER, LLM, ARENA, STUDIOS) (COMMENTED OUT FOR NOW)
-<button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+
+      <button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
         <span>Table OCR Studio</span>
       </button>
@@ -1826,16 +1826,18 @@ class InferenceStudioWebview {
         <span>Speech Studio (Whisper)</span>
       </button>
 
+      <!-- LLM Reasoning Tab (Commented Out)
       <button class="sidebar-item" id="sideNavLlm" onclick="switchTab('llm')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
         <span>LLM Reasoning</span>
       </button>
+      -->
 
       <button class="sidebar-item" id="sideNavArena" onclick="switchTab('arena')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
         <span>Model Arena & Benchmark</span>
       </button>
--->
+
     </div>
 
     <!-- Sidebar Footer -->
@@ -1853,43 +1855,8 @@ class InferenceStudioWebview {
   <!-- MAIN APPLICATION VIEWPORT -->
   <main class="lyra-main-viewport" style="flex:1; height:100vh; overflow-y:auto; display:flex; flex-direction:column; padding:18px 24px; gap:16px;">
 
-  <!-- Top Sticky Navigation & Global Studio Tabs Header -->
-  <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:rgba(15,23,42,0.85); border:1px solid rgba(148,163,184,0.14); border-radius:10px; backdrop-filter:blur(12px); position:sticky; top:0; z-index:100; flex-wrap:wrap; gap:10px;">
-    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-      <span id="topBarActiveTitle" style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:-0.3px;">Overview Dashboard</span>
-      <span class="badge-pill" id="cpuSpecsBadge">Hardware Engine Initializing...</span>
-      
-      <!-- Segmented Navigation Tabs -->
-      <div class="header-tabs" style="display:flex; gap:3px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(148,163,184,0.18); overflow-x:auto;">
-        <button type="button" class="tab-btn active" id="tabDashBtn" onclick="switchTab('dashboard')">Dashboard</button>
-        <button type="button" class="tab-btn" id="tabTrainBtn" onclick="switchTab('train')">Train Model</button>
-        <button type="button" class="tab-btn" id="tabImageBtn" onclick="switchTab('image')">Inference Studio</button>
-        <button type="button" class="tab-btn" id="tabWebcamBtn" onclick="switchTab('webcam')">Live Webcam</button>
-        <button type="button" class="tab-btn" id="tabOcrBtn" onclick="switchTab('ocr')">Table OCR</button>
-        <button type="button" class="tab-btn" id="tabWhisperBtn" onclick="switchTab('whisper')">Whisper Speech</button>
-        <button type="button" class="tab-btn" id="tabLlmBtn" onclick="switchTab('llm')">LLM Reasoning</button>
-        <button type="button" class="tab-btn" id="tabArenaBtn" onclick="switchTab('arena')">Model Arena</button>
-        <button type="button" class="tab-btn" id="tabMulticamBtn" onclick="switchTab('multicam')">Multi-Camera</button>
-      </div>
-    </div>
-
-    <!-- Backend Connection Config & Real-Time Hardware Telemetry -->
-    <div class="header-actions" style="display:flex; align-items:center; gap:8px;">
-      <span class="status-dot" id="statusDot" title="Backend Status"></span>
-      <input type="text" id="backendUrl" class="input-backend" value="${configuredBaseUrl}" placeholder="http://127.0.0.1:8000" onchange="syncBackendUrl(this.value)" style="width:150px;" />
-      <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
-      <button id="telemetryBadgeBtn" class="btn-secondary" onclick="openTelemetryModal()" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View Real-Time Hardware Telemetry & Throttle Diagnostics">
-        <span id="telemetryCpuText">CPU: --%</span>
-        <span style="opacity: 0.4;">|</span>
-        <span id="telemetryRamText">RAM: --%</span>
-        <span id="telemetryGpuSpan" style="display:none;"><span style="opacity: 0.4;">|</span> <span id="telemetryGpuText">GPU</span></span>
-      </button>
-    </div>
-  </header>
-
-
   <!-- DASHBOARD TAB SECTION (lyra.arenesha.ai/dashboard aesthetic) -->
-  <div id="dashboardTabSection" style="${initialTab === 'dashboard' ? 'display:flex; flex-direction:column; gap:16px;' : 'display:none;'}">
+  <div id="dashboardTabSection" style="display:flex; flex-direction:column; gap:16px;">
     
     <!-- Top Overview Header -->
     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
@@ -2079,14 +2046,12 @@ class InferenceStudioWebview {
           </select>
         </div>
         <div style="display:flex; gap:8px; align-self:flex-end;">
-          <!--
           <button onclick="openValidationAnalyticsModal()" class="btn-primary" style="padding:7px 16px; font-size:0.78rem; font-weight:800; background:linear-gradient(135deg, #6366f1 0%, #4f46e5 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
             Validate Model & View Confusion Matrix
           </button>
           <button onclick="openBenchmarkModal()" class="btn-secondary" style="padding:7px 14px; font-size:0.75rem; font-weight:700; color:#C084FC; border-color:rgba(192,132,252,0.4);">
             Model Arena Battle
           </button>
-          -->
         </div>
       </div>
     </div>
@@ -2149,10 +2114,29 @@ class InferenceStudioWebview {
 
 
 
-  
+  <!-- Top Navigation Header -->
+  <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:rgba(15,23,42,0.7); border-bottom:1px solid rgba(148,163,184,0.12); backdrop-filter:blur(10px); z-index:10; border-radius:8px;">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span id="topBarActiveTitle" style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:-0.3px;">Inference Studio</span>
+      <span class="badge-pill" id="cpuSpecsBadge">Hardware Engine Initializing...</span>
+    </div>
+
+    <!-- Backend Connection Config & Real-Time Hardware Telemetry -->
+    <div class="header-actions" style="display:flex; align-items:center; gap:8px;">
+      <span class="status-dot" id="statusDot" title="Backend Status"></span>
+      <input type="text" id="backendUrl" class="input-backend" value="${configuredBaseUrl}" placeholder="http://127.0.0.1:8000" onchange="syncBackendUrl(this.value)" />
+      <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
+      <button id="telemetryBadgeBtn" class="btn-secondary" onclick="openTelemetryModal()" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View Real-Time Hardware Telemetry & Throttle Diagnostics">
+        <span id="telemetryCpuText">CPU: --%</span>
+        <span style="opacity: 0.4;">|</span>
+        <span id="telemetryRamText">RAM: --%</span>
+        <span id="telemetryGpuSpan" style="display:none;"><span style="opacity: 0.4;">|</span> <span id="telemetryGpuText">GPU</span></span>
+      </button>
+    </div>
+  </header>
 
   <!-- TAB 1: IMAGE INFERENCE -->
-  <div id="imageTabSection" class="main-grid" style="${initialTab === 'image' ? '' : 'display:none;'}">
+  <div id="imageTabSection" class="main-grid" style="\${initialTab === 'image' ? '' : 'display:none;'}">
     <div class="panel">
       <div class="panel-title">
         <span>Inference Controls</span>
@@ -2358,7 +2342,7 @@ class InferenceStudioWebview {
   </div>
 
   <!-- TAB 2: LIVE WEBCAM STREAM -->
-  <div id="webcamTabSection" class="main-grid" style="${initialTab === 'webcam' ? '' : 'display:none;'}">
+  <div id="webcamTabSection" class="main-grid" style="\${initialTab === 'webcam' ? '' : 'display:none;'}">
     <div class="panel">
       <div class="panel-title">
         <span>Webcam Controls</span>
@@ -2538,7 +2522,7 @@ class InferenceStudioWebview {
   </div>
 
   <!-- TAB 3: CPU MODEL TRAINING (DUAL INPUT: ZIP & PATH) -->
-  <div id="trainTabSection" class="main-grid" style="${initialTab === 'train' ? '' : 'display:none;'}">
+  <div id="trainTabSection" class="main-grid" style="\${initialTab === 'train' ? '' : 'display:none;'}">
     <div class="panel">
       <div class="panel-title">
         <span>Training Setup</span>
@@ -3040,10 +3024,6 @@ class InferenceStudioWebview {
         <!-- Mode 3: Live Microphone Recording -->
         <div id="whisperMicSection" style="display:none;">
           <div style="text-align:center; padding:10px 6px;">
-            <div style="display:flex; justify-content:center; align-items:center; gap:6px; margin-bottom:8px;">
-              <span style="font-size:0.65rem; color:#94A3B8;">Audio Capture Engine:</span>
-              <span id="whisperMicEngineBadge" style="font-size:0.65rem; font-weight:700; background:rgba(56,189,248,0.15); border:1px solid #38BDF8; color:#38BDF8; padding:2px 8px; border-radius:12px;">Native Edge Hardware (Realtek)</span>
-            </div>
             <button type="button" id="whisperMicBtn" class="whisper-mic-btn" onclick="toggleWhisperRecording()">
               <span id="whisperMicIcon" style="display:inline-block; width:10px; height:10px; border-radius:50%; background:#EF4444;"></span>
               <span id="whisperMicBtnText">Record from Microphone</span>
@@ -3051,11 +3031,6 @@ class InferenceStudioWebview {
             <div id="whisperMicTimer" style="font-size:0.85rem; font-family:var(--font-mono); font-weight:700; color:#F8FAFC; margin-top:8px; display:none;">
               00:00
             </div>
-            <!-- Live Audio VU Volume Level Bar -->
-            <div id="whisperAudioMeterContainer" style="display:none; width:100%; max-width:240px; margin:8px auto 0; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.25); border-radius:20px; height:8px; overflow:hidden; position:relative;">
-              <div id="whisperAudioMeterBar" style="width:0%; height:100%; background:linear-gradient(90deg, #10B981 0%, #38BDF8 70%, #F59E0B 100%); transition:width 0.05s ease; border-radius:20px;"></div>
-            </div>
-            <div id="whisperAudioMeterLabel" style="display:none; font-size:0.65rem; color:#38BDF8; margin-top:3px; font-weight:600;">Live Mic Input: <span id="whisperAudioMeterText">Listening...</span></div>
             <div id="whisperMicStatus" style="font-size:0.7rem; color:#94A3B8; margin-top:4px;">
               Click button to begin voice recording
             </div>
@@ -3238,13 +3213,15 @@ class InferenceStudioWebview {
 
   </div>
 
-  <!-- TAB 6: LLM REASONING & CODE INTELLIGENCE STUDIO -->
-  <div id="llmTabSection" class="main-grid" style="${initialTab === 'llm' ? '' : 'display:none;'}">
+  <!-- ========================================================
+       TAB 6: LLM REASONING & CODE INTELLIGENCE STUDIO (COMMENTED OUT)
+  ========================================================
+  <div id="llmTabSection" class="main-grid" style="\${initialTab === 'llm' ? '' : 'display:none;'}">
     
-    <!-- LEFT PANEL: Model, Presets, Hyperparameters & Prompt -->
+    <!- - LEFT PANEL: Model, Presets, Hyperparameters & Prompt - ->
     <div class="glass-panel" style="padding:16px;">
       
-      <!-- Section Header -->
+      <!- - Section Header - ->
       <div style="margin-bottom:12px; border-bottom:1px solid rgba(95,185,221,0.12); padding-bottom:8px;">
         <span class="llm-step-badge">NEURAL LLM REASONING</span>
         <h2 style="font-size:1.05rem; font-weight:800; color:#F8FAFC; margin:4px 0 2px 0;">Local Intelligence & Code Engine</h2>
@@ -3253,7 +3230,7 @@ class InferenceStudioWebview {
         </p>
       </div>
 
-      <!-- Cross-Tab Ingestion Pipeline Banner -->
+      <!- - Cross-Tab Ingestion Pipeline Banner - ->
       <div id="llmPipelineSourceBanner" style="display:none; margin-bottom:12px; background:linear-gradient(135deg, rgba(167,139,250,0.18) 0%, rgba(56,189,248,0.15) 100%); border:1px solid rgba(167,139,250,0.45); border-radius:8px; padding:8px 12px; align-items:center; justify-content:space-between; box-shadow:0 2px 10px rgba(139,92,246,0.2);">
         <div style="display:flex; align-items:center; gap:8px;">
           <span style="font-size:0.65rem; font-weight:800; background:#8B5CF6; color:#FFF; padding:2px 8px; border-radius:4px; letter-spacing:0.04em; text-transform:uppercase;">Pipeline Ingestion</span>
@@ -3262,7 +3239,7 @@ class InferenceStudioWebview {
         <button type="button" onclick="document.getElementById('llmPipelineSourceBanner').style.display='none'" style="background:transparent; border:none; color:#94A3B8; cursor:pointer; font-size:0.85rem; font-weight:700; line-height:1; padding:2px 6px;" title="Dismiss banner">X</button>
       </div>
 
-      <!-- Step 1: Model Architecture & Accelerator -->
+      <!- - Step 1: Model Architecture & Accelerator - ->
       <div class="llm-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 1: Model & Hardware</span>
@@ -3289,7 +3266,7 @@ class InferenceStudioWebview {
         </div>
       </div>
 
-      <!-- Step 2: Task Persona & Prompt Presets -->
+      <!- - Step 2: Task Persona & Prompt Presets - ->
       <div class="llm-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 2: Task Persona & Presets</span>
@@ -3308,14 +3285,14 @@ class InferenceStudioWebview {
           </select>
         </div>
 
-        <!-- System Persona Input (Collapsible) -->
+        <!- - System Persona Input (Collapsible) - ->
         <details style="margin-top:6px; font-size:0.72rem; color:#94A3B8;">
           <summary style="cursor:pointer; color:#38BDF8; font-weight:700; user-select:none;">System Persona & Instructions</summary>
           <textarea id="llmSystemPrompt" rows="2" style="width:100%; margin-top:6px; background:#070916; border:1px solid rgba(95,185,221,0.2); border-radius:6px; color:#E2E8F0; font-size:0.72rem; padding:6px; resize:vertical; font-family:inherit;">You are Lyra, an expert AI software and machine learning assistant for computer vision, table intelligence, speech recognition, and edge AI. Answer technical queries concisely and use Markdown for code snippets.</textarea>
         </details>
       </div>
 
-      <!-- Step 3: Hyperparameter Controls -->
+      <!- - Step 3: Hyperparameter Controls - ->
       <div class="llm-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 3: Inference Hyperparameters</span>
@@ -3348,7 +3325,7 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Pre-Flight Latency & Memory Footprint Card -->
+        <!- - Pre-Flight Latency & Memory Footprint Card - ->
         <div id="llmPreflightCard" class="preflight-card fit" style="margin-top:10px; margin-bottom:2px;">
           <div class="preflight-header" style="margin-bottom:6px;">
             <div class="preflight-title">
@@ -3372,14 +3349,14 @@ class InferenceStudioWebview {
         </div>
       </div>
 
-      <!-- Step 4: Attach Code or Document Context -->
+      <!- - Step 4: Attach Code or Document Context - ->
       <div class="llm-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 4: Attach File / Document Context</span>
           <span style="font-size:0.65rem; color:#38BDF8; font-family:var(--font-mono);">PY / YAML / JSON / TXT / MD</span>
         </div>
 
-        <!-- Dropzone / File Picker -->
+        <!- - Dropzone / File Picker - ->
         <div id="llmFileDropZone" class="llm-file-dropzone" onclick="triggerLlmFileSelect()">
           <input type="file" id="llmFileInput" accept=".py,.yaml,.yml,.json,.txt,.md,.csv,.ts,.js,.cpp,.c,.h,.cu,.sh,.bat,.log,.sql" style="display:none;" onchange="handleLlmFileSelect(event)" />
           <div style="font-size:0.82rem; font-weight:700; color:#E2E8F0; margin-bottom:3px;">
@@ -3396,7 +3373,7 @@ class InferenceStudioWebview {
           </button>
         </div>
 
-        <!-- Selected File Info Card -->
+        <!- - Selected File Info Card - ->
         <div id="llmSelectedFileInfo" style="display:none; background:linear-gradient(135deg, rgba(6,182,212,0.12) 0%, rgba(37,99,235,0.12) 100%); border:1px solid rgba(6,182,212,0.35); border-radius:8px; padding:8px 10px; margin-bottom:4px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
@@ -3407,7 +3384,7 @@ class InferenceStudioWebview {
             <button type="button" onclick="clearLlmSelectedFile()" style="background:transparent; border:none; color:#EF4444; font-size:0.85rem; cursor:pointer; font-weight:800; padding:0 4px;" title="Remove attached file">X</button>
           </div>
 
-          <!-- Quick Action Chips for Attached File -->
+          <!- - Quick Action Chips for Attached File - ->
           <div style="margin-top:8px; display:flex; flex-wrap:wrap; gap:4px;" id="llmFileActionChips">
             <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('explain')">Explain Architecture</button>
             <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('bugs')">Find Bugs & Issues</button>
@@ -3415,7 +3392,7 @@ class InferenceStudioWebview {
             <button type="button" class="ocr-tab-btn-pill" style="font-size:0.65rem; padding:2px 8px;" onclick="applyFileAction('docstrings')">Add Comments & Types</button>
           </div>
 
-          <!-- Collapsible File Content Preview -->
+          <!- - Collapsible File Content Preview - ->
           <details style="margin-top:6px; font-size:0.7rem; color:#94A3B8;">
             <summary style="cursor:pointer; color:#38BDF8; font-weight:700;">Preview Content (<span id="llmFileLineCount">0 lines</span>)</summary>
             <pre id="llmFilePreviewPre" style="max-height:130px; overflow:auto; margin-top:4px; padding:6px; background:#050711; border:1px solid rgba(95,185,221,0.2); border-radius:4px; font-family:var(--font-mono); font-size:0.7rem; color:#E2E8F0; white-space:pre;"></pre>
@@ -3423,7 +3400,7 @@ class InferenceStudioWebview {
         </div>
       </div>
 
-      <!-- Step 5: Prompt Input & Reasoning Query -->
+      <!- - Step 5: Prompt Input & Reasoning Query - ->
       <div class="llm-card" style="margin-bottom:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 5: Prompt & Reasoning Query</span>
@@ -3439,7 +3416,7 @@ class InferenceStudioWebview {
           <textarea id="llmCodeInput" rows="3" placeholder="# Paste code here to analyze, explain, or refactor..." style="width:100%; background:#050711; border:1px solid rgba(167,139,250,0.3); border-radius:6px; color:#A78BFA; font-family:var(--font-mono); font-size:0.75rem; padding:6px 8px; resize:vertical;"></textarea>
         </div>
 
-        <!-- Action Buttons -->
+        <!- - Action Buttons - ->
         <div style="display:flex; gap:8px;">
           <button type="button" id="llmGenerateBtn" class="btn-primary" onclick="generateLlmReasoning()" style="flex:1; height:38px; font-size:0.82rem; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px;">
             <span id="llmGenerateBtnText">Generate Reasoning</span>
@@ -3450,7 +3427,7 @@ class InferenceStudioWebview {
           </button>
         </div>
 
-        <!-- Status msg -->
+        <!- - Status msg - ->
         <div id="llmStatusMsg" style="font-size:0.72rem; color:#94A3B8; text-align:center; margin-top:8px;">
           Engine ready. TinyLlama-1.1B offline weights cached locally.
         </div>
@@ -3458,10 +3435,10 @@ class InferenceStudioWebview {
 
     </div>
 
-    <!-- RIGHT PANEL: Reasoning Output, Sub-Views & Metrics HUD -->
+    <!- - RIGHT PANEL: Reasoning Output, Sub-Views & Metrics HUD - ->
     <div class="glass-panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
       
-      <!-- Top Metrics HUD -->
+      <!- - Top Metrics HUD - ->
       <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom:0; gap:10px;">
         <div class="ocr-stat-card">
           <div class="stat-label">Tokens Generated</div>
@@ -3481,10 +3458,10 @@ class InferenceStudioWebview {
         </div>
       </div>
 
-      <!-- Action Toolbar (Sub-view Switcher & Exports) -->
+      <!- - Action Toolbar (Sub-view Switcher & Exports) - ->
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
         
-        <!-- Sub-view switcher -->
+        <!- - Sub-view switcher - ->
         <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
           <button type="button" id="llmSubViewReasoningBtn" class="ocr-tab-btn-pill active" onclick="switchLlmSubView('reasoning')">
             Formatted Reasoning
@@ -3497,7 +3474,7 @@ class InferenceStudioWebview {
           </button>
         </div>
 
-        <!-- Export Action Buttons -->
+        <!- - Export Action Buttons - ->
         <div style="display:flex; gap:6px;">
           <button type="button" class="ocr-export-btn" onclick="copyLlmResponse()" title="Copy Formatted Response">
             Copy Response
@@ -3514,10 +3491,10 @@ class InferenceStudioWebview {
         </div>
       </div>
 
-      <!-- Main Display Area (Scrollable) -->
+      <!- - Main Display Area (Scrollable) - ->
       <div style="flex:1; min-height:440px; background:linear-gradient(180deg, #070A18 0%, #0A0D1F 100%); border-radius:10px; border:1px solid rgba(95,185,221,0.18); overflow:auto; position:relative; padding:14px; box-shadow:inset 0 2px 12px rgba(0,0,0,0.5);">
         
-        <!-- View 1: Formatted Reasoning -->
+        <!- - View 1: Formatted Reasoning - ->
         <div id="llmReasoningView" style="display:block; width:100%;">
           <div id="llmPlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
             No reasoning response generated yet. Select a task preset or type a question, then click "Generate Reasoning".
@@ -3525,7 +3502,7 @@ class InferenceStudioWebview {
           <div id="llmReasoningContent" style="display:none; color:#F1F5F9; font-size:0.88rem; line-height:1.65;"></div>
         </div>
 
-        <!-- View 2: Multi-Turn Conversation History -->
+        <!- - View 2: Multi-Turn Conversation History - ->
         <div id="llmHistoryView" style="display:none; width:100%;">
           <div id="llmHistoryEmpty" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
             No message history yet. Submit queries on the left to start a session.
@@ -3533,7 +3510,7 @@ class InferenceStudioWebview {
           <div id="llmHistoryContainer" style="display:none; flex-direction:column; gap:10px;"></div>
         </div>
 
-        <!-- View 3: Raw JSON -->
+        <!- - View 3: Raw JSON - ->
         <div id="llmJsonView" style="display:none;">
           <textarea id="llmJsonTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
         </div>
@@ -3543,9 +3520,10 @@ class InferenceStudioWebview {
     </div>
 
   </div>
+  ======================================================== -->
 
   <!-- TAB 7: MODEL ARENA & BENCHMARK -->
-  <div id="arenaTabSection" class="main-grid" style="${initialTab === 'arena' ? '' : 'display:none;'}">
+  <div id="arenaTabSection" class="main-grid" style="\${initialTab === 'arena' ? '' : 'display:none;'}">
     
     <!-- Left Column: Controls & Head-to-Head Config -->
     <div class="panel">
@@ -3776,7 +3754,7 @@ class InferenceStudioWebview {
   </div>
 
   <!-- TAB 8: MULTI-CAMERA RTSP STREAM MANAGEMENT HUB (PHASE 11) -->
-  <div id="multicamTabSection" style="${initialTab === 'multicam' ? '' : 'display:none;'} padding:16px 20px; max-width:1440px; margin:0 auto;">
+  <div id="multicamTabSection" style="\${initialTab === 'multicam' ? '' : 'display:none;'} padding:16px 20px; max-width:1440px; margin:0 auto;">
     
     <!-- Top Global Metrics & Stream Controls Bar -->
     <div style="background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.25); border-radius:10px; padding:14px 18px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; backdrop-filter:blur(10px);">
@@ -3882,10 +3860,10 @@ class InferenceStudioWebview {
       const urlInput = document.getElementById('backendUrl');
       const dashInput = document.getElementById('backendUrlDash');
       const val = (urlInput && urlInput.value.trim()) || (dashInput && dashInput.value.trim()) || '';
-      if (val) return val.replace(new RegExp('/+$'), "");
+      if (val) return val.replace(/\\/+$/, "");
       const origin = (window.location && window.location.origin) ? window.location.origin : '';
       if (origin && !origin.startsWith('vscode-webview') && origin !== 'null') {
-        return origin.replace(new RegExp('/+$'), "");
+        return origin.replace(/\\/+$/, "");
       }
       return 'http://127.0.0.1:8000';
     }
@@ -4524,39 +4502,8 @@ class InferenceStudioWebview {
         titleEl.textContent = titles[tab];
       }
 
-            // Update top header tabs active states
-      document.querySelectorAll('.tab-btn').forEach(function(el) { el.classList.remove('active'); });
-      const headerTabMap = {
-        'dashboard': 'tabDashBtn',
-        'train': 'tabTrainBtn',
-        'image': 'tabImageBtn',
-        'webcam': 'tabWebcamBtn',
-        'ocr': 'tabOcrBtn',
-        'whisper': 'tabWhisperBtn',
-        'llm': 'tabLlmBtn',
-        'arena': 'tabArenaBtn',
-        'multicam': 'tabMulticamBtn'
-      };
-      if (headerTabMap[tab]) {
-        document.getElementById(headerTabMap[tab])?.classList.add('active');
-      }
-
       // Update sidebar active states
       document.querySelectorAll('.sidebar-item').forEach(function(el) { el.classList.remove('active'); });
-      const sideNavMap = {
-        'dashboard': 'sideNavDash',
-        'train': 'sideNavTrain',
-        'image': 'sideNavInference',
-        'webcam': 'sideNavWebcam',
-        'ocr': 'sideNavOcr',
-        'whisper': 'sideNavWhisper',
-        'llm': 'sideNavLlm',
-        'arena': 'sideNavArena',
-        'multicam': 'sideNavMulticam'
-      };
-      if (sideNavMap[tab]) {
-        document.getElementById(sideNavMap[tab])?.classList.add('active');
-      }
 
       if (tab === 'dashboard') {
         if (dashSec) dashSec.style.display = 'flex';
@@ -5452,17 +5399,6 @@ class InferenceStudioWebview {
     let whisperMicTimerInterval = null;
     let whisperMicSeconds = 0;
     let whisperRecordedBase64 = null;
-    let whisperAudioContext = null;
-    let whisperMediaStream = null;
-    let whisperAudioProcessor = null;
-    let whisperAudioSource = null;
-    let whisperAudioAnalyser = null;
-    let whisperAudioAnimFrame = null;
-    let whisperPcmBuffers = [];
-    let whisperRecordingPromise = null;
-    let whisperRecordingResolve = null;
-    let whisperNativeMicInterval = null;
-    let whisperMicEngine = 'native';
 
     function setWhisperInputMode(mode) {
       whisperInputMode = mode;
@@ -5554,388 +5490,81 @@ class InferenceStudioWebview {
       showToast('Selected sample: ' + sampleId);
     }
 
-    // Helper: Encode raw 16kHz Float32Array PCM samples into authentic 16-bit PCM WAV Blob
-    function encodePcmToWavBlob(samples, sampleRate = 16000) {
-      const buffer = new ArrayBuffer(44 + samples.length * 2);
-      const view = new DataView(buffer);
-
-      function writeString(v, offset, str) {
-        for (let i = 0; i < str.length; i++) {
-          v.setUint8(offset + i, str.charCodeAt(i));
-        }
-      }
-
-      writeString(view, 0, 'RIFF');
-      view.setUint32(4, 36 + samples.length * 2, true);
-      writeString(view, 8, 'WAVE');
-      writeString(view, 12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true);
-      view.setUint16(22, 1, true);
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeString(view, 36, 'data');
-      view.setUint32(40, samples.length * 2, true);
-
-      let offset = 44;
-      for (let i = 0; i < samples.length; i++, offset += 2) {
-        const s = Math.max(-1, Math.min(1, samples[i]));
-        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
-      }
-
-      return new Blob([view], { type: 'audio/wav' });
-    }
-
     async function toggleWhisperRecording() {
-      if (!isWhisperRecording) {
-        await startWhisperRecording();
-      } else {
-        await stopWhisperRecording();
-      }
-    }
-
-    async function startWhisperRecording() {
       const btn = document.getElementById('whisperMicBtn');
       const btnText = document.getElementById('whisperMicBtnText');
       const micIcon = document.getElementById('whisperMicIcon');
       const timerEl = document.getElementById('whisperMicTimer');
       const statusEl = document.getElementById('whisperMicStatus');
-      const meterContainer = document.getElementById('whisperAudioMeterContainer');
-      const meterBar = document.getElementById('whisperAudioMeterBar');
-      const meterLabel = document.getElementById('whisperAudioMeterLabel');
-      const meterText = document.getElementById('whisperAudioMeterText');
-      const engineBadge = document.getElementById('whisperMicEngineBadge');
 
-      const isVsCodeEnv = (typeof acquireVsCodeApi === 'function') || (window.location.protocol === 'vscode-webview:');
-
-      // 1. Prefer Native Edge Hardware Microphone (Bypasses VS Code Electron permissions policy)
-      if (whisperMicEngine === 'native' || isVsCodeEnv || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (!isWhisperRecording) {
+        // Start recording
         try {
-          if (statusEl) statusEl.textContent = 'Activating native hardware microphone...';
-          const base = getBackendUrl();
-          const startRes = await fetch(base + '/api/whisper/mic/start', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({})
-          });
-          const startData = await startRes.json();
-          if (!startRes.ok || startData.status !== 'ok') {
-            throw new Error(startData.message || 'Failed to start native microphone recording');
-          }
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          whisperAudioChunks = [];
+          whisperMediaRecorder = new MediaRecorder(stream);
 
-          whisperMicEngine = 'native';
-          if (engineBadge) engineBadge.textContent = 'Native Edge Hardware (Realtek)';
+          whisperMediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) {
+              whisperAudioChunks.push(e.data);
+            }
+          };
+
+          whisperMediaRecorder.onstop = () => {
+            const blob = new Blob(whisperAudioChunks, { type: 'audio/wav' });
+            const reader = new FileReader();
+            reader.onloadend = () => {
+              whisperRecordedBase64 = reader.result;
+              const player = document.getElementById('whisperAudioPlayer');
+              if (player) {
+                player.src = URL.createObjectURL(blob);
+              }
+              if (statusEl) statusEl.textContent = 'Voice note recorded (' + whisperMicSeconds + 's). Ready to transcribe.';
+              showToast('Microphone recording captured!');
+            };
+            reader.readAsDataURL(blob);
+
+            // Stop tracks
+            stream.getTracks().forEach(t => t.stop());
+          };
+
+          whisperMediaRecorder.start();
           isWhisperRecording = true;
           whisperMicSeconds = 0;
-          whisperRecordedBase64 = null;
-          whisperSelectedAudioPath = null;
-
-          whisperRecordingPromise = new Promise((resolve) => {
-            whisperRecordingResolve = resolve;
-          });
-
-          if (btn) btn.classList.add('recording');
-          if (btnText) btnText.textContent = 'Stop Recording';
-          if (micIcon) micIcon.style.background = '#FFFFFF';
           if (timerEl) {
             timerEl.textContent = '00:00';
             timerEl.style.display = 'block';
           }
-          if (meterContainer) meterContainer.style.display = 'block';
-          if (meterLabel) meterLabel.style.display = 'block';
-          if (statusEl) statusEl.textContent = 'Recording live voice via Hardware Mic... Speak now.';
+          if (btn) btn.classList.add('recording');
+          if (btnText) btnText.textContent = 'Stop Recording';
+          if (micIcon) micIcon.style.background = '#FFFFFF';
+          if (statusEl) statusEl.textContent = 'Recording live voice... Speak into your microphone.';
 
-          whisperNativeMicInterval = setInterval(async () => {
-            if (!isWhisperRecording) return;
-            try {
-              const stRes = await fetch(base + '/api/whisper/mic/status');
-              if (stRes.ok) {
-                const stData = await stRes.json();
-                const dur = Math.floor(stData.duration_seconds || 0);
-                whisperMicSeconds = dur;
-                const mins = String(Math.floor(dur / 60)).padStart(2, '0');
-                const secs = String(dur % 60).padStart(2, '0');
-                if (timerEl) timerEl.textContent = mins + ':' + secs;
+          whisperMicTimerInterval = setInterval(() => {
+            whisperMicSeconds++;
+            const mins = String(Math.floor(whisperMicSeconds / 60)).padStart(2, '0');
+            const secs = String(whisperMicSeconds % 60).padStart(2, '0');
+            if (timerEl) timerEl.textContent = \`\${mins}:\${secs}\`;
+          }, 1000);
 
-                const lvl = stData.level_percent || 0;
-                if (meterBar) meterBar.style.width = Math.min(100, Math.max(lvl, 4)) + '%';
-                if (meterText) {
-                  meterText.textContent = lvl > 5 ? 'Active (' + lvl + '%)' : 'Listening...';
-                  meterText.style.color = lvl > 5 ? '#10B981' : '#38BDF8';
-                }
-              }
-            } catch (pollErr) {}
-          }, 100);
-
-          return;
-        } catch (nativeErr) {
-          console.warn('Native mic start failed, falling back to browser getUserMedia:', nativeErr);
+        } catch (err) {
+          showToast('Microphone access denied: ' + err.message, true);
+          if (statusEl) statusEl.textContent = 'Microphone permission error: ' + err.message;
         }
-      }
-
-      // 2. Browser Web Audio API fallback (for external Chrome/Edge)
-      try {
-        if (statusEl) statusEl.textContent = 'Requesting browser microphone permission...';
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true
-          }
-        });
-
-        whisperMediaStream = stream;
-        whisperPcmBuffers = [];
-        whisperAudioChunks = [];
-        whisperRecordedBase64 = null;
-        whisperSelectedAudioPath = null;
-        isWhisperRecording = true;
-        whisperMicSeconds = 0;
-        whisperMicEngine = 'browser';
-        if (engineBadge) engineBadge.textContent = 'Browser Web Audio (16kHz WAV)';
-
-        whisperRecordingPromise = new Promise((resolve) => {
-          whisperRecordingResolve = resolve;
-        });
-
-        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtxClass) {
-          try {
-            whisperAudioContext = new AudioCtxClass({ sampleRate: 16000 });
-            if (whisperAudioContext.state === 'suspended') {
-              await whisperAudioContext.resume();
-            }
-            whisperAudioSource = whisperAudioContext.createMediaStreamSource(stream);
-            whisperAudioAnalyser = whisperAudioContext.createAnalyser();
-            whisperAudioAnalyser.fftSize = 256;
-            whisperAudioSource.connect(whisperAudioAnalyser);
-
-            whisperAudioProcessor = whisperAudioContext.createScriptProcessor(4096, 1, 1);
-            whisperAudioProcessor.onaudioprocess = (e) => {
-              if (!isWhisperRecording) return;
-              const inputData = e.inputBuffer.getChannelData(0);
-              whisperPcmBuffers.push(new Float32Array(inputData));
-            };
-            whisperAudioSource.connect(whisperAudioProcessor);
-            whisperAudioProcessor.connect(whisperAudioContext.destination);
-
-            function updateMeter() {
-              if (!isWhisperRecording || !whisperAudioAnalyser) return;
-              const dataArray = new Uint8Array(whisperAudioAnalyser.frequencyBinCount);
-              whisperAudioAnalyser.getByteFrequencyData(dataArray);
-              let sum = 0;
-              for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
-              const avg = sum / dataArray.length;
-              const pct = Math.min(100, Math.round(avg * 2.2));
-              if (meterBar) meterBar.style.width = pct + '%';
-              if (meterText) {
-                meterText.textContent = pct > 5 ? 'Active (' + pct + '%)' : 'Silent';
-                meterText.style.color = pct > 5 ? '#10B981' : '#94A3B8';
-              }
-              whisperAudioAnimFrame = requestAnimationFrame(updateMeter);
-            }
-            whisperAudioAnimFrame = requestAnimationFrame(updateMeter);
-          } catch (audioCtxErr) {
-            console.warn('AudioContext 16kHz failed, falling back to MediaRecorder:', audioCtxErr);
-            whisperAudioContext = null;
-          }
+      } else {
+        // Stop recording
+        if (whisperMediaRecorder && whisperMediaRecorder.state !== 'inactive') {
+          whisperMediaRecorder.stop();
         }
-
-        if (!whisperAudioContext) {
-          let chosenMime = '';
-          const candidateMimes = [
-            'audio/webm;codecs=opus',
-            'audio/webm',
-            'audio/ogg;codecs=opus',
-            'audio/mp4'
-          ];
-          for (const m of candidateMimes) {
-            if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) {
-              chosenMime = m;
-              break;
-            }
-          }
-          whisperMediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
-          whisperAudioChunks = [];
-          whisperMediaRecorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) whisperAudioChunks.push(e.data);
-          };
-          whisperMediaRecorder.onstop = () => {
-            const finalMime = whisperMediaRecorder.mimeType || 'audio/webm';
-            const blob = new Blob(whisperAudioChunks, { type: finalMime });
-            processFinalAudioBlob(blob, finalMime);
-          };
-          whisperMediaRecorder.start(250);
-        }
-
-        if (btn) btn.classList.add('recording');
-        if (btnText) btnText.textContent = 'Stop Recording';
-        if (micIcon) micIcon.style.background = '#FFFFFF';
-        if (timerEl) {
-          timerEl.textContent = '00:00';
-          timerEl.style.display = 'block';
-        }
-        if (meterContainer) meterContainer.style.display = 'block';
-        if (meterLabel) meterLabel.style.display = 'block';
-        if (statusEl) statusEl.textContent = 'Listening to microphone... Speak now.';
-
-        whisperMicTimerInterval = setInterval(() => {
-          whisperMicSeconds++;
-          const mins = String(Math.floor(whisperMicSeconds / 60)).padStart(2, '0');
-          const secs = String(whisperMicSeconds % 60).padStart(2, '0');
-          if (timerEl) timerEl.textContent = mins + ':' + secs;
-        }, 1000);
-
-      } catch (err) {
-        console.warn('Browser getUserMedia failed, auto-retrying via native hardware mic:', err);
-        whisperMicEngine = 'native';
-        await startWhisperRecording();
+        isWhisperRecording = false;
+        clearInterval(whisperMicTimerInterval);
+        if (btn) btn.classList.remove('recording');
+        if (btnText) btnText.textContent = 'Record from Microphone';
+        if (micIcon) micIcon.style.background = '#EF4444';
       }
-    }
-
-    async function stopWhisperRecording() {
-      const btn = document.getElementById('whisperMicBtn');
-      const btnText = document.getElementById('whisperMicBtnText');
-      const micIcon = document.getElementById('whisperMicIcon');
-      const meterContainer = document.getElementById('whisperAudioMeterContainer');
-      const meterLabel = document.getElementById('whisperAudioMeterLabel');
-      const statusEl = document.getElementById('whisperMicStatus');
-      const player = document.getElementById('whisperAudioPlayer');
-
-      if (!isWhisperRecording) return;
-      isWhisperRecording = false;
-
-      if (whisperMicTimerInterval) clearInterval(whisperMicTimerInterval);
-      if (whisperNativeMicInterval) clearInterval(whisperNativeMicInterval);
-      if (whisperAudioAnimFrame) cancelAnimationFrame(whisperAudioAnimFrame);
-
-      if (btn) btn.classList.remove('recording');
-      if (btnText) btnText.textContent = 'Record from Microphone';
-      if (micIcon) micIcon.style.background = '#EF4444';
-      if (meterContainer) meterContainer.style.display = 'none';
-      if (meterLabel) meterLabel.style.display = 'none';
-      if (statusEl) statusEl.textContent = 'Processing recorded speech...';
-
-      // 1. If Native Hardware Mic was used
-      if (whisperMicEngine === 'native') {
-        try {
-          const base = getBackendUrl();
-          const stopRes = await fetch(base + '/api/whisper/mic/stop', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({})
-          });
-          const stopData = await stopRes.json();
-          if (stopRes.ok && stopData.status === 'ok') {
-            whisperRecordedBase64 = stopData.audio_base64;
-            whisperSelectedAudioPath = stopData.audio_file;
-            if (player) {
-              player.src = base + stopData.audio_url;
-              player.load();
-              player.volume = 1.0;
-            }
-            const dur = stopData.duration_seconds || whisperMicSeconds;
-            if (stopData.is_silent) {
-              if (statusEl) statusEl.textContent = 'Voice note recorded (' + dur + 's), but signal was silent. Check mic.';
-              showToast('Microphone audio was near-silent. Speak clearly into the microphone.', true);
-            } else {
-              if (statusEl) statusEl.textContent = 'Voice note recorded (' + dur + 's, signal active). Ready to transcribe.';
-              showToast('Microphone recording captured (' + dur + 's)! Click "Transcribe Audio" below.');
-            }
-            if (whisperRecordingResolve) whisperRecordingResolve(whisperRecordedBase64);
-            return;
-          } else {
-            throw new Error(stopData.message || 'Stop failed');
-          }
-        } catch (stopErr) {
-          console.error('Native mic stop error:', stopErr);
-          if (statusEl) statusEl.textContent = 'Error finalizing native recording: ' + stopErr.message;
-        }
-      }
-
-      // 2. If Web Audio API was used, build authentic 16kHz PCM WAV
-      if (whisperAudioContext && whisperPcmBuffers.length > 0) {
-        try {
-          const totalLength = whisperPcmBuffers.reduce((acc, b) => acc + b.length, 0);
-          const merged = new Float32Array(totalLength);
-          let offset = 0;
-          for (const b of whisperPcmBuffers) {
-            merged.set(b, offset);
-            offset += b.length;
-          }
-
-          const wavBlob = encodePcmToWavBlob(merged, whisperAudioContext.sampleRate || 16000);
-          processFinalAudioBlob(wavBlob, 'audio/wav');
-        } catch (wavErr) {
-          console.warn('WAV encode error:', wavErr);
-        }
-
-        try {
-          if (whisperAudioProcessor) whisperAudioProcessor.disconnect();
-          if (whisperAudioSource) whisperAudioSource.disconnect();
-          if (whisperAudioAnalyser) whisperAudioAnalyser.disconnect();
-          whisperAudioContext.close();
-        } catch (e) {}
-        whisperAudioContext = null;
-      } else if (whisperMediaRecorder && whisperMediaRecorder.state !== 'inactive') {
-        try {
-          whisperMediaRecorder.requestData();
-        } catch (e) {}
-        whisperMediaRecorder.stop();
-      }
-
-      // Stop all tracks on microphone stream to release hardware
-      if (whisperMediaStream) {
-        whisperMediaStream.getTracks().forEach(t => t.stop());
-        whisperMediaStream = null;
-      }
-
-      if (whisperRecordingPromise) {
-        return whisperRecordingPromise;
-      }
-    }
-
-    function processFinalAudioBlob(blob, mimeType) {
-      const statusEl = document.getElementById('whisperMicStatus');
-      const player = document.getElementById('whisperAudioPlayer');
-
-      if (!blob || blob.size === 0) {
-        if (statusEl) statusEl.textContent = 'Warning: No audio data captured. Please check microphone settings.';
-        if (whisperRecordingResolve) whisperRecordingResolve(null);
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        whisperRecordedBase64 = reader.result;
-        if (player) {
-          player.src = URL.createObjectURL(blob);
-        }
-        const sizeKb = Math.round(blob.size / 1024);
-        if (statusEl) statusEl.textContent = 'Voice note recorded (' + whisperMicSeconds + 's, ' + sizeKb + ' KB). Ready to transcribe.';
-        showToast('Microphone recording captured (' + whisperMicSeconds + 's)! Click "Transcribe Audio" below.');
-        if (whisperRecordingResolve) whisperRecordingResolve(whisperRecordedBase64);
-      };
-      reader.readAsDataURL(blob);
     }
 
     async function runWhisperTranscription() {
-      // If currently recording, auto-stop first and await the audio
-      if (isWhisperRecording) {
-        showToast('Stopping active recording and preparing audio...');
-        await stopWhisperRecording();
-        await new Promise(r => setTimeout(r, 250));
-      }
-
-      if (whisperInputMode === 'mic' && !whisperRecordedBase64 && !whisperSelectedAudioPath) {
-        showToast('No microphone audio found. Please click "Record from Microphone", speak, and then click "Stop Recording".', true);
-        const statusEl = document.getElementById('whisperMicStatus');
-        if (statusEl) statusEl.textContent = 'Please record your voice first before clicking Transcribe Audio.';
-        return;
-      }
-
       const btn = document.getElementById('whisperTranscribeBtn');
       const statusMsg = document.getElementById('whisperStatusMsg');
       const modelSize = document.getElementById('whisperModelSelect')?.value || 'tiny';
@@ -5950,20 +5579,8 @@ class InferenceStudioWebview {
         const base = getBackendUrl();
         let response = null;
 
-        if (whisperInputMode === 'mic' && (whisperRecordedBase64 || whisperSelectedAudioPath)) {
-          response = await fetch(base + '/api/whisper/transcribe', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              audio_path: whisperSelectedAudioPath,
-              audio_base64: whisperRecordedBase64,
-              model_size: modelSize,
-              task: task,
-              language: (lang !== 'auto') ? lang : null
-            })
-          });
-        } else if (whisperSelectedAudioPath) {
-          response = await fetch(base + '/api/whisper/transcribe', {
+        if (whisperSelectedAudioPath) {
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -5980,12 +5597,12 @@ class InferenceStudioWebview {
           formData.append('task', task);
           if (lang && lang !== 'auto') formData.append('language', lang);
 
-          response = await fetch(base + '/api/whisper/transcribe', {
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
             method: 'POST',
             body: formData
           });
         } else if (whisperInputMode === 'mic' && whisperRecordedBase64) {
-          response = await fetch(base + '/api/whisper/transcribe', {
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -5996,8 +5613,8 @@ class InferenceStudioWebview {
             })
           });
         } else {
-          // Preloaded sample
-          response = await fetch(base + '/api/whisper/transcribe', {
+          // Preloaded sample or fallback
+          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -6031,12 +5648,10 @@ class InferenceStudioWebview {
 
         // Update Audio Player source if returned
         if (data.audio_url) {
-          const fullAudioUrl = data.audio_url.startsWith('http') ? data.audio_url : (base + data.audio_url);
+          const fullAudioUrl = data.audio_url.startsWith('http') ? data.audio_url : \`\${base}\${data.audio_url}\`;
           const player = document.getElementById('whisperAudioPlayer');
-          if (player) {
+          if (player && player.src !== fullAudioUrl && !whisperRecordedBase64) {
             player.src = fullAudioUrl;
-            player.load();
-            player.volume = 1.0;
           }
         }
 
@@ -6064,22 +5679,13 @@ class InferenceStudioWebview {
             });
             segContainer.style.display = 'flex';
             if (placeholder) placeholder.style.display = 'none';
-          } else {
-            segContainer.innerHTML = \`
-              <div style="text-align:center; padding:28px 14px; color:#94A3B8; font-size:0.8rem; line-height:1.6;">
-                <div style="color:#F59E0B; font-weight:700; margin-bottom:6px; font-size:0.9rem;">No Speech Recognized</div>
-                \${data.text || 'The recorded audio contained no audible words. Please speak clearly into your microphone.'}
-              </div>
-            \`;
-            segContainer.style.display = 'block';
-            if (placeholder) placeholder.style.display = 'none';
           }
         }
 
         // Update Full Transcript View
         const transcriptEl = document.getElementById('whisperFullTranscriptText');
         if (transcriptEl) {
-          transcriptEl.textContent = data.text || 'No audible speech recognized in this audio file.';
+          transcriptEl.textContent = data.text || 'No text recognized.';
         }
 
         // Update Subtitles (SRT & VTT)
@@ -6270,7 +5876,7 @@ class InferenceStudioWebview {
     function loadLlmFileContent(filename, text, sizeBytes) {
       const parts = filename.split('.');
       const ext = parts.length > 1 ? parts.pop().toLowerCase() : 'txt';
-      const lineCount = (text.match(/\\n/g) || []).length + 1;
+      const lineCount = (text.match(/\n/g) || []).length + 1;
       const sizeStr = sizeBytes ? \`\${(sizeBytes / 1024).toFixed(1)} KB\` : \`\${(text.length / 1024).toFixed(1)} KB\`;
 
       llmUploadedFile = {
@@ -7565,7 +7171,7 @@ class InferenceStudioWebview {
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
                 (j.status === 'completed' ? '<a href="' + base + '/api/batch/download/' + j.job_id + '" target="_blank" class="btn-secondary" style="font-size:0.68rem; padding:3px 8px; font-weight:700; text-decoration:none;">Download ZIP</a>' : '') +
-                (j.status === 'completed' ? '<button onclick="sendBatchToTraining(\\'' + j.job_id + '\\')" class="btn-emerald" style="font-size:0.68rem; padding:3px 8px; font-weight:700;">Train</button>' : '') +
+                (j.status === 'completed' ? '<button onclick="sendBatchToTraining(\'' + j.job_id + '\')" class="btn-emerald" style="font-size:0.68rem; padding:3px 8px; font-weight:700;">Train</button>' : '') +
               '</div>' +
             '</div>';
           }).join('');
@@ -8204,7 +7810,7 @@ class InferenceStudioWebview {
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
                 '<a href="' + dlUrl + '" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#38BDF8; text-decoration:none;">Download</a>' +
-                '<button onclick="deleteOptimizedModel(\\'' + m.id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+                '<button onclick="deleteOptimizedModel(\'' + m.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -8308,8 +7914,8 @@ class InferenceStudioWebview {
                   '<span style="color:#FBBF24;">Tracks: ' + cam.active_tracks + '</span>' +
                 '</div>' +
                 '<div style="display:flex; gap:6px;">' +
-                  '<button type="button" onclick="resetCameraStream(\\'' + cam.id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(56,189,248,0.3); color:#38BDF8;">Reset</button>' +
-                  '<button type="button" onclick="deleteCameraStream(\\'' + cam.id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(239,68,68,0.3); color:#EF4444;">Delete</button>' +
+                  '<button type="button" onclick="resetCameraStream(\'' + cam.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(56,189,248,0.3); color:#38BDF8;">Reset</button>' +
+                  '<button type="button" onclick="deleteCameraStream(\'' + cam.id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; border-color:rgba(239,68,68,0.3); color:#EF4444;">Delete</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -8532,8 +8138,8 @@ class InferenceStudioWebview {
                 '<div style="font-size:0.68rem; color:#94A3B8;">' + r.created_at + ' • Precision: ' + r.precision + ' • Recall: ' + r.recall + ' • F1: ' + r.f1_score + '</div>' +
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
-                '<button onclick="viewValidationReportDetail(\\'' + r.run_id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#818cf8;">View Report</button>' +
-                '<button onclick="deleteValidationReport(\\'' + r.run_id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+                '<button onclick="viewValidationReportDetail(\'' + r.run_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#818cf8;">View Report</button>' +
+                '<button onclick="deleteValidationReport(\'' + r.run_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -8683,7 +8289,7 @@ class InferenceStudioWebview {
           '<div style="display:flex; justify-content:space-between; align-items:center;">' +
             '<div style="font-size:0.68rem; font-weight:700; color:#E2E8F0; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; max-width:180px;">' + s.image_name + '</div>' +
             '<label style="display:flex; align-items:center; gap:4px; font-size:0.65rem; color:#94A3B8; cursor:pointer;">' +
-              '<input type="checkbox" ' + (isSelected ? 'checked' : '') + ' onchange="toggleHardSampleSelect(\\'' + s.image_path.split("\\\\").join("/") + '\\')" style="accent-color:#10b981;" />' +
+              '<input type="checkbox" ' + (isSelected ? 'checked' : '') + ' onchange="toggleHardSampleSelect(\'' + s.image_path.replace(/\\/g, '\\\\') + '\')" style="accent-color:#10b981;" />' +
               '<span>Pool</span>' +
             '</label>' +
           '</div>' +
@@ -8875,7 +8481,7 @@ class InferenceStudioWebview {
               '</div>' +
               '<div style="display:flex; gap:6px;">' +
                 '<a href="' + dlUrl + '" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#38BDF8; text-decoration:none;">Download .ZIP</a>' +
-                '<button onclick="deleteCuratedPool(\\'' + p.pool_id + '\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+                '<button onclick="deleteCuratedPool(\'' + p.pool_id + '\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
               '</div>' +
             '</div>';
           }).join('');
@@ -9579,7 +9185,7 @@ class InferenceStudioWebview {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      switchTab('${initialTab || "dashboard"}');
+      switchTab('dashboard');
       fetchDashboardJobs();
       checkBackendHealth();
       fetchCreditStatus();
@@ -10030,12 +9636,11 @@ class InferenceStudioWebview {
     </div>
   </div>
 
-<!-- ADVANCED ML STUDIOS (VALIDATION, ACTIVE LEARNING, ENSEMBLE, DRIFT, OPEN-VOCAB) (COMMENTED OUT FOR NOW)
-  /* MODEL VALIDATION & CONFUSION MATRIX ANALYTICS MODAL (PHASE 12) */
+  <!-- MODEL VALIDATION & CONFUSION MATRIX ANALYTICS MODAL (PHASE 12) -->
   <div id="validationAnalyticsModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(99,102,241,0.35); border-radius:12px; max-width:960px; width:100%; box-shadow:0 0 40px rgba(99,102,241,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      /* Modal Header */
+      <!-- Modal Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(99,102,241,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#818cf8; box-shadow:0 0 10px #818cf8;"></div>
@@ -10047,10 +9652,10 @@ class InferenceStudioWebview {
         <button onclick="closeValidationAnalyticsModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      /* Modal Body */
+      <!-- Modal Body -->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        /* Validation Run Configuration Card */
+        <!-- Validation Run Configuration Card -->
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Validation Evaluation</div>
           
@@ -10093,7 +9698,7 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        /* Summary Performance Metrics HUD */
+        <!-- Summary Performance Metrics HUD -->
         <div id="valSummaryCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(99,102,241,0.35); border-radius:8px; padding:14px;">
           <div style="font-size:0.78rem; font-weight:800; color:#818cf8; margin-bottom:10px;">Validation Evaluation Summary</div>
           
@@ -10120,31 +9725,31 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Multi-Class Confusion Matrix Heat Table */
+          <!-- Multi-Class Confusion Matrix Heat Table -->
           <div style="margin-bottom:14px;">
             <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Multi-Class Confusion Matrix</div>
             <div id="valConfusionMatrixContainer" style="overflow-x:auto;">
-              /* Dynamically populated matrix table */
+              <!-- Dynamically populated matrix table -->
             </div>
           </div>
 
-          /* Diagnostic Plots & Visual Error Inspection */
+          <!-- Diagnostic Plots & Visual Error Inspection -->
           <div>
             <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Diagnostic Curves & Visual Batch Inspection</div>
             <div id="valPlotsContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
-              /* Dynamically populated plot images */
+              <!-- Dynamically populated plot images -->
             </div>
           </div>
         </div>
 
-        /* Historical Reports Registry */
+        <!-- Historical Reports Registry -->
         <div>
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Historical Validation Reports</span>
             <button onclick="loadValidationReports()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh History</button>
           </div>
           <div id="valReportsContainer" style="max-height:180px; overflow-y:auto;">
-            /* Dynamically populated */
+            <!-- Dynamically populated -->
           </div>
         </div>
 
@@ -10152,11 +9757,11 @@ class InferenceStudioWebview {
     </div>
   </div>
 
-  /* ACTIVE LEARNING & DATASET AUTO-CURATION MODAL (PHASE 13) */
+  <!-- ACTIVE LEARNING & DATASET AUTO-CURATION MODAL (PHASE 13) -->
   <div id="activeLearningModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(16,185,129,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(16,185,129,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      /* Modal Header */
+      <!-- Modal Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(16,185,129,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#34d399; box-shadow:0 0 10px #34d399;"></div>
@@ -10168,7 +9773,7 @@ class InferenceStudioWebview {
         <button onclick="closeActiveLearningModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      /* Sub-Tab Navigation Bar */
+      <!-- Sub-Tab Navigation Bar -->
       <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
         <button id="alTabBtn_miningTab" onclick="switchActiveLearningTab('miningTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(16,185,129,0.25); border-color:#10B981; color:#34D399;">
           Hard Sample Mining
@@ -10184,10 +9789,10 @@ class InferenceStudioWebview {
         </button>
       </div>
 
-      /* Modal Body */
+      <!-- Modal Body -->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        /* SUB-TAB 1: HARD SAMPLE MINING */
+        <!-- SUB-TAB 1: HARD SAMPLE MINING -->
         <div id="alTab_miningTab">
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
             <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Uncertainty & Entropy Mining Parameters</div>
@@ -10231,7 +9836,7 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Mined Samples Header & Batch Action */
+          <!-- Mined Samples Header & Batch Action -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <div style="display:flex; align-items:center; gap:10px;">
               <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Mined Borderline & Hard Negative Samples</span>
@@ -10246,13 +9851,13 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Samples Grid */
+          <!-- Samples Grid -->
           <div id="alHardSamplesGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; max-height:360px; overflow-y:auto; padding-right:4px;">
             <div style="grid-column:1/-1; color:#64748B; font-size:0.75rem; text-align:center; padding:24px;">Click "Mine Hard Samples" above to surface high-entropy predictions from unlabelled frame pools.</div>
           </div>
         </div>
 
-        /* SUB-TAB 2: PERCEPTUAL DEDUPLICATION */
+        <!-- SUB-TAB 2: PERCEPTUAL DEDUPLICATION -->
         <div id="alTab_dedupTab" style="display:none;">
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
             <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Perceptual Hash (dHash) Deduplication</div>
@@ -10278,7 +9883,7 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Deduplication HUD */
+          <!-- Deduplication HUD -->
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
               <div style="font-size:0.65rem; color:#94A3B8;">Total Scanned</div>
@@ -10294,13 +9899,13 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Duplicate Groups Container */
+          <!-- Duplicate Groups Container -->
           <div id="alDedupResultsContainer" style="max-height:300px; overflow-y:auto;">
             <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:20px;">Click "Scan for Duplicates" to detect near-identical frames across your image sets.</div>
           </div>
         </div>
 
-        /* SUB-TAB 3: LABEL QUALITY AUDITOR */
+        <!-- SUB-TAB 3: LABEL QUALITY AUDITOR -->
         <div id="alTab_auditTab" style="display:none;">
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
             <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Audit YOLO Dataset Annotations</div>
@@ -10316,7 +9921,7 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Audit Metrics HUD */
+          <!-- Audit Metrics HUD -->
           <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
               <div style="font-size:0.65rem; color:#94A3B8;">Dataset Health Score</div>
@@ -10332,20 +9937,20 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Anomalies Table Container */
+          <!-- Anomalies Table Container -->
           <div id="alAuditAnomaliesContainer" style="max-height:280px; overflow-y:auto;">
             <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">Click "Audit Annotations" to inspect boxes for micro-boxes, extreme aspect ratios, or coordinate errors.</div>
           </div>
         </div>
 
-        /* SUB-TAB 4: CURATED POOLS REGISTRY */
+        <!-- SUB-TAB 4: CURATED POOLS REGISTRY -->
         <div id="alTab_poolsTab" style="display:none;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Active Learning Dataset Pools</span>
             <button onclick="loadCuratedPools()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh Pools</button>
           </div>
           <div id="alPoolsListContainer" style="max-height:360px; overflow-y:auto;">
-            /* Dynamically populated */
+            <!-- Dynamically populated -->
           </div>
         </div>
 
@@ -10353,11 +9958,11 @@ class InferenceStudioWebview {
     </div>
   </div>
 
-  /* ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO MODAL (PHASE 14) */
+  <!-- ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO MODAL (PHASE 14) -->
   <div id="ensembleModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(217,70,239,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(217,70,239,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      /* Modal Header */
+      <!-- Modal Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(217,70,239,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#e879f9; box-shadow:0 0 10px #e879f9;"></div>
@@ -10369,7 +9974,7 @@ class InferenceStudioWebview {
         <button onclick="closeEnsembleModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      /* Mode Selector */
+      <!-- Mode Selector -->
       <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
         <button id="btnModeEnsemble" onclick="switchEnsembleMode('ensemble')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(217,70,239,0.25); border-color:#d946ef; color:#e879f9;">
           Multi-Model Ensemble
@@ -10379,15 +9984,15 @@ class InferenceStudioWebview {
         </button>
       </div>
 
-      /* Modal Body */
+      <!-- Modal Body -->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        /* MODE 1: MULTI-MODEL ENSEMBLE CONFIG */
+        <!-- MODE 1: MULTI-MODEL ENSEMBLE CONFIG -->
         <div id="ensembleConfigSection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Select Models & Confidence Weighting</div>
           
           <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
-            /* Model A */
+            <!-- Model A -->
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,99,71,0.3);">
               <label style="font-size:0.65rem; color:#ff6347; font-weight:700; display:block; margin-bottom:4px;">Primary Model A</label>
               <select id="ensModelSelectA" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
@@ -10399,7 +10004,7 @@ class InferenceStudioWebview {
               <input type="range" id="ensWeightSliderA" min="0.2" max="3.0" step="0.1" value="1.0" oninput="document.getElementById('ensWeightValA').innerText = this.value" style="width:100%; accent-color:#ff6347;" />
             </div>
 
-            /* Model B */
+            <!-- Model B -->
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
               <label style="font-size:0.65rem; color:#38bdf8; font-weight:700; display:block; margin-bottom:4px;">Secondary Model B</label>
               <select id="ensModelSelectB" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
@@ -10411,7 +10016,7 @@ class InferenceStudioWebview {
               <input type="range" id="ensWeightSliderB" min="0.2" max="3.0" step="0.1" value="1.2" oninput="document.getElementById('ensWeightValB').innerText = this.value" style="width:100%; accent-color:#38bdf8;" />
             </div>
 
-            /* Model C (Optional) */
+            <!-- Model C (Optional) -->
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(192,132,252,0.3);">
               <label style="font-size:0.65rem; color:#c084fc; font-weight:700; display:block; margin-bottom:4px;">Auxiliary Model C (Optional)</label>
               <select id="ensModelSelectC" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
@@ -10425,7 +10030,7 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        /* MODE 2: TTA CONFIG */
+        <!-- MODE 2: TTA CONFIG -->
         <div id="ttaConfigSection" style="display:none; background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Test-Time Augmentation Transformations</div>
           
@@ -10452,7 +10057,7 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        /* COMMON FUSION & IMAGE CONTROLS */
+        <!-- COMMON FUSION & IMAGE CONTROLS -->
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
             <div>
@@ -10482,7 +10087,7 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        /* RESULTS HUD */
+        <!-- RESULTS HUD -->
         <div id="ensResultsCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(217,70,239,0.35); border-radius:8px; padding:14px;">
           <div style="font-size:0.78rem; font-weight:800; color:#e879f9; margin-bottom:10px;">Ensemble Consensus Results</div>
           
@@ -10505,7 +10110,7 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Preview & Canvas */
+          <!-- Preview & Canvas -->
           <div style="margin-bottom:14px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
               <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Visual Output & Attribution</span>
@@ -10523,11 +10128,11 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Detections Table */
+          <!-- Detections Table -->
           <div>
             <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Fused Detections Attribution</div>
             <div id="ensDetectionsTableContainer" style="overflow-x:auto;">
-              /* Dynamically populated table */
+              <!-- Dynamically populated table -->
             </div>
           </div>
         </div>
@@ -10536,11 +10141,11 @@ class InferenceStudioWebview {
     </div>
   </div>
 
-  /* EDGE DRIFT MONITOR & PRODUCTION TELEMETRY MODAL (PHASE 15) */
+  <!-- EDGE DRIFT MONITOR & PRODUCTION TELEMETRY MODAL (PHASE 15) -->
   <div id="driftModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(244,63,94,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(244,63,94,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      /* Modal Header */
+      <!-- Modal Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(244,63,94,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#fb7185; box-shadow:0 0 10px #fb7185;"></div>
@@ -10552,10 +10157,10 @@ class InferenceStudioWebview {
         <button onclick="closeDriftModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      /* Modal Body */
+      <!-- Modal Body -->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        /* TOP DRIFT HUD */
+        <!-- TOP DRIFT HUD -->
         <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(244,63,94,0.25); border-radius:8px; padding:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
             <div style="display:flex; align-items:center; gap:8px;">
@@ -10593,31 +10198,31 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        /* TWO COLUMN TELEMETRY GRID */
+        <!-- TWO COLUMN TELEMETRY GRID -->
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
 
-          /* LEFT COLUMN: CONFIDENCE DRIFT & CLASS PROPORTIONS */
+          <!-- LEFT COLUMN: CONFIDENCE DRIFT & CLASS PROPORTIONS -->
           <div style="display:flex; flex-direction:column; gap:14px;">
-            /* Confidence Histogram */
+            <!-- Confidence Histogram -->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Confidence Distribution Shift (Baseline vs Current)</div>
               <div id="driftConfBarsContainer">
-                /* Dynamically populated bars */
+                <!-- Dynamically populated bars -->
               </div>
             </div>
 
-            /* Class Proportions Shift */
+            <!-- Class Proportions Shift -->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Class Proportions Divergence</div>
               <div id="driftClassTableContainer" style="overflow-x:auto;">
-                /* Dynamically populated table */
+                <!-- Dynamically populated table -->
               </div>
             </div>
           </div>
 
-          /* RIGHT COLUMN: OOD FRAME INSPECTOR & SIMULATION */
+          <!-- RIGHT COLUMN: OOD FRAME INSPECTOR & SIMULATION -->
           <div style="display:flex; flex-direction:column; gap:14px;">
-            /* OOD Inspector */
+            <!-- OOD Inspector -->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Out-of-Distribution (OOD) Sensor Inspector</div>
               <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Inspect camera input for severe optical anomalies (blur, darkness, glare, lens blockage).</div>
@@ -10632,12 +10237,12 @@ class InferenceStudioWebview {
                 </button>
               </div>
 
-              /* Verdict Banner */
+              <!-- Verdict Banner -->
               <div id="driftOodVerdictBanner" style="padding:8px 12px; border-radius:6px; font-size:0.72rem; font-weight:800; text-align:center; border:1px solid #10B981; background:rgba(16,185,129,0.15); color:#34D399; margin-bottom:10px;">
                 Clean Camera Distribution
               </div>
 
-              /* Metrics Mini Grid */
+              <!-- Metrics Mini Grid -->
               <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.65rem; margin-bottom:10px;">
                 <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
                   <div style="color:#94A3B8;">Blur Var</div>
@@ -10658,7 +10263,7 @@ class InferenceStudioWebview {
               </div>
             </div>
 
-            /* Drift Simulation & Actions */
+            <!-- Drift Simulation & Actions -->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
               <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Live Drift Simulation & Controls</div>
               <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Synthesize edge distribution shifts to test alarms and metric calculations.</div>
@@ -10690,11 +10295,11 @@ class InferenceStudioWebview {
     </div>
   </div>
 
-  /* ZERO-SHOT OPEN-VOCABULARY DETECTION & TEXT-PROMPTED SEGMENTATION STUDIO MODAL (PHASE 16) */
+  <!-- ZERO-SHOT OPEN-VOCABULARY DETECTION & TEXT-PROMPTED SEGMENTATION STUDIO MODAL (PHASE 16) -->
   <div id="openVocabModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(245,158,11,0.40); border-radius:12px; max-width:1050px; width:100%; box-shadow:0 0 40px rgba(245,158,11,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      /* Modal Header */
+      <!-- Modal Header -->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(245,158,11,0.15), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></div>
@@ -10706,12 +10311,12 @@ class InferenceStudioWebview {
         <button onclick="closeOpenVocabModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      /* Modal Body */
+      <!-- Modal Body -->
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
         
-        /* TOP CONTROL BAR */
+        <!-- TOP CONTROL BAR -->
         <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:12px;">
-          /* Mode Switcher & Presets */
+          <!-- Mode Switcher & Presets -->
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div style="display:flex; align-items:center; gap:8px;">
               <span style="font-size:0.75rem; color:#94A3B8; font-weight:700;">Engine Mode:</span>
@@ -10722,7 +10327,7 @@ class InferenceStudioWebview {
                 Instance Segmentation (YOLOv8-Seg)
               </button>
             </div>
-            /* Presets */
+            <!-- Presets -->
             <div style="display:flex; align-items:center; gap:6px;">
               <span style="font-size:0.68rem; color:#94A3B8;">Presets:</span>
               <button onclick="addOpenVocabPreset('safety helmet, reflective vest, goggles')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Safety PPE</button>
@@ -10731,7 +10336,7 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* Text Prompt Input */
+          <!-- Text Prompt Input -->
           <div id="ovPromptInputRow" style="display:flex; flex-direction:column; gap:4px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <label style="font-size:0.72rem; color:#E2E8F0; font-weight:700;">Open-Vocabulary Prompts (Comma-Separated Natural Language Queries):</label>
@@ -10740,16 +10345,16 @@ class InferenceStudioWebview {
             <input id="ovPromptInput" type="text" value="safety helmet, reflective vest, backpack, coffee cup" placeholder="e.g. red sports car, hard hat, safety glasses, laptop" style="width:100%; background:rgba(15,23,42,0.8); border:1px solid rgba(245,158,11,0.4); border-radius:6px; color:#F8FAFC; padding:8px 12px; font-size:0.80rem;" />
           </div>
 
-          /* Threshold Controls & Actions */
+          <!-- Threshold Controls & Actions -->
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
             <div style="display:flex; align-items:center; gap:16px;">
-              /* Confidence Slider */
+              <!-- Confidence Slider -->
               <div style="display:flex; align-items:center; gap:8px;">
                 <label style="font-size:0.70rem; color:#94A3B8;">Confidence:</label>
                 <input id="ovConfSlider" type="range" min="0.05" max="0.95" step="0.05" value="0.25" oninput="document.getElementById('ovConfVal').innerText = this.value" style="width:90px;" />
                 <span id="ovConfVal" style="font-size:0.70rem; color:#FBBF24; font-family:monospace; min-width:28px;">0.25</span>
               </div>
-              /* IoU Slider */
+              <!-- IoU Slider -->
               <div style="display:flex; align-items:center; gap:8px;">
                 <label style="font-size:0.70rem; color:#94A3B8;">IoU NMS:</label>
                 <input id="ovIouSlider" type="range" min="0.10" max="0.90" step="0.05" value="0.50" oninput="document.getElementById('ovIouVal').innerText = this.value" style="width:90px;" />
@@ -10757,7 +10362,7 @@ class InferenceStudioWebview {
               </div>
             </div>
 
-            /* Run Actions */
+            <!-- Run Actions -->
             <div style="display:flex; align-items:center; gap:8px;">
               <button id="ovRunInferenceBtn" onclick="runOpenVocabInference()" class="btn-primary" style="font-size:0.75rem; padding:6px 14px; font-weight:800; background:linear-gradient(135deg, #f59e0b, #d97706); color:#0F172A; border:none; border-radius:6px; cursor:pointer;">
                 Run Open-Vocab Detection
@@ -10769,22 +10374,22 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        /* MAIN DUAL-PANE VIEW */
+        <!-- MAIN DUAL-PANE VIEW -->
         <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:14px;">
           
-          /* LEFT: PREVIEW CANVAS & IMAGE SOURCE CONTROLS */
+          <!-- LEFT: PREVIEW CANVAS & IMAGE SOURCE CONTROLS -->
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px;">
             <div style="display:flex; justify-content:space-between; align-items:center;">
               <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Inference Preview</span>
               <div id="ovStatsBadge" style="font-size:0.68rem; color:#94A3B8;">Ready for inference</div>
             </div>
 
-            /* Canvas Container */
+            <!-- Canvas Container -->
             <div style="background:#090d16; border:1px solid rgba(255,255,255,0.06); border-radius:6px; min-height:320px; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
               <img id="ovPreviewImage" src="" alt="Open-Vocab Preview" style="max-width:100%; max-height:420px; object-fit:contain;" />
             </div>
 
-            /* Image controls */
+            <!-- Image controls -->
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
               <div style="display:flex; align-items:center; gap:8px;">
                 <input id="ovImageFileInput" type="file" accept="image/*" onchange="handleOpenVocabImageUpload(event)" style="display:none;" />
@@ -10795,10 +10400,10 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          /* RIGHT: DETECTIONS & AUTO-LABEL PIPELINE */
+          <!-- RIGHT: DETECTIONS & AUTO-LABEL PIPELINE -->
           <div style="display:flex; flex-direction:column; gap:14px;">
             
-            /* Detections Table */
+            <!-- Detections Table -->
             <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; flex:1;">
               <div style="display:flex; justify-content:space-between; align-items:center;">
                 <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Predictions Inspector</span>
@@ -10823,11 +10428,11 @@ class InferenceStudioWebview {
               </div>
             </div>
 
-            /* Auto-Label Progress & Export Box */
+            <!-- Auto-Label Progress & Export Box -->
             <div id="ovAutoLabelProgressBox" style="background:rgba(10,14,32,0.7); border:1px solid rgba(16,185,129,0.25); border-radius:8px; padding:12px; display:none; font-size:0.72rem;">
             </div>
 
-            /* Model Info Card */
+            <!-- Model Info Card -->
             <div style="background:rgba(10,14,32,0.5); border:1px solid rgba(148,163,184,0.1); border-radius:8px; padding:10px; font-size:0.68rem; color:#94A3B8; line-height:1.4;">
               <div style="font-weight:700; color:#F8FAFC; margin-bottom:2px;">Zero-Shot Knowledge Architecture:</div>
               <div>• <b>YOLO-World v2</b> integrates real-time Vision-Language modeling via pre-trained CLIP text encoders to detect arbitrary user classes without annotation.</div>
@@ -10841,7 +10446,6 @@ class InferenceStudioWebview {
       </div>
     </div>
   </div>
--->
 </body>
 </html>`;
     }

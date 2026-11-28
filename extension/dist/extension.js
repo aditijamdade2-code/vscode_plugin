@@ -258,9 +258,9 @@ class TrainingLaunchpadProvider {
         const whisperItem = new vscode.TreeItem('Whisper Speech Studio', vscode.TreeItemCollapsibleState.None);
         whisperItem.iconPath = new vscode.ThemeIcon('unmute');
         whisperItem.command = { command: 'lyra.openWhisperStudio', title: 'Open Whisper Studio' };
-        const llmItem = new vscode.TreeItem('LLM Reasoning Studio', vscode.TreeItemCollapsibleState.None);
-        llmItem.iconPath = new vscode.ThemeIcon('hubot');
-        llmItem.command = { command: 'lyra.openLlmStudio', title: 'Open LLM Studio' };
+        // const llmItem = new vscode.TreeItem('LLM Reasoning Studio', vscode.TreeItemCollapsibleState.None);
+        // llmItem.iconPath = new vscode.ThemeIcon('hubot');
+        // llmItem.command = { command: 'lyra.openLlmStudio', title: 'Open LLM Studio' };
         const arenaItem = new vscode.TreeItem('Model Arena & Benchmark', vscode.TreeItemCollapsibleState.None);
         arenaItem.iconPath = new vscode.ThemeIcon('graph');
         arenaItem.command = { command: 'lyra.openArena', title: 'Open Model Arena' };
@@ -283,7 +283,7 @@ class TrainingLaunchpadProvider {
             cameraItem,
             ocrItem,
             whisperItem,
-            llmItem,
+            // llmItem,
             arenaItem,
             multicamItem,
             startServerItem,
