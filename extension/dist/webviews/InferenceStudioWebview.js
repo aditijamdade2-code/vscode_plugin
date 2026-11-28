@@ -9711,11 +9711,11 @@ class InferenceStudioWebview {
 
 
 
-  <!-- REAL-TIME HARDWARE TELEMETRY & THROTTLE DIAGNOSTICS MODAL -->
+<!-- REAL-TIME HARDWARE TELEMETRY & THROTTLE DIAGNOSTICS MODAL (COMMENTED OUT FOR NOW)
   <div id="telemetryModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(56,189,248,0.35); border-radius:12px; max-width:680px; width:100%; box-shadow:0 0 40px rgba(56,189,248,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
       
-      <!-- Modal Header -->
+      /* Modal Header */
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(56,189,248,0.12), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#38bdf8; box-shadow:0 0 10px #38bdf8;"></div>
@@ -9727,26 +9727,26 @@ class InferenceStudioWebview {
         <button onclick="closeTelemetryModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Modal Body -->
+      /* Modal Body */
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
         
-        <!-- Live Gauges Grid -->
+        /* Live Gauges Grid */
         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
-          <!-- CPU Card -->
+          /* CPU Card */
           <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:12px; text-align:center;">
             <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">CPU Utilization</div>
             <div id="modalTelemCpuPct" style="font-size:1.6rem; font-weight:900; color:#38bdf8; margin:2px 0;">-- %</div>
             <div id="modalTelemCpuCores" style="font-size:0.68rem; color:#94A3B8;">8 Logical Cores</div>
           </div>
 
-          <!-- RAM Card -->
+          /* RAM Card */
           <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:12px; text-align:center;">
             <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">Host RAM Used</div>
             <div id="modalTelemRamPct" style="font-size:1.6rem; font-weight:900; color:#10b981; margin:2px 0;">-- %</div>
             <div id="modalTelemRamMb" style="font-size:0.68rem; color:#94A3B8;">-- / -- MB</div>
           </div>
 
-          <!-- GPU / VRAM Card -->
+          /* GPU / VRAM Card */
           <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(168,85,247,0.3); border-radius:8px; padding:12px; text-align:center;">
             <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">GPU VRAM / Mode</div>
             <div id="modalTelemGpuVal" style="font-size:1.6rem; font-weight:900; color:#c084fc; margin:2px 0;">CPU</div>
@@ -9754,15 +9754,15 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Per-Core Load Breakdown -->
+        /* Per-Core Load Breakdown */
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
           <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Per-Core CPU Distribution</div>
           <div id="modalTelemCoresContainer" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
-            <!-- dynamically populated -->
+            /* dynamically populated */
           </div>
         </div>
 
-        <!-- Health & Throttle Diagnostics -->
+        /* Health & Throttle Diagnostics */
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:0.75rem; font-weight:700; color:#E2E8F0;">Thermal & Memory Pressure Status</span>
@@ -9773,7 +9773,7 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Memory Purge Action -->
+        /* Memory Purge Action */
         <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(56,189,248,0.06); border:1px dashed rgba(56,189,248,0.3); border-radius:8px; padding:12px 14px;">
           <div>
             <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Active Memory Optimization</div>
@@ -9785,6 +9785,7 @@ class InferenceStudioWebview {
       </div>
     </div>
   </div>
+  -->
 
 <!-- BATCH AUTO-ANNOTATION & ACTIVE LEARNING MODAL (COMMENTED OUT FOR NOW)
   <div id="batchAnnotateModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">

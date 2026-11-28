@@ -306,7 +306,7 @@ export function activate(context: vscode.ExtensionContext) {
         if (auth && auth.client && auth.client.credits_remaining !== undefined) {
           creditText = ` | $(credit-card) ${auth.client.credits_remaining} Cr`;
         }
-      } catch {}
+      } catch { }
 
       if (dev && dev.cuda_available && dev.devices && dev.devices.length > 0) {
         statusBarItem.text = `$(zap) Lyra: GPU${creditText}`;
@@ -331,8 +331,8 @@ export function activate(context: vscode.ExtensionContext) {
       }
       terminal.show();
       const isWin = process.platform === 'win32';
-      const cmd = isWin 
-        ? 'cd backend && python app.py' 
+      const cmd = isWin
+        ? 'cd backend && python app.py'
         : 'cd backend && (command -v python3 >/dev/null 2>&1 && python3 app.py || python app.py)';
       terminal.sendText(cmd);
       vscode.window.showInformationMessage('Starting Lyra CPU Engine on http://127.0.0.1:8000...');
