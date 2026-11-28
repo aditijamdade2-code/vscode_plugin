@@ -1538,12 +1538,14 @@
     <div style="padding:12px 10px; display:flex; flex-direction:column; gap:3px; flex:1; overflow-y:auto;">
       <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:4px 8px;">Main</div>
       
-      <button class="sidebar-item active" id="sideNavDash" onclick="switchTab('dashboard')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:rgba(6,182,212,0.18); color:#38BDF8; font-weight:700; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <!-- Dashboard Tab (Commented Out)
+      <button class="sidebar-item" id="sideNavDash" onclick="switchTab('dashboard')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
         <span>Dashboard</span>
       </button>
+      -->
 
-      <button class="sidebar-item" id="sideNavTrain" onclick="switchTab('train')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item active" id="sideNavTrain" onclick="switchTab('train')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:rgba(6,182,212,0.18); color:#38BDF8; font-weight:700; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
         <span>Train your Model</span>
       </button>
@@ -1653,8 +1655,8 @@
   <!-- MAIN APPLICATION VIEWPORT -->
   <main class="lyra-main-viewport" style="flex:1; height:100vh; overflow-y:auto; display:flex; flex-direction:column; padding:18px 24px; gap:16px;">
 
-  <!-- DASHBOARD TAB SECTION (lyra.arenesha.ai/dashboard aesthetic) -->
-  <div id="dashboardTabSection" style="display:flex; flex-direction:column; gap:16px;">
+  <!-- DASHBOARD TAB SECTION (COMMENTED OUT)
+  <div id="dashboardTabSection" style="display:none;">
     
     <!-- Top Overview Header -->
     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
@@ -1913,6 +1915,7 @@
     </div>
 
   </div>
+  -->
   <!-- END DASHBOARD TAB SECTION -->
 
 
@@ -1920,8 +1923,11 @@
   <!-- Top Navigation Header -->
   <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:rgba(15,23,42,0.7); border-bottom:1px solid rgba(148,163,184,0.12); backdrop-filter:blur(10px); z-index:10; border-radius:8px;">
     <div style="display:flex; align-items:center; gap:12px;">
-      <span id="topBarActiveTitle" style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:-0.3px;">Inference Studio</span>
-      <span class="badge-pill" id="cpuSpecsBadge">Hardware Engine Initializing...</span>
+      <span id="topBarActiveTitle" style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:-0.3px;">Model Training Studio</span>
+      <span class="badge-pill" id="cpuSpecsBadge" style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#FCA5A5;">
+        <span id="gpuStatusDot" style="width:6px; height:6px; border-radius:50%; background:#EF4444; display:inline-block;"></span>
+        <span id="gpuStatusText">No GPU Detected</span>
+      </span>
     </div>
 
     <!-- Backend Connection Config & Real-Time Hardware Telemetry -->
@@ -3696,8 +3702,32 @@
           const data = await res.json();
           dot.className = "status-dot online";
           const isGpu = !!data.cuda_available;
+          const badgeEl = document.getElementById('cpuSpecsBadge');
+          const gpuDot = document.getElementById('gpuStatusDot');
+          const gpuText = document.getElementById('gpuStatusText');
+
+          if (isGpu) {
+            const gpuName = data.gpu_name ? ` (${data.gpu_name})` : '';
+            if (gpuText) gpuText.innerText = `GPU Detected${gpuName}`;
+            else if (badgeEl) badgeEl.innerText = `GPU Detected${gpuName}`;
+            if (gpuDot) gpuDot.style.background = '#10B981';
+            if (badgeEl) {
+              badgeEl.style.background = 'rgba(16,185,129,0.15)';
+              badgeEl.style.borderColor = 'rgba(16,185,129,0.4)';
+              badgeEl.style.color = '#34D399';
+            }
+          } else {
+            if (gpuText) gpuText.innerText = 'No GPU Detected';
+            else if (badgeEl) badgeEl.innerText = 'No GPU Detected';
+            if (gpuDot) gpuDot.style.background = '#EF4444';
+            if (badgeEl) {
+              badgeEl.style.background = 'rgba(239,68,68,0.15)';
+              badgeEl.style.borderColor = 'rgba(239,68,68,0.3)';
+              badgeEl.style.color = '#FCA5A5';
+            }
+          }
+
           const engineLabel = isGpu ? (data.gpu_name ? ('GPU: ' + data.gpu_name) : 'NVIDIA CUDA GPU') : (data.engine || 'CPU Engine');
-          document.getElementById('cpuSpecsBadge').innerText = engineLabel;
           const devB = document.getElementById('deviceBadge');
           if (devB) {
             devB.innerText = isGpu ? (data.gpu_name || 'NVIDIA CUDA GPU') : `${data.cpu_cores || 4} Cores CPU`;
@@ -6555,6 +6585,32 @@
           } else {
             gpuSpan.style.display = 'none';
           }
+
+          // Maintain header GPU status
+          const isGpu = !!data.gpu.cuda_available;
+          const badgeEl = document.getElementById('cpuSpecsBadge');
+          const gpuDot = document.getElementById('gpuStatusDot');
+          const gpuText = document.getElementById('gpuStatusText');
+          if (isGpu) {
+            const gpuName = data.gpu.device_name ? ` (${data.gpu.device_name})` : '';
+            if (gpuText) gpuText.innerText = `GPU Detected${gpuName}`;
+            else if (badgeEl) badgeEl.innerText = `GPU Detected${gpuName}`;
+            if (gpuDot) gpuDot.style.background = '#10B981';
+            if (badgeEl) {
+              badgeEl.style.background = 'rgba(16,185,129,0.15)';
+              badgeEl.style.borderColor = 'rgba(16,185,129,0.4)';
+              badgeEl.style.color = '#34D399';
+            }
+          } else {
+            if (gpuText) gpuText.innerText = 'No GPU Detected';
+            else if (badgeEl) badgeEl.innerText = 'No GPU Detected';
+            if (gpuDot) gpuDot.style.background = '#EF4444';
+            if (badgeEl) {
+              badgeEl.style.background = 'rgba(239,68,68,0.15)';
+              badgeEl.style.borderColor = 'rgba(239,68,68,0.3)';
+              badgeEl.style.color = '#FCA5A5';
+            }
+          }
         }
 
         // Update Modal if open
@@ -8873,8 +8929,7 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      switchTab('dashboard');
-      fetchDashboardJobs();
+      switchTab('train');
       checkBackendHealth();
       fetchCreditStatus();
       fetchTelemetry();

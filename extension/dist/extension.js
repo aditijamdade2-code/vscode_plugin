@@ -33,7 +33,7 @@ function activate(context) {
     updateStatusBar();
     // 1. Command: Open Lyra AI Vision & Training Studio
     context.subscriptions.push(vscode.commands.registerCommand('lyra.openPlatform', () => {
-        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, undefined, 'dashboard');
+        InferenceStudioWebview_1.InferenceStudioWebview.createOrShow(context.extensionUri, undefined, 'train');
     }));
     // 2. Command: Start New Chat
     context.subscriptions.push(vscode.commands.registerCommand('lyra.newChat', () => {
@@ -240,9 +240,9 @@ class TrainingLaunchpadProvider {
         return element;
     }
     async getChildren() {
-        const dashOverviewItem = new vscode.TreeItem('Overview Dashboard', vscode.TreeItemCollapsibleState.None);
-        dashOverviewItem.iconPath = new vscode.ThemeIcon('dashboard');
-        dashOverviewItem.command = { command: 'lyra.openPlatform', title: 'Open Dashboard' };
+        // const dashOverviewItem = new vscode.TreeItem('Overview Dashboard', vscode.TreeItemCollapsibleState.None);
+        // dashOverviewItem.iconPath = new vscode.ThemeIcon('dashboard');
+        // dashOverviewItem.command = { command: 'lyra.openPlatform', title: 'Open Dashboard' };
         const trainItem = new vscode.TreeItem('Model Training Launchpad', vscode.TreeItemCollapsibleState.None);
         trainItem.iconPath = new vscode.ThemeIcon('rocket');
         trainItem.command = { command: 'lyra.openTrainingDashboard', title: 'Open Training' };
@@ -277,7 +277,6 @@ class TrainingLaunchpadProvider {
         dashItem.iconPath = new vscode.ThemeIcon('globe');
         dashItem.command = { command: 'lyra.openWebDashboard', title: 'Open Web Dashboard' };
         return [
-            dashOverviewItem,
             trainItem,
             studioItem,
             cameraItem,
