@@ -1854,10 +1854,12 @@ export class InferenceStudioWebview {
       </button>
       -->
 
+      <!-- BATCH AUTO-ANNOTATE SIDEBAR ITEM (COMMENTED OUT FOR NOW)
       <button class="sidebar-item" onclick="openBatchModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#C084FC; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <div style="width:6px; height:6px; border-radius:50%; background:#C084FC;"></div>
         <span>Batch Auto-Annotate</span>
       </button>
+      -->
 
       <!-- EDGE EXPORT SUITE SIDEBAR ITEM (COMMENTED OUT FOR NOW)
       <button class="sidebar-item" onclick="openEdgeExportModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
@@ -9825,11 +9827,11 @@ export class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- BATCH AUTO-ANNOTATION & ACTIVE LEARNING MODAL -->
+<!-- BATCH AUTO-ANNOTATION & ACTIVE LEARNING MODAL (COMMENTED OUT FOR NOW)
   <div id="batchAnnotateModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
     <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(192,132,252,0.35); border-radius:12px; max-width:760px; width:100%; box-shadow:0 0 40px rgba(192,132,252,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
       
-      <!-- Modal Header -->
+      /* Modal Header */
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(192,132,252,0.12), transparent);">
         <div style="display:flex; align-items:center; gap:10px;">
           <div style="width:10px; height:10px; border-radius:50%; background:#c084fc; box-shadow:0 0 10px #c084fc;"></div>
@@ -9841,10 +9843,10 @@ export class InferenceStudioWebview {
         <button onclick="closeBatchModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
       </div>
 
-      <!-- Modal Body -->
+      /* Modal Body */
       <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
 
-        <!-- Input Source Grid -->
+        /* Input Source Grid */
         <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
           <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Source Raw Images</div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -9859,9 +9861,9 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Parameters Grid -->
+        /* Parameters Grid */
         <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
-          <!-- Model Selection -->
+          /* Model Selection */
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
             <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">YOLO Model Weights</label>
             <select id="batchModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;">
@@ -9872,13 +9874,13 @@ export class InferenceStudioWebview {
             </select>
           </div>
 
-          <!-- Confidence Threshold -->
+          /* Confidence Threshold */
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
             <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">Confidence Threshold</label>
             <input type="number" id="batchConfInput" min="0.05" max="0.95" step="0.05" value="0.35" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;" />
           </div>
 
-          <!-- Dataset Partition Splits -->
+          /* Dataset Partition Splits */
           <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
             <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">Split: Train / Val / Test %</label>
             <div style="display:flex; gap:4px;">
@@ -9889,7 +9891,7 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Active Learning & Job Trigger -->
+        /* Active Learning & Job Trigger */
         <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(192,132,252,0.06); border:1px dashed rgba(192,132,252,0.3); border-radius:8px; padding:12px 14px;">
           <div style="display:flex; align-items:center; gap:8px;">
             <input type="checkbox" id="batchActiveLearning" checked style="cursor:pointer;" />
@@ -9901,7 +9903,7 @@ export class InferenceStudioWebview {
           <button id="btnStartBatch" onclick="startBatchAutoAnnotation()" class="btn-primary" style="padding:8px 18px; font-weight:800; font-size:0.78rem; background:linear-gradient(135deg, #a855f7, #6366f1);">Start Batch Auto-Annotation</button>
         </div>
 
-        <!-- Active Job Execution Panel -->
+        /* Active Job Execution Panel */
         <div id="batchActiveJobSection" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
             <span style="font-size:0.75rem; font-weight:700; color:#E2E8F0;">Execution Status: <span id="batchStatStatus" style="font-weight:900; color:#38bdf8;">RUNNING</span></span>
@@ -9927,17 +9929,18 @@ export class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Recent Jobs History -->
+        /* Recent Jobs History */
         <div>
           <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Recent Batch Datasets</div>
           <div id="batchJobsHistoryList">
-            <!-- Dynamically populated -->
+            /* Dynamically populated */
           </div>
         </div>
 
       </div>
     </div>
   </div>
+  -->
 
 
 <!-- MODEL COMPRESSION, QUANTIZATION & PRUNING MODAL (COMMENTED OUT FOR NOW)
