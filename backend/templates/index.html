@@ -1705,11 +1705,14 @@
           <div>
             <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Select Model</label>
             <select id="dashTrainModelSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;">
-              <option value="yolov8n.pt" selected>YOLOv8 Nano (Standard Detection)</option>
-              <option value="yolov8n-seg.pt">YOLOv8 Nano-Seg (Instance Segmentation)</option>
-              <option value="yolov8n-pose.pt">YOLOv8 Nano-Pose (Keypoint Estimation)</option>
-              <option value="yolov8n-obb.pt">YOLOv8 Nano-OBB (Oriented Bounding Boxes)</option>
-              <option value="yolov8s-worldv2.pt">YOLO-World (Open-Vocabulary)</option>
+              <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
+              <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
+              <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
+              <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
+              <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
+              <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
+              <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
+              <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
             </select>
           </div>
           <div>
@@ -2399,11 +2402,14 @@
             <span>Base Architecture</span>
           </div>
           <select id="trainBaseModel" class="control-select" onchange="scheduleTrainPreflight()">
-            <option value="yolov8n.pt" selected>YOLOv8 Standard Object Detection (yolov8n.pt)</option>
-            <option value="yolov8n-seg.pt">YOLOv8-Seg Instance Segmentation (yolov8n-seg.pt)</option>
-            <option value="yolov8n-pose.pt">YOLOv8-Pose Human Pose Estimation (yolov8n-pose.pt)</option>
-            <option value="yolov8n-obb.pt">YOLOv8n-OBB Oriented Bounding Boxes (yolov8n-obb.pt)</option>
-            <option value="yolov8s-worldv2.pt">YOLO-World Zero-Shot Fine-Tuning (yolov8s-worldv2.pt)</option>
+            <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
+            <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
+            <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
+            <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
+            <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
+            <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
+            <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
+            <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
             <option value="auto">Auto-Detect (Matches dataset format)</option>
           </select>
         </div>
@@ -3757,9 +3763,9 @@
           if (curVal) selectEl.value = curVal;
         }
 
-        populateGroupedSelect(sel, 'yolov8n.pt');
-        populateGroupedSelect(selW, 'yolov8n.pt');
-        populateGroupedSelect(selT, 'yolov8n.pt');
+        if (sel) populateGroupedSelect(sel, 'yolov8n.pt');
+        if (selW) populateGroupedSelect(selW, 'yolov8n.pt');
+        // trainBaseModel strictly shows YOLOv8 architecture types only
       } catch (e) {}
     }
 
