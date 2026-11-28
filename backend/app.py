@@ -1558,10 +1558,27 @@ def api_whisper_transcribe():
 
             b64_audio = data.get("audio_base64") or data.get("audio")
             if not audio_file_path and b64_audio:
+                mime_ext = ".wav"
                 if "," in b64_audio:
-                    b64_audio = b64_audio.split(",", 1)[1]
-                audio_bytes = base64.b64decode(b64_audio)
-                save_name = f"mic_{uuid.uuid4().hex[:8]}.wav"
+                    header, b64_data = b64_audio.split(",", 1)
+                    if "webm" in header:
+                        mime_ext = ".webm"
+                    elif "ogg" in header:
+                        mime_ext = ".ogg"
+                    elif "mp4" in header:
+                        mime_ext = ".mp4"
+                else:
+                    b64_data = b64_audio
+                audio_bytes = base64.b64decode(b64_data)
+                # Inspect magic bytes to confirm format
+                if len(audio_bytes) >= 4 and audio_bytes[:4] == b"RIFF":
+                    mime_ext = ".wav"
+                elif len(audio_bytes) >= 4 and audio_bytes[:4] == b"\x1a\x45\xdf\xa3":
+                    mime_ext = ".webm"
+                elif len(audio_bytes) >= 4 and audio_bytes[:4] == b"OggS":
+                    mime_ext = ".ogg"
+
+                save_name = f"mic_{uuid.uuid4().hex[:8]}{mime_ext}"
                 dest = os.path.join(USER_UPLOADS_DIR, save_name)
                 with open(dest, "wb") as f:
                     f.write(audio_bytes)

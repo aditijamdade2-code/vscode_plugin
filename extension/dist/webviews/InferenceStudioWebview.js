@@ -3029,6 +3029,11 @@ class InferenceStudioWebview {
             <div id="whisperMicTimer" style="font-size:0.85rem; font-family:var(--font-mono); font-weight:700; color:#F8FAFC; margin-top:8px; display:none;">
               00:00
             </div>
+            <!-- Live Audio VU Volume Level Bar -->
+            <div id="whisperAudioMeterContainer" style="display:none; width:100%; max-width:240px; margin:8px auto 0; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.25); border-radius:20px; height:8px; overflow:hidden; position:relative;">
+              <div id="whisperAudioMeterBar" style="width:0%; height:100%; background:linear-gradient(90deg, #10B981 0%, #38BDF8 70%, #F59E0B 100%); transition:width 0.05s ease; border-radius:20px;"></div>
+            </div>
+            <div id="whisperAudioMeterLabel" style="display:none; font-size:0.65rem; color:#38BDF8; margin-top:3px; font-weight:600;">Live Mic Input: <span id="whisperAudioMeterText">Listening...</span></div>
             <div id="whisperMicStatus" style="font-size:0.7rem; color:#94A3B8; margin-top:4px;">
               Click button to begin voice recording
             </div>
@@ -5394,6 +5399,15 @@ class InferenceStudioWebview {
     let whisperMicTimerInterval = null;
     let whisperMicSeconds = 0;
     let whisperRecordedBase64 = null;
+    let whisperAudioContext = null;
+    let whisperMediaStream = null;
+    let whisperAudioProcessor = null;
+    let whisperAudioSource = null;
+    let whisperAudioAnalyser = null;
+    let whisperAudioAnimFrame = null;
+    let whisperPcmBuffers = [];
+    let whisperRecordingPromise = null;
+    let whisperRecordingResolve = null;
 
     function setWhisperInputMode(mode) {
       whisperInputMode = mode;
@@ -5485,81 +5499,286 @@ class InferenceStudioWebview {
       showToast('Selected sample: ' + sampleId);
     }
 
+    // Helper: Encode raw 16kHz Float32Array PCM samples into authentic 16-bit PCM WAV Blob
+    function encodePcmToWavBlob(samples, sampleRate = 16000) {
+      const buffer = new ArrayBuffer(44 + samples.length * 2);
+      const view = new DataView(buffer);
+
+      function writeString(v, offset, str) {
+        for (let i = 0; i < str.length; i++) {
+          v.setUint8(offset + i, str.charCodeAt(i));
+        }
+      }
+
+      writeString(view, 0, 'RIFF');
+      view.setUint32(4, 36 + samples.length * 2, true);
+      writeString(view, 8, 'WAVE');
+      writeString(view, 12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, 1, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * 2, true);
+      view.setUint16(32, 2, true);
+      view.setUint16(34, 16, true);
+      writeString(view, 36, 'data');
+      view.setUint32(40, samples.length * 2, true);
+
+      let offset = 44;
+      for (let i = 0; i < samples.length; i++, offset += 2) {
+        const s = Math.max(-1, Math.min(1, samples[i]));
+        view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+
+      return new Blob([view], { type: 'audio/wav' });
+    }
+
     async function toggleWhisperRecording() {
+      if (!isWhisperRecording) {
+        await startWhisperRecording();
+      } else {
+        await stopWhisperRecording();
+      }
+    }
+
+    async function startWhisperRecording() {
       const btn = document.getElementById('whisperMicBtn');
       const btnText = document.getElementById('whisperMicBtnText');
       const micIcon = document.getElementById('whisperMicIcon');
       const timerEl = document.getElementById('whisperMicTimer');
       const statusEl = document.getElementById('whisperMicStatus');
+      const meterContainer = document.getElementById('whisperAudioMeterContainer');
+      const meterBar = document.getElementById('whisperAudioMeterBar');
+      const meterLabel = document.getElementById('whisperAudioMeterLabel');
+      const meterText = document.getElementById('whisperAudioMeterText');
 
-      if (!isWhisperRecording) {
-        // Start recording
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          whisperAudioChunks = [];
-          whisperMediaRecorder = new MediaRecorder(stream);
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('Microphone access is not supported or blocked in this browser environment. Use localhost or upload an audio file.', true);
+        if (statusEl) statusEl.textContent = 'Microphone API unavailable (Insecure context or permissions restricted).';
+        return;
+      }
 
-          whisperMediaRecorder.ondataavailable = (e) => {
-            if (e.data && e.data.size > 0) {
-              whisperAudioChunks.push(e.data);
-            }
-          };
-
-          whisperMediaRecorder.onstop = () => {
-            const blob = new Blob(whisperAudioChunks, { type: 'audio/wav' });
-            const reader = new FileReader();
-            reader.onloadend = () => {
-              whisperRecordedBase64 = reader.result;
-              const player = document.getElementById('whisperAudioPlayer');
-              if (player) {
-                player.src = URL.createObjectURL(blob);
-              }
-              if (statusEl) statusEl.textContent = 'Voice note recorded (' + whisperMicSeconds + 's). Ready to transcribe.';
-              showToast('Microphone recording captured!');
-            };
-            reader.readAsDataURL(blob);
-
-            // Stop tracks
-            stream.getTracks().forEach(t => t.stop());
-          };
-
-          whisperMediaRecorder.start();
-          isWhisperRecording = true;
-          whisperMicSeconds = 0;
-          if (timerEl) {
-            timerEl.textContent = '00:00';
-            timerEl.style.display = 'block';
+      try {
+        if (statusEl) statusEl.textContent = 'Requesting microphone permission...';
+        const stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true
           }
-          if (btn) btn.classList.add('recording');
-          if (btnText) btnText.textContent = 'Stop Recording';
-          if (micIcon) micIcon.style.background = '#FFFFFF';
-          if (statusEl) statusEl.textContent = 'Recording live voice... Speak into your microphone.';
+        });
 
-          whisperMicTimerInterval = setInterval(() => {
-            whisperMicSeconds++;
-            const mins = String(Math.floor(whisperMicSeconds / 60)).padStart(2, '0');
-            const secs = String(whisperMicSeconds % 60).padStart(2, '0');
-            if (timerEl) timerEl.textContent = \`\${mins}:\${secs}\`;
-          }, 1000);
+        whisperMediaStream = stream;
+        whisperPcmBuffers = [];
+        whisperAudioChunks = [];
+        whisperRecordedBase64 = null;
+        isWhisperRecording = true;
+        whisperMicSeconds = 0;
 
-        } catch (err) {
-          showToast('Microphone access denied: ' + err.message, true);
-          if (statusEl) statusEl.textContent = 'Microphone permission error: ' + err.message;
+        whisperRecordingPromise = new Promise((resolve) => {
+          whisperRecordingResolve = resolve;
+        });
+
+        // Initialize Web Audio API for 16kHz native Whisper capture
+        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtxClass) {
+          try {
+            whisperAudioContext = new AudioCtxClass({ sampleRate: 16000 });
+            if (whisperAudioContext.state === 'suspended') {
+              await whisperAudioContext.resume();
+            }
+            whisperAudioSource = whisperAudioContext.createMediaStreamSource(stream);
+            whisperAudioAnalyser = whisperAudioContext.createAnalyser();
+            whisperAudioAnalyser.fftSize = 256;
+            whisperAudioSource.connect(whisperAudioAnalyser);
+
+            // 4096 buffer size = ~0.25s per chunk at 16kHz
+            whisperAudioProcessor = whisperAudioContext.createScriptProcessor(4096, 1, 1);
+            whisperAudioProcessor.onaudioprocess = (e) => {
+              if (!isWhisperRecording) return;
+              const inputData = e.inputBuffer.getChannelData(0);
+              whisperPcmBuffers.push(new Float32Array(inputData));
+            };
+            whisperAudioSource.connect(whisperAudioProcessor);
+            whisperAudioProcessor.connect(whisperAudioContext.destination);
+
+            // Real-time audio VU volume meter loop
+            function updateMeter() {
+              if (!isWhisperRecording || !whisperAudioAnalyser) return;
+              const dataArray = new Uint8Array(whisperAudioAnalyser.frequencyBinCount);
+              whisperAudioAnalyser.getByteFrequencyData(dataArray);
+              let sum = 0;
+              for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
+              const avg = sum / dataArray.length;
+              const pct = Math.min(100, Math.round(avg * 2.2));
+              if (meterBar) meterBar.style.width = pct + '%';
+              if (meterText) {
+                meterText.textContent = pct > 5 ? 'Active (' + pct + '%)' : 'Silent';
+                meterText.style.color = pct > 5 ? '#10B981' : '#94A3B8';
+              }
+              whisperAudioAnimFrame = requestAnimationFrame(updateMeter);
+            }
+            whisperAudioAnimFrame = requestAnimationFrame(updateMeter);
+          } catch (audioCtxErr) {
+            console.warn('AudioContext 16kHz failed, falling back to MediaRecorder:', audioCtxErr);
+            whisperAudioContext = null;
+          }
         }
-      } else {
-        // Stop recording
-        if (whisperMediaRecorder && whisperMediaRecorder.state !== 'inactive') {
-          whisperMediaRecorder.stop();
+
+        // Secondary fallback: MediaRecorder
+        if (!whisperAudioContext) {
+          let chosenMime = '';
+          const candidateMimes = [
+            'audio/webm;codecs=opus',
+            'audio/webm',
+            'audio/ogg;codecs=opus',
+            'audio/mp4'
+          ];
+          for (const m of candidateMimes) {
+            if (window.MediaRecorder && MediaRecorder.isTypeSupported(m)) {
+              chosenMime = m;
+              break;
+            }
+          }
+          whisperMediaRecorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+          whisperAudioChunks = [];
+          whisperMediaRecorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) whisperAudioChunks.push(e.data);
+          };
+          whisperMediaRecorder.onstop = () => {
+            const finalMime = whisperMediaRecorder.mimeType || 'audio/webm';
+            const blob = new Blob(whisperAudioChunks, { type: finalMime });
+            processFinalAudioBlob(blob, finalMime);
+          };
+          whisperMediaRecorder.start(250);
         }
-        isWhisperRecording = false;
-        clearInterval(whisperMicTimerInterval);
-        if (btn) btn.classList.remove('recording');
-        if (btnText) btnText.textContent = 'Record from Microphone';
-        if (micIcon) micIcon.style.background = '#EF4444';
+
+        // Update UI to recording state
+        if (btn) btn.classList.add('recording');
+        if (btnText) btnText.textContent = 'Stop Recording';
+        if (micIcon) micIcon.style.background = '#FFFFFF';
+        if (timerEl) {
+          timerEl.textContent = '00:00';
+          timerEl.style.display = 'block';
+        }
+        if (meterContainer) meterContainer.style.display = 'block';
+        if (meterLabel) meterLabel.style.display = 'block';
+        if (statusEl) statusEl.textContent = 'Listening to microphone... Speak now.';
+
+        whisperMicTimerInterval = setInterval(() => {
+          whisperMicSeconds++;
+          const mins = String(Math.floor(whisperMicSeconds / 60)).padStart(2, '0');
+          const secs = String(whisperMicSeconds % 60).padStart(2, '0');
+          if (timerEl) timerEl.textContent = mins + ':' + secs;
+        }, 1000);
+
+      } catch (err) {
+        showToast('Microphone access denied or unavailable: ' + err.message, true);
+        if (statusEl) statusEl.textContent = 'Microphone permission error: ' + err.message;
       }
     }
 
+    async function stopWhisperRecording() {
+      const btn = document.getElementById('whisperMicBtn');
+      const btnText = document.getElementById('whisperMicBtnText');
+      const micIcon = document.getElementById('whisperMicIcon');
+      const meterContainer = document.getElementById('whisperAudioMeterContainer');
+      const meterLabel = document.getElementById('whisperAudioMeterLabel');
+      const statusEl = document.getElementById('whisperMicStatus');
+
+      if (!isWhisperRecording) return;
+      isWhisperRecording = false;
+      clearInterval(whisperMicTimerInterval);
+      if (whisperAudioAnimFrame) cancelAnimationFrame(whisperAudioAnimFrame);
+
+      if (btn) btn.classList.remove('recording');
+      if (btnText) btnText.textContent = 'Record from Microphone';
+      if (micIcon) micIcon.style.background = '#EF4444';
+      if (meterContainer) meterContainer.style.display = 'none';
+      if (meterLabel) meterLabel.style.display = 'none';
+      if (statusEl) statusEl.textContent = 'Processing recorded speech...';
+
+      // 1. If Web Audio API was used, build authentic 16kHz PCM WAV
+      if (whisperAudioContext && whisperPcmBuffers.length > 0) {
+        try {
+          const totalLength = whisperPcmBuffers.reduce((acc, b) => acc + b.length, 0);
+          const merged = new Float32Array(totalLength);
+          let offset = 0;
+          for (const b of whisperPcmBuffers) {
+            merged.set(b, offset);
+            offset += b.length;
+          }
+
+          const wavBlob = encodePcmToWavBlob(merged, whisperAudioContext.sampleRate || 16000);
+          processFinalAudioBlob(wavBlob, 'audio/wav');
+        } catch (wavErr) {
+          console.warn('WAV encode error:', wavErr);
+        }
+
+        try {
+          if (whisperAudioProcessor) whisperAudioProcessor.disconnect();
+          if (whisperAudioSource) whisperAudioSource.disconnect();
+          if (whisperAudioAnalyser) whisperAudioAnalyser.disconnect();
+          whisperAudioContext.close();
+        } catch (e) {}
+        whisperAudioContext = null;
+      } else if (whisperMediaRecorder && whisperMediaRecorder.state !== 'inactive') {
+        try {
+          whisperMediaRecorder.requestData();
+        } catch (e) {}
+        whisperMediaRecorder.stop();
+      }
+
+      // Stop all tracks on microphone stream to release hardware
+      if (whisperMediaStream) {
+        whisperMediaStream.getTracks().forEach(t => t.stop());
+        whisperMediaStream = null;
+      }
+
+      if (whisperRecordingPromise) {
+        return whisperRecordingPromise;
+      }
+    }
+
+    function processFinalAudioBlob(blob, mimeType) {
+      const statusEl = document.getElementById('whisperMicStatus');
+      const player = document.getElementById('whisperAudioPlayer');
+
+      if (!blob || blob.size === 0) {
+        if (statusEl) statusEl.textContent = 'Warning: No audio data captured. Please check microphone settings.';
+        if (whisperRecordingResolve) whisperRecordingResolve(null);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        whisperRecordedBase64 = reader.result;
+        if (player) {
+          player.src = URL.createObjectURL(blob);
+        }
+        const sizeKb = Math.round(blob.size / 1024);
+        if (statusEl) statusEl.textContent = 'Voice note recorded (' + whisperMicSeconds + 's, ' + sizeKb + ' KB). Ready to transcribe.';
+        showToast('Microphone recording captured (' + whisperMicSeconds + 's)! Click "Transcribe Audio" below.');
+        if (whisperRecordingResolve) whisperRecordingResolve(whisperRecordedBase64);
+      };
+      reader.readAsDataURL(blob);
+    }
+
     async function runWhisperTranscription() {
+      // If currently recording, auto-stop first and await the audio
+      if (isWhisperRecording) {
+        showToast('Stopping active recording and preparing audio...');
+        await stopWhisperRecording();
+        await new Promise(r => setTimeout(r, 250));
+      }
+
+      if (whisperInputMode === 'mic' && !whisperRecordedBase64) {
+        showToast('No microphone audio found. Please click "Record from Microphone", speak, and then click "Stop Recording".', true);
+        const statusEl = document.getElementById('whisperMicStatus');
+        if (statusEl) statusEl.textContent = 'Please record your voice first before clicking Transcribe Audio.';
+        return;
+      }
+
       const btn = document.getElementById('whisperTranscribeBtn');
       const statusMsg = document.getElementById('whisperStatusMsg');
       const modelSize = document.getElementById('whisperModelSelect')?.value || 'tiny';
@@ -5575,7 +5794,7 @@ class InferenceStudioWebview {
         let response = null;
 
         if (whisperSelectedAudioPath) {
-          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+          response = await fetch(base + '/api/whisper/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -5592,12 +5811,12 @@ class InferenceStudioWebview {
           formData.append('task', task);
           if (lang && lang !== 'auto') formData.append('language', lang);
 
-          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+          response = await fetch(base + '/api/whisper/transcribe', {
             method: 'POST',
             body: formData
           });
         } else if (whisperInputMode === 'mic' && whisperRecordedBase64) {
-          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+          response = await fetch(base + '/api/whisper/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -5608,8 +5827,8 @@ class InferenceStudioWebview {
             })
           });
         } else {
-          // Preloaded sample or fallback
-          response = await fetch(\`\${base}/api/whisper/transcribe\`, {
+          // Preloaded sample
+          response = await fetch(base + '/api/whisper/transcribe', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
