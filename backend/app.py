@@ -1488,6 +1488,72 @@ def api_whisper_samples():
     return jsonify({"samples": samples})
 
 
+def ensure_mic_unmuted():
+    """Ensure the default Windows capture endpoint is unmuted and has adequate gain."""
+    if os.name != "nt":
+        return True, False, 1.0
+    try:
+        import ctypes
+        from ctypes import wintypes
+        import comtypes
+        from comtypes import GUID, COMMETHOD, HRESULT, IUnknown
+
+        CLSID_MMDeviceEnumerator = GUID('{BCDE0395-E52F-467C-8E3D-C4579291692E}')
+        IID_IAudioEndpointVolume = GUID('{5CDF2C82-841E-4546-9722-0CF74078229A}')
+
+        class IAudioEndpointVolume(IUnknown):
+            _iid_ = IID_IAudioEndpointVolume
+            _methods_ = [
+                COMMETHOD([], HRESULT, 'RegisterControlChangeNotify'),
+                COMMETHOD([], HRESULT, 'UnregisterControlChangeNotify'),
+                COMMETHOD([], HRESULT, 'GetChannelCount', (['out'], ctypes.POINTER(wintypes.UINT), 'pnChannelCount')),
+                COMMETHOD([], HRESULT, 'SetMasterVolumeLevel'),
+                COMMETHOD([], HRESULT, 'SetMasterVolumeLevelScalar', (['in'], ctypes.c_float, 'fLevel'), (['in'], ctypes.c_void_p, 'pguidEventContext')),
+                COMMETHOD([], HRESULT, 'GetMasterVolumeLevel'),
+                COMMETHOD([], HRESULT, 'GetMasterVolumeLevelScalar', (['out'], ctypes.POINTER(ctypes.c_float), 'pfLevel')),
+                COMMETHOD([], HRESULT, 'SetChannelVolumeLevel'),
+                COMMETHOD([], HRESULT, 'SetChannelVolumeLevelScalar'),
+                COMMETHOD([], HRESULT, 'GetChannelVolumeLevel'),
+                COMMETHOD([], HRESULT, 'GetChannelVolumeLevelScalar'),
+                COMMETHOD([], HRESULT, 'SetMute', (['in'], wintypes.BOOL, 'bMute'), (['in'], ctypes.c_void_p, 'pguidEventContext')),
+                COMMETHOD([], HRESULT, 'GetMute', (['out'], ctypes.POINTER(wintypes.BOOL), 'pbMute')),
+            ]
+
+        class IMMDevice(IUnknown):
+            _iid_ = GUID('{D666063F-1587-4E43-81F1-B948E807363F}')
+            _methods_ = [
+                COMMETHOD([], HRESULT, 'Activate',
+                          (['in'], ctypes.POINTER(GUID), 'iid'),
+                          (['in'], wintypes.DWORD, 'dwClsCtx'),
+                          (['in'], ctypes.c_void_p, 'pActivationParams'),
+                          (['out'], ctypes.POINTER(ctypes.POINTER(IUnknown)), 'ppInterface')),
+            ]
+
+        class IMMDeviceEnumerator(IUnknown):
+            _iid_ = GUID('{A95664D2-9614-4F35-A746-DE8DB63617E6}')
+            _methods_ = [
+                COMMETHOD([], HRESULT, 'EnumAudioEndpoints'),
+                COMMETHOD([], HRESULT, 'GetDefaultAudioEndpoint',
+                          (['in'], wintypes.INT, 'dataFlow'),
+                          (['in'], wintypes.INT, 'role'),
+                          (['out'], ctypes.POINTER(ctypes.POINTER(IMMDevice)), 'ppEndpoint')),
+            ]
+
+        enumerator = comtypes.CoCreateInstance(CLSID_MMDeviceEnumerator, IMMDeviceEnumerator, comtypes.CLSCTX_INPROC_SERVER)
+        dev = enumerator.GetDefaultAudioEndpoint(1, 0)
+        ptr = dev.Activate(ctypes.byref(IID_IAudioEndpointVolume), comtypes.CLSCTX_INPROC_SERVER, None)
+        vol = ctypes.cast(ptr, ctypes.POINTER(IAudioEndpointVolume))
+        is_muted = bool(vol.GetMute())
+        if is_muted:
+            vol.SetMute(False, None)
+        lvl = vol.GetMasterVolumeLevelScalar()
+        if lvl < 0.2:
+            vol.SetMasterVolumeLevelScalar(0.9, None)
+        return True, is_muted, lvl
+    except Exception as e:
+        return False, False, str(e)
+
+
 class NativeAudioRecorder:
     def __init__(self):
         self.is_recording = False
@@ -1505,6 +1571,9 @@ class NativeAudioRecorder:
             self.frames = []
             self.current_level = 0
             self.start_time = time.time()
+
+            # Ensure host microphone is unmuted
+            ensure_mic_unmuted()
 
             try:
                 import sounddevice as sd
@@ -1536,7 +1605,7 @@ class NativeAudioRecorder:
     def stop(self):
         with self.lock:
             if not self.is_recording:
-                return None, None, None, 0.0, "Not recording"
+                return None, None, None, 0.0, 0, True, "Not recording"
             self.is_recording = False
             duration = max(0.1, time.time() - self.start_time)
             if self.stream:
@@ -1548,11 +1617,14 @@ class NativeAudioRecorder:
                 self.stream = None
 
             if not self.frames:
-                return None, None, None, 0.0, "No audio data captured"
+                return None, None, None, 0.0, 0, True, "No audio data captured"
 
             try:
                 import wave
                 audio_data = np.concatenate(self.frames, axis=0)
+                max_amp = int(np.max(np.abs(audio_data)))
+                is_silent = bool(max_amp < 60)
+
                 filename = f"mic_{uuid.uuid4().hex[:8]}.wav"
                 filepath = os.path.join(USER_UPLOADS_DIR, filename)
                 with wave.open(filepath, "wb") as wf:
@@ -1564,9 +1636,10 @@ class NativeAudioRecorder:
                 with open(filepath, "rb") as f:
                     b64 = "data:audio/wav;base64," + base64.b64encode(f.read()).decode("ascii")
 
-                return filepath, filename, b64, duration, "OK"
+                msg = "OK" if not is_silent else "Microphone audio was near-silent. Check microphone physical switch."
+                return filepath, filename, b64, duration, max_amp, is_silent, msg
             except Exception as e:
-                return None, None, None, 0.0, f"Failed to save audio: {e}"
+                return None, None, None, 0.0, 0, True, f"Failed to save audio: {e}"
 
     def get_status(self):
         with self.lock:
@@ -1623,7 +1696,7 @@ def api_whisper_mic_status():
 def api_whisper_mic_stop():
     if request.method == "OPTIONS":
         return jsonify({"status": "ok"}), 200
-    filepath, filename, b64, duration, msg = native_mic_recorder.stop()
+    filepath, filename, b64, duration, max_amp, is_silent, msg = native_mic_recorder.stop()
     if not filepath:
         return jsonify({"status": "error", "message": msg}), 400
     return jsonify({
@@ -1632,6 +1705,8 @@ def api_whisper_mic_stop():
         "audio_url": f"/static/user_uploads/{filename}",
         "audio_base64": b64,
         "duration_seconds": round(duration, 2),
+        "max_amplitude": max_amp,
+        "is_silent": is_silent,
         "message": msg
     })
 
@@ -1755,6 +1830,16 @@ def api_whisper_transcribe():
             device=device
         )
         result["audio_url"] = audio_url
+        if not result.get("text") or not result["text"].strip():
+            try:
+                import soundfile as sf
+                sig, sr = sf.read(audio_file_path)
+                max_amp = float(np.max(np.abs(sig)))
+                if max_amp < 0.005:
+                    result["text"] = "[No audible speech detected. The audio recording was silent or below volume threshold.]"
+                    result["warning"] = "Microphone recorded near-zero sound amplitude."
+            except Exception:
+                pass
         return jsonify(result)
 
     except Exception as e:

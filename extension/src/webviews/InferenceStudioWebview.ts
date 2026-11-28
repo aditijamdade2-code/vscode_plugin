@@ -5831,11 +5831,18 @@ export class InferenceStudioWebview {
             whisperRecordedBase64 = stopData.audio_base64;
             whisperSelectedAudioPath = stopData.audio_file;
             if (player) {
-              player.src = stopData.audio_base64 || (base + stopData.audio_url);
+              player.src = base + stopData.audio_url;
+              player.load();
+              player.volume = 1.0;
             }
             const dur = stopData.duration_seconds || whisperMicSeconds;
-            if (statusEl) statusEl.textContent = 'Voice note recorded (' + dur + 's). Ready to transcribe.';
-            showToast('Microphone recording captured (' + dur + 's)! Click "Transcribe Audio" below.');
+            if (stopData.is_silent) {
+              if (statusEl) statusEl.textContent = 'Voice note recorded (' + dur + 's), but signal was silent. Check mic.';
+              showToast('Microphone audio was near-silent. Speak clearly into the microphone.', true);
+            } else {
+              if (statusEl) statusEl.textContent = 'Voice note recorded (' + dur + 's, signal active). Ready to transcribe.';
+              showToast('Microphone recording captured (' + dur + 's)! Click "Transcribe Audio" below.');
+            }
             if (whisperRecordingResolve) whisperRecordingResolve(whisperRecordedBase64);
             return;
           } else {
@@ -6023,10 +6030,12 @@ export class InferenceStudioWebview {
 
         // Update Audio Player source if returned
         if (data.audio_url) {
-          const fullAudioUrl = data.audio_url.startsWith('http') ? data.audio_url : \`\${base}\${data.audio_url}\`;
+          const fullAudioUrl = data.audio_url.startsWith('http') ? data.audio_url : (base + data.audio_url);
           const player = document.getElementById('whisperAudioPlayer');
-          if (player && player.src !== fullAudioUrl && !whisperRecordedBase64) {
+          if (player) {
             player.src = fullAudioUrl;
+            player.load();
+            player.volume = 1.0;
           }
         }
 
@@ -6054,13 +6063,22 @@ export class InferenceStudioWebview {
             });
             segContainer.style.display = 'flex';
             if (placeholder) placeholder.style.display = 'none';
+          } else {
+            segContainer.innerHTML = \`
+              <div style="text-align:center; padding:28px 14px; color:#94A3B8; font-size:0.8rem; line-height:1.6;">
+                <div style="color:#F59E0B; font-weight:700; margin-bottom:6px; font-size:0.9rem;">No Speech Recognized</div>
+                \${data.text || 'The recorded audio contained no audible words. Please speak clearly into your microphone.'}
+              </div>
+            \`;
+            segContainer.style.display = 'block';
+            if (placeholder) placeholder.style.display = 'none';
           }
         }
 
         // Update Full Transcript View
         const transcriptEl = document.getElementById('whisperFullTranscriptText');
         if (transcriptEl) {
-          transcriptEl.textContent = data.text || 'No text recognized.';
+          transcriptEl.textContent = data.text || 'No audible speech recognized in this audio file.';
         }
 
         // Update Subtitles (SRT & VTT)
