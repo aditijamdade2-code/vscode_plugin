@@ -2545,13 +2545,13 @@
     </div>
   </div>
 
-  <!-- TAB 4: TABLE OCR & EXTRACTION STUDIO -->
+<!-- TAB 4: TABLE OCR & EXTRACTION STUDIO (COMMENTED OUT FOR NOW)
   <div id="ocrTabSection" class="main-grid" style="display:none;">
     
-    <!-- LEFT PANEL: OCR Controls & Step-by-Step Guidance -->
+    /* LEFT PANEL: OCR Controls & Step-by-Step Guidance */
     <div class="glass-panel" style="padding:16px;">
       
-      <!-- Panel Header & Badge -->
+      /* Panel Header & Badge */
       <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid rgba(95, 185, 221, 0.14);">
         <div>
           <h2 style="font-size:1.25rem; font-weight:800; background:linear-gradient(135deg, #FFFFFF 30%, #A5F3FC 75%, #38BDF8 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:4px; letter-spacing:-0.02em;">
@@ -2567,7 +2567,7 @@
         </span>
       </div>
 
-      <!-- Step 1: Input Document Card -->
+      /* Step 1: Input Document Card */
       <div class="ocr-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
           <div style="display:flex; align-items:center; gap:8px;">
@@ -2577,7 +2577,7 @@
           <span class="ocr-format-pill">PNG • JPG • WEBP • BMP</span>
         </div>
 
-        <!-- Dropzone / File Picker -->
+        /* Dropzone / File Picker */
         <div id="ocrDropZone" class="ocr-dropzone-premium" onclick="triggerOcrImageSelect()">
           <input type="file" id="ocrFileInput" accept="image/*" style="display:none;" onchange="handleOcrFileSelected(event)" />
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 8px; display:block; color:#38BDF8; opacity:0.95;">
@@ -2593,7 +2593,7 @@
           </div>
         </div>
 
-        <!-- 1-Click Preloaded Industrial Samples -->
+        /* 1-Click Preloaded Industrial Samples */
         <div>
           <span style="font-size:0.70rem; font-weight:700; color:#64748B; text-transform:uppercase; letter-spacing:0.5px; display:block; margin-bottom:8px;">
             Or Load Preloaded Industrial Sample:
@@ -2609,7 +2609,7 @@
         </div>
       </div>
 
-      <!-- Step 2: Extraction & Cleaning Settings Card -->
+      /* Step 2: Extraction & Cleaning Settings Card */
       <div class="ocr-card">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
           <span class="ocr-step-badge">STEP 2</span>
@@ -2632,7 +2632,7 @@
         </div>
       </div>
 
-      <!-- Step 3: Run Extraction Card -->
+      /* Step 3: Run Extraction Card */
       <div class="ocr-card">
         <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
           <span class="ocr-step-badge">STEP 3</span>
@@ -2646,7 +2646,7 @@
         </div>
       </div>
 
-      <!-- Guidance Info Box -->
+      /* Guidance Info Box */
       <div class="ocr-info-card">
         <strong style="color:#38BDF8; display:block; margin-bottom:4px; font-weight:700;">How Table OCR Works:</strong>
         1. Morphological kernels detect horizontal & vertical cell borders.<br/>
@@ -2655,10 +2655,10 @@
       </div>
     </div>
 
-    <!-- RIGHT PANEL: Visual Inspection & Structured Table Output -->
+    /* RIGHT PANEL: Visual Inspection & Structured Table Output */
     <div class="glass-panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
       
-      <!-- Top Metrics HUD -->
+      /* Top Metrics HUD */
       <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom:0; gap:10px;">
         <div class="ocr-stat-card">
           <div class="stat-label">Rows</div>
@@ -2678,9 +2678,9 @@
         </div>
       </div>
 
-      <!-- Action Toolbar (Copy & Export) -->
+      /* Action Toolbar (Copy & Export) */
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
-        <!-- Sub-view switcher -->
+        /* Sub-view switcher */
         <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
           <button type="button" id="ocrSubViewTableBtn" class="ocr-tab-btn-pill active" onclick="switchOcrSubView('table')">
             Clean Table
@@ -2696,7 +2696,7 @@
           </button>
         </div>
 
-        <!-- Export Action Buttons -->
+        /* Export Action Buttons */
         <div style="display:flex; gap:6px;">
           <button type="button" class="ocr-export-btn" onclick="copyOcrCsv()" title="Copy RFC CSV">
             Copy CSV
@@ -2707,21 +2707,21 @@
           <button type="button" class="ocr-export-btn" onclick="copyOcrMarkdown()" title="Copy Markdown">
             Copy Markdown
           </button>
-          <!--
+          /*
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendTableOcrToLlm()" title="Send extracted CSV table to LLM Reasoning Studio for analysis & validation">
             Analyze with LLM
           </button>
-          -->
+          */
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
             Download CSV
           </button>
         </div>
       </div>
 
-      <!-- Main Display Area (Scrollable) -->
+      /* Main Display Area (Scrollable) */
       <div style="flex:1; min-height:440px; background:linear-gradient(180deg, #070A18 0%, #0A0D1F 100%); border-radius:10px; border:1px solid rgba(95,185,221,0.18); overflow:auto; position:relative; padding:14px; box-shadow:inset 0 2px 12px rgba(0,0,0,0.5);">
         
-        <!-- View 1: Clean Styled Table -->
+        /* View 1: Clean Styled Table */
         <div id="ocrTableView" style="display:block; width:100%;">
           <div id="ocrTablePlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
             Select a document image or click "Sample BOM Table" and click "Extract & Clean Table" to see the extracted tabular data.
@@ -2736,17 +2736,17 @@
           </div>
         </div>
 
-        <!-- View 2: Annotated Image with Cell Grid Overlay -->
+        /* View 2: Annotated Image with Cell Grid Overlay */
         <div id="ocrOverlayView" style="display:none; text-align:center; padding:10px;">
           <img id="ocrAnnotatedImg" src="" alt="OCR Cell Grid Overlay" style="max-width:100%; height:auto; border-radius:8px; border:1px solid rgba(95,185,221,0.25); box-shadow:0 8px 30px rgba(0,0,0,0.7);" />
         </div>
 
-        <!-- View 3: Raw CSV View -->
+        /* View 3: Raw CSV View */
         <div id="ocrCsvView" style="display:none;">
           <textarea id="ocrCsvTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
         </div>
 
-        <!-- View 4: JSON Records View -->
+        /* View 4: JSON Records View */
         <div id="ocrJsonView" style="display:none;">
           <textarea id="ocrJsonTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
         </div>
@@ -2756,14 +2756,15 @@
     </div>
 
   </div>
+  -->
 
-  <!-- TAB 5: WHISPER SPEECH-TO-TEXT STUDIO -->
+<!-- TAB 5: WHISPER SPEECH-TO-TEXT STUDIO (COMMENTED OUT FOR NOW)
   <div id="whisperTabSection" class="main-grid" style="display:none;">
     
-    <!-- LEFT PANEL: Audio Input & Transcription Controls -->
+    /* LEFT PANEL: Audio Input & Transcription Controls */
     <div class="glass-panel" style="padding:16px;">
       
-      <!-- Section Header -->
+      /* Section Header */
       <div style="margin-bottom:12px; border-bottom:1px solid rgba(95,185,221,0.12); padding-bottom:8px;">
         <span class="whisper-step-badge">SPEECH-TO-TEXT STUDIO</span>
         <h2 style="font-size:1.05rem; font-weight:800; color:#F8FAFC; margin:4px 0 2px 0;">Neural Audio Transcription</h2>
@@ -2772,14 +2773,14 @@
         </p>
       </div>
 
-      <!-- Step 1: Input Mode (Upload / Benchmark Samples / Microphone) -->
+      /* Step 1: Input Mode (Upload / Benchmark Samples / Microphone) */
       <div class="whisper-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
           <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Step 1: Audio Source</span>
           <span style="font-size:0.65rem; color:#A78BFA; font-family:var(--font-mono);">WAV / MP3 / M4A / FLAC / OGG</span>
         </div>
 
-        <!-- Mode Toggle Tabs -->
+        /* Mode Toggle Tabs */
         <div style="display:flex; gap:6px; margin-bottom:10px;">
           <button type="button" id="whisperModeUploadBtn" class="ocr-tab-btn-pill active" style="flex:1;" onclick="setWhisperInputMode('upload')">
             Upload Audio
@@ -2792,7 +2793,7 @@
           </button>
         </div>
 
-        <!-- Mode 1: File Upload -->
+        /* Mode 1: File Upload */
         <div id="whisperUploadSection" style="display:block;">
           <div class="whisper-dropzone" id="whisperDropZone" onclick="triggerWhisperAudioSelect()">
             <div style="font-size:0.85rem; font-weight:700; color:#E2E8F0; margin-bottom:4px;">
@@ -2808,7 +2809,7 @@
           </div>
         </div>
 
-        <!-- Mode 2: Benchmark Samples -->
+        /* Mode 2: Benchmark Samples */
         <div id="whisperSampleSection" style="display:none;">
           <div style="display:flex; flex-direction:column; gap:8px;">
             <div class="ocr-sample-chip" id="whisperSample1Chip" onclick="selectWhisperSample('sample_tech_briefing.wav')" style="text-align:left; justify-content:flex-start; padding:10px 12px; border-color:#38BDF8; background:rgba(56,189,248,0.12);">
@@ -2826,7 +2827,7 @@
           </div>
         </div>
 
-        <!-- Mode 3: Live Microphone Recording -->
+        /* Mode 3: Live Microphone Recording */
         <div id="whisperMicSection" style="display:none;">
           <div style="text-align:center; padding:10px 6px;">
             <div style="display:flex; justify-content:center; align-items:center; gap:6px; margin-bottom:8px;">
@@ -2840,7 +2841,7 @@
             <div id="whisperMicTimer" style="font-size:0.85rem; font-family:var(--font-mono); font-weight:700; color:#F8FAFC; margin-top:8px; display:none;">
               00:00
             </div>
-            <!-- Live Audio VU Volume Level Bar -->
+            /* Live Audio VU Volume Level Bar */
             <div id="whisperAudioMeterContainer" style="display:none; width:100%; max-width:240px; margin:8px auto 0; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.25); border-radius:20px; height:8px; overflow:hidden; position:relative;">
               <div id="whisperAudioMeterBar" style="width:0%; height:100%; background:linear-gradient(90deg, #10B981 0%, #38BDF8 70%, #F59E0B 100%); transition:width 0.05s ease; border-radius:20px;"></div>
             </div>
@@ -2853,7 +2854,7 @@
 
       </div>
 
-      <!-- Step 2: Model & Task Configuration -->
+      /* Step 2: Model & Task Configuration */
       <div class="whisper-card">
         <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">
           Step 2: Model & Task Configuration
@@ -2892,24 +2893,24 @@
           </div>
         </div>
 
-        <!-- Accelerator Status Badge -->
+        /* Accelerator Status Badge */
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; padding:6px 8px; background:rgba(0,0,0,0.3); border-radius:6px; border:1px solid rgba(95,185,221,0.12);">
           <span style="font-size:0.68rem; color:#94A3B8;">Compute Engine:</span>
           <span id="whisperComputeBadge" style="font-size:0.68rem; font-family:var(--font-mono); font-weight:700; color:#10B981;">CPU (Multi-Threaded)</span>
         </div>
       </div>
 
-      <!-- Action Button -->
+      /* Action Button */
       <button type="button" id="whisperTranscribeBtn" class="btn-primary" style="margin-top:4px;" onclick="runWhisperTranscription()">
         Transcribe Audio
       </button>
 
-      <!-- Status Indicator -->
+      /* Status Indicator */
       <div id="whisperStatusMsg" style="font-size:0.75rem; color:#94A3B8; text-align:center; margin-top:8px;">
         Ready to transcribe
       </div>
 
-      <!-- Informational Card -->
+      /* Informational Card */
       <div class="ocr-info-card" style="margin-top:12px; border-left-color:#A78BFA;">
         <strong style="color:#A78BFA; display:block; margin-bottom:4px; font-weight:700;">How Offline Whisper Operates:</strong>
         1. Audio is loaded at 16 kHz and converted to an 80-channel log-mel spectrogram.<br/>
@@ -2919,10 +2920,10 @@
 
     </div>
 
-    <!-- RIGHT PANEL: Audio Playback, Subtitles & Structured Transcription -->
+    /* RIGHT PANEL: Audio Playback, Subtitles & Structured Transcription */
     <div class="glass-panel" style="padding:16px; display:flex; flex-direction:column; gap:12px;">
       
-      <!-- Top Metrics HUD -->
+      /* Top Metrics HUD */
       <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom:0; gap:10px;">
         <div class="ocr-stat-card">
           <div class="stat-label">Duration</div>
@@ -2942,16 +2943,16 @@
         </div>
       </div>
 
-      <!-- Audio Player Bar -->
+      /* Audio Player Bar */
       <div style="background:linear-gradient(180deg, rgba(16,23,48,0.8) 0%, rgba(10,14,32,0.9) 100%); border:1px solid rgba(95,185,221,0.2); border-radius:10px; padding:10px 14px; display:flex; align-items:center; gap:12px;">
         <span style="font-size:0.75rem; font-weight:800; color:#38BDF8; letter-spacing:0.5px; white-space:nowrap;">AUDIO STREAM</span>
         <audio id="whisperAudioPlayer" controls style="flex:1; height:34px; outline:none; border-radius:6px;"></audio>
       </div>
 
-      <!-- Action Toolbar (Sub-view Switcher & Exports) -->
+      /* Action Toolbar (Sub-view Switcher & Exports) */
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
         
-        <!-- Sub-view switcher -->
+        /* Sub-view switcher */
         <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
           <button type="button" id="whisperSubViewSegmentsBtn" class="ocr-tab-btn-pill active" onclick="switchWhisperSubView('segments')">
             Timestamped Segments
@@ -2970,7 +2971,7 @@
           </button>
         </div>
 
-        <!-- Export Action Buttons -->
+        /* Export Action Buttons */
         <div style="display:flex; gap:6px;">
           <button type="button" class="ocr-export-btn" onclick="copyWhisperText()" title="Copy Full Text">
             Copy Text
@@ -2978,11 +2979,11 @@
           <button type="button" class="ocr-export-btn" onclick="copyWhisperSrt()" title="Copy Subtitles (.SRT)">
             Copy SRT
           </button>
-          <!--
+          /*
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendWhisperTranscriptToLlm()" title="Send full transcript to LLM Reasoning Studio for summary & analysis">
             Send to LLM Reasoning
           </button>
-          -->
+          */
           <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadWhisperSrt()">
             Download SRT
           </button>
@@ -2992,10 +2993,10 @@
         </div>
       </div>
 
-      <!-- Main Display Area (Scrollable) -->
+      /* Main Display Area (Scrollable) */
       <div style="flex:1; min-height:440px; background:linear-gradient(180deg, #070A18 0%, #0A0D1F 100%); border-radius:10px; border:1px solid rgba(95,185,221,0.18); overflow:auto; position:relative; padding:14px; box-shadow:inset 0 2px 12px rgba(0,0,0,0.5);">
         
-        <!-- View 1: Timestamped Segments -->
+        /* View 1: Timestamped Segments */
         <div id="whisperSegmentsView" style="display:block; width:100%;">
           <div id="whisperPlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
             No transcription yet. Select an audio file, choose a sample, or record via microphone, then click "Transcribe Audio".
@@ -3003,22 +3004,22 @@
           <div id="whisperSegmentsContainer" style="display:none; flex-direction:column; gap:8px;"></div>
         </div>
 
-        <!-- View 2: Full Continuous Transcript -->
+        /* View 2: Full Continuous Transcript */
         <div id="whisperTranscriptView" style="display:none;">
           <div id="whisperFullTranscriptText" style="color:#F1F5F9; font-size:0.92rem; line-height:1.7; padding:12px 16px; background:rgba(0,0,0,0.35); border-radius:8px; border:1px solid rgba(95,185,221,0.18); white-space:pre-wrap;"></div>
         </div>
 
-        <!-- View 3: Subtitles (.SRT) -->
+        /* View 3: Subtitles (.SRT) */
         <div id="whisperSrtView" style="display:none;">
           <textarea id="whisperSrtTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
         </div>
 
-        <!-- View 4: WebVTT (.VTT) -->
+        /* View 4: WebVTT (.VTT) */
         <div id="whisperVttView" style="display:none;">
           <textarea id="whisperVttTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
         </div>
 
-        <!-- View 5: JSON Metadata -->
+        /* View 5: JSON Metadata */
         <div id="whisperJsonView" style="display:none;">
           <textarea id="whisperJsonTextArea" readonly style="width:100%; height:400px; background:rgba(0,0,0,0.45); border:1px solid rgba(95,185,221,0.2); border-radius:8px; color:#F1F5F9; font-family:var(--font-mono); font-size:0.76rem; padding:12px; resize:none; line-height:1.5;"></textarea>
         </div>
@@ -3028,6 +3029,7 @@
     </div>
 
   </div>
+  -->
 
 <!--
   /* TAB 6: LLM REASONING & CODE INTELLIGENCE STUDIO */
@@ -3331,17 +3333,17 @@
   </div>
 -->
 
-  <!-- TAB 7: MODEL ARENA & BENCHMARK -->
+<!-- TAB 7: MODEL ARENA & BENCHMARK (COMMENTED OUT FOR NOW)
   <div id="arenaTabSection" class="main-grid" style="display:none;">
     
-    <!-- Left Column: Controls & Head-to-Head Config -->
+    /* Left Column: Controls & Head-to-Head Config */
     <div class="panel">
       <div class="panel-title">
         <span>Head-to-Head Arena Controls</span>
         <span class="badge-pill" style="background:rgba(192,132,252,0.2); color:#c084fc;">Dual Model Compare</span>
       </div>
 
-      <!-- Model A & Model B Selection -->
+      /* Model A & Model B Selection */
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
         <div style="background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:8px; padding:10px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
@@ -3392,7 +3394,7 @@
         </div>
       </div>
 
-      <!-- Image Source Selection -->
+      /* Image Source Selection */
       <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; margin-bottom:12px;">
         <label style="font-size:0.72rem; font-weight:700; color:#E2E8F0; display:block; margin-bottom:6px;">Test Image Selection</label>
         <div style="display:flex; gap:8px;">
@@ -3402,20 +3404,20 @@
         </div>
       </div>
 
-      <!-- Threshold Slider -->
+      /* Threshold Slider */
       <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px 12px; margin-bottom:12px;">
         <span style="font-size:0.72rem; font-weight:700; color:#E2E8F0;">Confidence Threshold: <span id="arenaConfVal" style="color:#38bdf8;">0.35</span></span>
         <input type="range" id="arenaConfSlider" min="0.05" max="0.95" step="0.05" value="0.35" oninput="document.getElementById('arenaConfVal').innerText = this.value" style="width:140px; cursor:pointer;" />
       </div>
 
-      <!-- Actions -->
+      /* Actions */
       <div style="display:flex; gap:8px; margin-bottom:16px;">
         <button type="button" id="btnRunArenaCompare" onclick="runArenaCompare()" class="btn-primary" style="flex:1; padding:9px; font-weight:800; font-size:0.78rem; background:linear-gradient(135deg, #0ea5e9, #a855f7);">
           Run Head-to-Head Compare
         </button>
       </div>
 
-      <!-- Latency & Throughput Benchmark Sub-Panel -->
+      /* Latency & Throughput Benchmark Sub-Panel */
       <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Latency & Throughput Benchmark</div>
@@ -3425,7 +3427,7 @@
           Measure real hardware inference speed, latency distribution, and throughput comparing Model A vs Model B.
         </div>
 
-        <!-- Mode Toggle: Current Image vs Dataset ZIP/Folder -->
+        /* Mode Toggle: Current Image vs Dataset ZIP/Folder */
         <div style="display:flex; gap:6px; margin-bottom:10px;">
           <label style="flex:1; display:flex; align-items:center; gap:6px; font-size:0.70rem; color:#E2E8F0; background:rgba(15,23,42,0.8); border:1px solid rgba(148,163,184,0.2); border-radius:6px; padding:6px 8px; cursor:pointer;">
             <input type="radio" name="arenaBenchMode" id="benchModeImage" value="image" checked onchange="toggleArenaBenchMode()" />
@@ -3437,7 +3439,7 @@
           </label>
         </div>
 
-        <!-- Dataset input (hidden by default when Mode is Current Image) -->
+        /* Dataset input (hidden by default when Mode is Current Image) */
         <div id="arenaDatasetInputContainer" style="display:none; margin-bottom:8px;">
           <div style="display:flex; gap:6px;">
             <input type="text" id="arenaDatasetPath" placeholder="Dataset ZIP or folder path (e.g. data.yaml or dataset.zip)" style="flex:1; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.72rem; color:#F8FAFC;" />
@@ -3452,14 +3454,14 @@
       </div>
     </div>
 
-    <!-- Right Column: Comparative Visual Canvas & Analysis Cards -->
+    /* Right Column: Comparative Visual Canvas & Analysis Cards */
     <div class="panel" style="display:flex; flex-direction:column; gap:12px;">
       <div class="panel-title">
         <span>Head-to-Head Visual Arena</span>
         <span id="arenaAgreementBadge" class="badge-pill" style="display:none; background:rgba(16,185,129,0.2); color:#10b981;">100% Agreement</span>
       </div>
 
-      <!-- Comparison Metrics Cards (Grid of 4) -->
+      /* Comparison Metrics Cards (Grid of 4) */
       <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
         <div style="background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:6px; padding:8px; text-align:center;">
           <div style="font-size:0.65rem; color:#94A3B8; text-transform:uppercase;">Model A Latency</div>
@@ -3483,10 +3485,10 @@
         </div>
       </div>
 
-      <!-- Comparative Canvas Display (Side-by-Side or Overlaid) -->
+      /* Comparative Canvas Display (Side-by-Side or Overlaid) */
       <div id="arenaVisualContainer" style="flex:1; min-height:360px; background:rgba(4,6,15,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; overflow:hidden; position:relative; display:flex; align-items:center; justify-content:center;">
         
-        <!-- Active Progress & Loading State -->
+        /* Active Progress & Loading State */
         <div id="arenaLoadingIndicator" style="display:none; text-align:center; padding:32px 20px; z-index:20;">
           <div style="width:42px; height:42px; border:3px solid rgba(56,189,248,0.2); border-top:3px solid #38bdf8; border-radius:50%; animation:spinLoader 0.75s linear infinite; margin:0 auto 12px auto;"></div>
           <div id="arenaLoadingTitle" style="font-size:0.88rem; font-weight:800; color:#38bdf8; margin-bottom:4px;">Running Dual-Model Benchmark on CPU...</div>
@@ -3496,7 +3498,7 @@
           </div>
         </div>
 
-        <!-- Onboarding Placeholder (Before First Run) -->
+        /* Onboarding Placeholder (Before First Run) */
         <div id="arenaPlaceholder" style="text-align:center; padding:36px 24px; max-width:440px;">
           <div style="display:flex; justify-content:center; gap:12px; margin-bottom:12px;">
             <span style="background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.4); color:#38bdf8; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:6px;">Model A (Cyan)</span>
@@ -3525,7 +3527,7 @@
         </div>
       </div>
 
-      <!-- Dedicated Benchmark Comparison Report Panel -->
+      /* Dedicated Benchmark Comparison Report Panel */
       <div id="arenaBenchmarkResultsPanel" style="display:none; background:rgba(10,14,32,0.92); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:12px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; border-bottom:1px solid rgba(148,163,184,0.15); padding-bottom:6px;">
           <div>
@@ -3551,7 +3553,7 @@
         </div>
       </div>
 
-      <!-- Discrepancy Breakdown List -->
+      /* Discrepancy Breakdown List */
       <div id="arenaDiscrepancySection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px; max-height:160px; overflow-y:auto;">
         <div style="font-size:0.72rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Discrepancy & Outlier Log</div>
         <div id="arenaDiscrepancyList" style="font-size:0.68rem; color:#94A3B8;">
@@ -3561,6 +3563,7 @@
 
     </div>
   </div>
+  -->
 
 <!--
   /* TAB 8: MULTI-CAMERA RTSP STREAM MANAGEMENT HUB (PHASE 11) */
