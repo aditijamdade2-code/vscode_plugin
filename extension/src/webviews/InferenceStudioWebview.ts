@@ -1904,17 +1904,19 @@ export class InferenceStudioWebview {
         <span>UI Mode: Dark</span>
         <span style="color:#38BDF8; font-weight:700;">v1.4.7</span>
       </div>
+      <!-- Download Package (.ZIP) (Commented Out)
       <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
         Download Package (.ZIP)
       </a>
+      -->
     </div>
   </aside>
 
   <!-- MAIN APPLICATION VIEWPORT -->
   <main class="lyra-main-viewport" style="flex:1; height:100vh; overflow-y:auto; display:flex; flex-direction:column; padding:18px 24px; gap:16px;">
 
-  <!-- DASHBOARD TAB SECTION (COMMENTED OUT)
-  <div id="dashboardTabSection" style="display:none;">
+  <!-- DASHBOARD TAB SECTION (HIDDEN) -->
+  <div id="dashboardTabSection" style="display:none !important;">
     
     <!-- Top Overview Header -->
     <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
@@ -1927,7 +1929,9 @@ export class InferenceStudioWebview {
         <span class="status-dot" id="statusDotDash" title="Backend Status"></span>
         <input type="text" id="backendUrlDash" class="input-backend" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" style="width:170px;" onchange="syncBackendUrl(this.value)" />
         <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
+        <!-- Download Package (.ZIP) (Commented Out)
         <a href="/download/package" class="btn-secondary" style="background:rgba(6,182,212,0.15); border-color:rgba(6,182,212,0.45); color:var(--accent-highlight); text-decoration:none; display:inline-flex; align-items:center; gap:4px; padding:4px 12px; font-weight:700; font-size:0.75rem;" title="Download complete Lyra AI package with models and plugin">Download Package (.ZIP)</a>
+        -->
       </div>
     </div>
 
@@ -2173,7 +2177,6 @@ export class InferenceStudioWebview {
     </div>
 
   </div>
-  -->
   <!-- END DASHBOARD TAB SECTION -->
 
 
