@@ -1809,10 +1809,12 @@ class InferenceStudioWebview {
         <span>Batch Auto-Annotate</span>
       </button>
 
+      <!-- Edge Export Suite (Commented Out)
       <button class="sidebar-item" onclick="openEdgeExportModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <div style="width:6px; height:6px; border-radius:50%; background:#38BDF8;"></div>
         <span>Edge Export Suite</span>
       </button>
+      -->
 
       <!-- Multi-Camera Hub Tab (Commented Out)
       <button class="sidebar-item" id="sideNavMulticam" onclick="switchTab('multicam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
@@ -2226,11 +2228,13 @@ class InferenceStudioWebview {
           <input type="text" id="worldPromptInput" class="control-input" placeholder="e.g. person, car, dog, helmet, crack, screw" value="person, car, tree" style="width:100%; margin-top:4px; background:rgba(15,23,42,0.8); border:1px solid rgba(56,189,248,0.3); border-radius:6px; padding:6px 10px; color:#f8fafc; font-size:12px;" />
         </div>
 
+        <!-- Edge Model Export Button (Commented Out)
         <div style="margin-top:6px;">
           <button type="button" class="ocr-export-btn" style="width:100%; font-size:0.75rem; padding:6px 10px; background:linear-gradient(135deg, rgba(6,182,212,0.15) 0%, rgba(37,99,235,0.15) 100%); border-color:rgba(6,182,212,0.4); color:#38BDF8; font-weight:700; display:flex; align-items:center; justify-content:center; gap:6px;" onclick="openEdgeExportModal()" title="Export active model to ONNX, OpenVINO, or TorchScript">
             Edge Model Optimization & Export Suite
           </button>
         </div>
+        -->
       </div>
 
       <!-- Test Image Drop Zone -->
@@ -2723,9 +2727,11 @@ class InferenceStudioWebview {
           <button type="button" id="btnDiagnoseTrainingLlm" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800; padding:8px 14px;" onclick="sendTrainingMetricsToLlm()" title="Diagnose training convergence, loss, and get tuning advice from LLM">
             Diagnose with LLM
           </button>
+          <!-- Edge Export from Training (Commented Out)
           <button type="button" id="btnOpenExportSuite" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(6, 182, 212, 0.25) 0%, rgba(37, 99, 235, 0.35) 100%); border-color:rgba(6, 182, 212, 0.5); color:#38BDF8; font-weight:800; padding:8px 14px;" onclick="openEdgeExportModalFromTraining()" title="Export trained weights to ONNX, OpenVINO, or TorchScript for edge devices">
             Export to Edge (ONNX / OpenVINO)
           </button>
+          -->
           <a id="downloadModelBtn" class="btn-emerald" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; padding:8px 14px; font-weight:700;" href="#" download>
             Download Weights (.pt)
           </a>
@@ -9210,11 +9216,13 @@ class InferenceStudioWebview {
     });
   </script>
 
-  <!-- EDGE QUANTIZATION & EXPORT SUITE MODAL -->
+  <!-- ========================================================
+       EDGE QUANTIZATION & EXPORT SUITE MODAL (COMMENTED OUT)
+  ========================================================
   <div id="edgeExportModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.85); backdrop-filter:blur(10px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
     <div style="background:linear-gradient(180deg, #0B1028 0%, #070A1A 100%); border:1px solid rgba(6,182,212,0.4); border-radius:14px; max-width:620px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.8), 0 0 30px rgba(6,182,212,0.15); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
       
-      <!-- Modal Header -->
+      <!- - Modal Header - ->
       <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(95,185,221,0.18); background:rgba(15,23,42,0.6);">
         <div style="display:flex; align-items:center; gap:10px;">
           <span style="font-size:0.7rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFF; padding:3px 8px; border-radius:4px; letter-spacing:0.04em;">EDGE SUITE</span>
@@ -9223,10 +9231,10 @@ class InferenceStudioWebview {
         <button type="button" onclick="closeEdgeExportModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; font-weight:700; line-height:1;" title="Close">&times;</button>
       </div>
 
-      <!-- Modal Body (Scrollable) -->
+      <!- - Modal Body (Scrollable) - ->
       <div style="padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
         
-        <!-- Step 1: Select Model Weights -->
+        <!- - Step 1: Select Model Weights - ->
         <div>
           <label style="font-size:0.75rem; font-weight:700; color:#94A3B8; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.03em;">
             Step 1: Source Weights (.pt)
@@ -9236,7 +9244,7 @@ class InferenceStudioWebview {
           </select>
         </div>
 
-        <!-- Step 2: Target Runtime Format -->
+        <!- - Step 2: Target Runtime Format - ->
         <div>
           <label style="font-size:0.75rem; font-weight:700; color:#94A3B8; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.03em;">
             Step 2: Target Edge Runtime
@@ -9271,7 +9279,7 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Step 3: Optimization & Resolution -->
+        <!- - Step 3: Optimization & Resolution - ->
         <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px;">
           <div>
             <label style="font-size:0.75rem; font-weight:700; color:#94A3B8; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.03em;">
@@ -9291,13 +9299,13 @@ class InferenceStudioWebview {
           </div>
         </div>
 
-        <!-- Action Button -->
+        <!- - Action Button - ->
         <button type="button" id="btnRunExportAction" class="btn-primary" onclick="executeModelExport()" style="width:100%; padding:10px; font-weight:800; font-size:0.88rem; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px;">
           <span id="exportBtnText">Run Benchmark & Export Edge Model</span>
           <span id="exportSpinner" style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite;"></span>
         </button>
 
-        <!-- Benchmark Results HUD (Appears after export) -->
+        <!- - Benchmark Results HUD (Appears after export) - ->
         <div id="exportResultsHUD" style="display:none; flex-direction:column; gap:10px; margin-top:8px; background:rgba(6,182,212,0.06); border:1px solid rgba(6,182,212,0.3); border-radius:10px; padding:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <span style="font-size:0.75rem; font-weight:800; color:#38BDF8; letter-spacing:0.04em; text-transform:uppercase;">Benchmark Telemetry (CPU)</span>
@@ -9323,7 +9331,7 @@ class InferenceStudioWebview {
             </div>
           </div>
 
-          <!-- Download Action Buttons -->
+          <!- - Download Action Buttons - ->
           <div style="display:flex; gap:8px; margin-top:4px;">
             <a id="btnDownloadExportBundle" href="#" download class="btn-emerald" style="flex:1; text-align:center; padding:9px 12px; font-weight:800; font-size:0.8rem; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
               Download Edge Package (.ZIP)
@@ -9338,8 +9346,7 @@ class InferenceStudioWebview {
 
     </div>
   </div>
-
-
+  ======================================================== -->
 
   <!-- REAL-TIME HARDWARE TELEMETRY & THROTTLE DIAGNOSTICS MODAL -->
   <div id="telemetryModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
