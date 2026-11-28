@@ -243,12 +243,12 @@ class TrainingLaunchpadProvider {
         const trainItem = new vscode.TreeItem('Model Training Launchpad', vscode.TreeItemCollapsibleState.None);
         trainItem.iconPath = new vscode.ThemeIcon('rocket');
         trainItem.command = { command: 'lyra.openTrainingDashboard', title: 'Open Training' };
-        const ocrItem = new vscode.TreeItem('Table OCR & Extraction Studio', vscode.TreeItemCollapsibleState.None);
-        ocrItem.iconPath = new vscode.ThemeIcon('table');
-        ocrItem.command = { command: 'lyra.openTableOcr', title: 'Open Table OCR' };
-        const whisperItem = new vscode.TreeItem('Whisper Speech Studio', vscode.TreeItemCollapsibleState.None);
-        whisperItem.iconPath = new vscode.ThemeIcon('unmute');
-        whisperItem.command = { command: 'lyra.openWhisperStudio', title: 'Open Whisper Studio' };
+        // const ocrItem = new vscode.TreeItem('Table OCR & Extraction Studio', vscode.TreeItemCollapsibleState.None);
+        // ocrItem.iconPath = new vscode.ThemeIcon('table');
+        // ocrItem.command = { command: 'lyra.openTableOcr', title: 'Open Table OCR' };
+        // const whisperItem = new vscode.TreeItem('Whisper Speech Studio', vscode.TreeItemCollapsibleState.None);
+        // whisperItem.iconPath = new vscode.ThemeIcon('unmute');
+        // whisperItem.command = { command: 'lyra.openWhisperStudio', title: 'Open Whisper Studio' };
         // const llmItem = new vscode.TreeItem('LLM Reasoning Studio', vscode.TreeItemCollapsibleState.None);
         // llmItem.iconPath = new vscode.ThemeIcon('hubot');
         // llmItem.command = { command: 'lyra.openLlmStudio', title: 'Open LLM Studio' };
@@ -261,7 +261,7 @@ class TrainingLaunchpadProvider {
         const dashItem = new vscode.TreeItem('Open Web Browser Studio', vscode.TreeItemCollapsibleState.None);
         dashItem.iconPath = new vscode.ThemeIcon('globe');
         dashItem.command = { command: 'lyra.openWebDashboard', title: 'Open Web Dashboard' };
-        return [studioItem, whisperItem, ocrItem, trainItem, cameraItem, startServerItem, chatItem, dashItem];
+        return [studioItem, trainItem, cameraItem, startServerItem, chatItem, dashItem];
     }
 }
 function deactivate() {
