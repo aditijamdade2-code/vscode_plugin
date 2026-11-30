@@ -126,11 +126,19 @@ def install_vscode_plugin():
             code_bin = str(cand)
 
     vsix_files = [
+        ROOT_DIR / "lyra-ai-1.4.7.vsix",
+        EXTENSION_DIR / "lyra-ai-1.4.7.vsix",
         ROOT_DIR / "lyra-ai-1.1.0.vsix",
         ROOT_DIR / "lyra-ai-1.0.0.vsix",
         EXTENSION_DIR / "lyra-ai-1.1.0.vsix"
     ]
     target_vsix = next((f for f in vsix_files if f.exists()), None)
+    if not target_vsix:
+        for pattern in ["lyra-ai-*.vsix", "extension/lyra-ai-*.vsix"]:
+            matches = list(ROOT_DIR.glob(pattern))
+            if matches:
+                target_vsix = matches[0]
+                break
 
     if not target_vsix:
         print("[!] No .vsix package found. Run 'build_and_package' first.")
