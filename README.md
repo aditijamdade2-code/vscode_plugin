@@ -134,13 +134,13 @@ This prints a secure public HTTPS link (e.g. `https://xxxx.loca.lt`) accessible 
 
 ---
 
-## VS Code Extension Installation (v1.5.0)
+## VS Code Extension Installation (v1.5.1)
 
-The repository provides the pre-compiled extension package: `lyra-ai-1.5.0.vsix` (also in `extension/lyra-ai-1.5.0.vsix`).
+The repository provides the pre-compiled extension package: `lyra-ai-1.5.1.vsix` (also in `extension/lyra-ai-1.5.1.vsix`).
 
 ### CLI Installation:
 ```bash
-code --install-extension lyra-ai-1.5.0.vsix --force
+code --install-extension lyra-ai-1.5.1.vsix --force
 ```
 
 ### GUI Installation:
@@ -148,7 +148,7 @@ code --install-extension lyra-ai-1.5.0.vsix --force
 2. Press `Ctrl+Shift+X` (Extensions view).
 3. Click the `...` menu (Views and More Actions) in the top-right corner of the Extensions pane.
 4. Select **Install from VSIX...**.
-5. Select `lyra-ai-1.5.0.vsix` (or `extension/lyra-ai-1.5.0.vsix`).
+5. Select `lyra-ai-1.5.1.vsix` (or `extension/lyra-ai-1.5.1.vsix`).
 6. Open Command Palette (`Ctrl+Shift+P`), type **`Lyra AI: Launch Studio`**, and press Enter.
 
 ---

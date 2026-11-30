@@ -35,10 +35,10 @@ fi
 
 cd "$ROOT_DIR"
 VSIX_FILE=""
-if [ -f "lyra-ai-1.5.0.vsix" ]; then
-  VSIX_FILE="lyra-ai-1.5.0.vsix"
-elif [ -f "extension/lyra-ai-1.5.0.vsix" ]; then
-  VSIX_FILE="extension/lyra-ai-1.5.0.vsix"
+if [ -f "lyra-ai-1.5.1.vsix" ]; then
+  VSIX_FILE="lyra-ai-1.5.1.vsix"
+elif [ -f "extension/lyra-ai-1.5.1.vsix" ]; then
+  VSIX_FILE="extension/lyra-ai-1.5.1.vsix"
 elif [ -f "lyra-ai-1.4.9.vsix" ]; then
   VSIX_FILE="lyra-ai-1.4.9.vsix"
 elif [ -f "extension/lyra-ai-1.4.9.vsix" ]; then

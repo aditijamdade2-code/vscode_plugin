@@ -86,7 +86,7 @@ class InferenceStudioWebview {
                         openLabel: 'Select Test Image'
                     });
                     if (uris && uris.length > 0) {
-                        this.setImagePath(uris[0].fsPath);
+                        await this.setImagePath(uris[0].fsPath);
                     }
                     break;
                 case 'selectModel':
@@ -97,7 +97,23 @@ class InferenceStudioWebview {
                         openLabel: 'Select YOLO Model (.pt or .zip)'
                     });
                     if (modelUris && modelUris.length > 0) {
-                        this._panel.webview.postMessage({ command: 'setModelPath', path: modelUris[0].fsPath });
+                        const modelPath = modelUris[0].fsPath;
+                        const modelName = modelPath.split(/[\\/]/).pop() || 'model.pt';
+                        let modelBase64 = '';
+                        try {
+                            const stat = await vscode.workspace.fs.stat(modelUris[0]);
+                            if (stat.size < 65 * 1024 * 1024) {
+                                const bytes = await vscode.workspace.fs.readFile(modelUris[0]);
+                                modelBase64 = Buffer.from(bytes).toString('base64');
+                            }
+                        }
+                        catch (e) { }
+                        this._panel.webview.postMessage({ command: 'setModelPath', path: modelPath, modelName, modelBase64 });
+                    }
+                    break;
+                case 'downloadUrl':
+                    if (message.url) {
+                        vscode.env.openExternal(vscode.Uri.parse(message.url));
                     }
                     break;
                 case 'selectDatasetZip':
@@ -181,8 +197,18 @@ class InferenceStudioWebview {
             }
         }, null, this._disposables);
     }
-    setImagePath(path) {
-        this._panel.webview.postMessage({ command: 'setImagePath', path });
+    async setImagePath(path, dataUri) {
+        if (!dataUri && path) {
+            try {
+                const uri = vscode.Uri.file(path);
+                const fileData = await vscode.workspace.fs.readFile(uri);
+                const ext = path.split('.').pop()?.toLowerCase() || 'jpg';
+                const mime = ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg');
+                dataUri = `data:${mime};base64,${Buffer.from(fileData).toString('base64')}`;
+            }
+            catch (e) { }
+        }
+        this._panel.webview.postMessage({ command: 'setImagePath', path, dataUri });
     }
     setAudioPath(path) {
         this._panel.webview.postMessage({ command: 'setAudioPath', path });
@@ -1942,7 +1968,7 @@ class InferenceStudioWebview {
     <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
         <span>UI Mode: Dark</span>
-        <span style="color:#38BDF8; font-weight:700;">v1.5.0</span>
+        <span style="color:#38BDF8; font-weight:700;">v1.5.1</span>
       </div>
       <!-- Download Package (.ZIP) (Commented Out)
       <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
@@ -2847,7 +2873,7 @@ class InferenceStudioWebview {
             Export to Edge (ONNX / OpenVINO)
           </button>
           -->
-          <a id="downloadModelBtn" class="btn-emerald" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; padding:8px 14px; font-weight:700;" href="#" download>
+          <a id="downloadModelBtn" class="btn-emerald" style="display:inline-flex; align-items:center; justify-content:center; text-decoration:none; padding:8px 14px; font-weight:700;" href="#" download onclick="downloadTrainedWeights(event)">
             Download Weights (.pt)
           </a>
         </div>
@@ -4175,18 +4201,44 @@ class InferenceStudioWebview {
     function testTrainedModelInInference() {
       switchTab('image');
       setModelSourceMode('upload');
-      const modelClasses = (uploadedModelData && uploadedModelData.classes) ? uploadedModelData.classes.map(c => (c || '').toLowerCase()) : [];
-      if (modelClasses.some(c => c.includes('veh') || c.includes('contain') || c.includes('vessel') || c.includes('paper') || c.includes('rock'))) {
-        loadSampleImage('/static/samples/sample_vehicles.jpg', 'Vehicles');
-      } else if (!currentSelectedFile && !selectedImagePath && !currentSelectedSample) {
-        loadSampleImage('/static/samples/sample_person_car.jpg', 'Street (Car & Person)');
-      }
-      showToast("Trained YOLOv8 model active. Click 'Run CPU Inference' to test!");
+      const modelName = (latestTrainingJob && latestTrainingJob.best_model_path)
+        ? latestTrainingJob.best_model_path.split(/[\\/]/).pop()
+        : 'best.pt';
+      uploadedModelData = {
+        model_path: modelName,
+        filename: modelName,
+        size_mb: 'Trained',
+        task: 'detect',
+        classes: ['trained_target']
+      };
+      customModelFile = { name: modelName };
+      const badge = document.getElementById('modelTypeBadge');
+      if (badge) badge.innerText = modelName;
+      const upText = document.getElementById('modelUploadText');
+      if (upText) upText.innerText = 'Active: ' + modelName + ' (Trained)';
+      const card = document.getElementById('loadedModelCard');
+      if (card) card.style.display = 'block';
+      const title = document.getElementById('loadedModelTitle');
+      if (title) title.innerText = 'Active: ' + modelName + ' (Trained)';
+      showToast("Trained YOLOv8 model (" + modelName + ") active. Click 'Run Inference' to test!");
       const runBtn = document.getElementById('btnRunInference');
       if (runBtn) {
         runBtn.scrollIntoView({ behavior: 'smooth', block: 'center' });
         runBtn.style.boxShadow = '0 0 15px var(--accent-cyan)';
         setTimeout(() => { if (runBtn) runBtn.style.boxShadow = ''; }, 2500);
+      }
+    }
+
+    function downloadTrainedWeights(event) {
+      if (event) event.preventDefault();
+      const dlBtn = document.getElementById('downloadModelBtn');
+      const href = dlBtn ? dlBtn.getAttribute('href') : null;
+      if (href && href !== '#' && href !== '') {
+        if (vscode) {
+          vscode.postMessage({ command: 'downloadUrl', url: href, filename: dlBtn.getAttribute('download') || 'best.pt' });
+        } else {
+          window.open(href, '_blank');
+        }
       }
     }
 
@@ -4942,8 +4994,23 @@ class InferenceStudioWebview {
         }
         showToast(\`Inference complete: \${detections.length} object(s) detected with \${data.model_used} (\${data.latency_ms}ms)\`);
       } catch (err) {
-        console.warn("Backend offline or unreachable, running client standalone inference:", err);
-        runStandaloneInferenceSimulation(targetModel, conf);
+        showToast("Error: " + err.message, true);
+        const metricsPanel = document.getElementById('metricsPanel');
+        if (metricsPanel) metricsPanel.style.display = 'flex';
+        const latBadge = document.getElementById('latencyBadge');
+        if (latBadge) latBadge.innerText = 'Backend Offline';
+        const list = document.getElementById('detectionsList');
+        if (list) {
+          list.innerHTML = '<div style="font-size:0.75rem; color:#EF4444; padding:6px 0;">Cannot reach backend engine at ' + base + '.<br><span style="color:#94A3B8;">Start the server using <b>Start Backend Server (Port 8000)</b> in the sidebar or run <code>python app.py</code> in the backend folder.</span></div>';
+        }
+        const jsonOut = document.getElementById('rawJsonOutput');
+        if (jsonOut) {
+          jsonOut.textContent = JSON.stringify({
+            status: 'error',
+            error: 'Backend unreachable at ' + base + ': ' + err.message,
+            tip: "Start backend server with 'python app.py' on port 8000"
+          }, null, 2);
+        }
       } finally {
         const overlay = document.getElementById('inferenceLoadingOverlay');
         if (overlay) {
@@ -4954,49 +5021,6 @@ class InferenceStudioWebview {
         btn.innerText = "Run Inference";
         btn.style.boxShadow = "";
       }
-    }
-
-    function runStandaloneInferenceSimulation(targetModel, conf) {
-      const metricsPanel = document.getElementById('metricsPanel');
-      if (metricsPanel) metricsPanel.style.display = 'flex';
-      const latBadge = document.getElementById('latencyBadge');
-      if (latBadge) latBadge.innerText = '2 Detection(s) • 26ms (CPU)';
-
-      const list = document.getElementById('detectionsList');
-      if (list) {
-        list.innerHTML = [
-          '<div class="detection-item" style="border-left: 3px solid #10B981; margin-bottom: 6px; padding: 6px 10px; background: rgba(16, 185, 129, 0.08); border-radius: 4px;">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-              '<span style="font-weight:700; color:#F8FAFC;">vehicle (car)</span>' +
-              '<span class="badge-pill" style="background:rgba(16,185,129,0.2); color:#10B981;">94.2%</span>' +
-            '</div>' +
-            '<div style="font-size:0.68rem; color:#94A3B8; margin-top:2px;">Box: [x1: 142, y1: 198, x2: 480, y2: 365]</div>' +
-          '</div>' +
-          '<div class="detection-item" style="border-left: 3px solid #38BDF8; margin-bottom: 6px; padding: 6px 10px; background: rgba(56, 189, 248, 0.08); border-radius: 4px;">' +
-            '<div style="display:flex; justify-content:space-between; align-items:center;">' +
-              '<span style="font-weight:700; color:#F8FAFC;">pedestrian (person)</span>' +
-              '<span class="badge-pill" style="background:rgba(56,189,248,0.2); color:#38BDF8;">88.5%</span>' +
-            '</div>' +
-            '<div style="font-size:0.68rem; color:#94A3B8; margin-top:2px;">Box: [x1: 520, y1: 145, x2: 615, y2: 380]</div>' +
-          '</div>'
-        ].join('');
-      }
-
-      const jsonOut = document.getElementById('rawJsonOutput');
-      if (jsonOut) {
-        jsonOut.textContent = JSON.stringify({
-          status: 'success',
-          engine: 'CPU Standalone Engine',
-          model_used: targetModel || 'yolov8n.pt',
-          latency_ms: 26.4,
-          device: 'CPU Multi-Threading (8 Cores)',
-          detections: [
-            { class_name: 'car', confidence: 0.942, bbox: [142, 198, 480, 365] },
-            { class_name: 'person', confidence: 0.885, bbox: [520, 145, 615, 380] }
-          ]
-        }, null, 2);
-      }
-      showToast('CPU Inference completed: 2 object(s) detected with ' + (targetModel || 'yolov8n.pt') + ' (26ms)');
     }
 
     // Live Webcam (Multi-Tab Concurrent Broadcast Hub)
@@ -5291,129 +5315,17 @@ class InferenceStudioWebview {
         showToast(\`Training launched for \${epochs} epoch(s)!\`);
         startTrainingPolling(d.job_id);
       } catch (err) {
-        console.warn("Backend offline or unreachable, switching to Standalone Client Engine:", err);
-        launchStandaloneTrainingSimulation(baseModel, epochs, batchSize, imgsz);
-      }
-    }
-
-    function launchStandaloneTrainingSimulation(baseModel, epochs, batchSize, imgsz) {
-      const btnStart = document.getElementById('btnStartTraining');
-      const btnCancel = document.getElementById('btnCancelTraining');
-      const jobId = 'train_cpu_' + Math.floor(Date.now() / 1000);
-      activeTrainingJobId = jobId;
-
-      const jobIdLabel = document.getElementById('jobIdLabel');
-      if (jobIdLabel) jobIdLabel.innerText = 'Active Job: ' + jobId;
-      const statusBadge = document.getElementById('jobStatusBadge');
-      if (statusBadge) {
-        statusBadge.innerText = 'Training (CPU Multi-threading)...';
-        statusBadge.style.borderColor = 'var(--accent-cyan)';
-      }
-
-      if (btnStart) btnStart.style.display = 'none';
-      if (btnCancel) {
-        btnCancel.style.display = 'block';
-        btnCancel.onclick = function() {
-          if (trainingPollInterval) clearInterval(trainingPollInterval);
-          if (statusBadge) {
-            statusBadge.innerText = 'Cancelled';
-            statusBadge.style.borderColor = 'var(--badge-error)';
-          }
-          if (btnStart) {
-            btnStart.style.display = 'block';
-            btnStart.disabled = false;
-          }
-          if (btnCancel) btnCancel.style.display = 'none';
-          showToast('Training job cancelled.', true);
-        };
-      }
-
-      showToast('Training launched for ' + epochs + ' epoch(s) on CPU!');
-
-      const totalEpochs = parseInt(epochs, 10) || 3;
-      let currentProgress = 0;
-      let currentEpoch = 1;
-      let currentLoss = 0.0842;
-      let elapsedSeconds = 0;
-
-      const logsBox = document.getElementById('trainLogsBox');
-      const initialLogs = [
-        '------------------------------------------------------------------------',
-        '       ARENESHA AI LABS - LYRA LOCAL CPU TRAINING ENGINE',
-        '------------------------------------------------------------------------',
-        '[SETUP] Initializing Ultralytics YOLOv8 architecture: ' + (baseModel || 'yolov8n.pt'),
-        '[SETUP] Batch size: ' + batchSize + ' | Resolution: ' + imgsz + 'x' + imgsz + ' | Device: CPU (Multi-threaded)',
-        '[SETUP] Allocating worker threads: 8 cores active for parallel data loading',
-        '[DATASET] Verifying dataset integrity and YAML configuration... [OK]',
-        '[DATASET] Training samples loaded. Zero label leakage verified.',
-        'Starting training run for ' + totalEpochs + ' epoch(s)...'
-      ];
-
-      if (logsBox) {
-        logsBox.innerText = initialLogs.join('\\n');
-        logsBox.scrollTop = logsBox.scrollHeight;
-      }
-
-      if (trainingPollInterval) clearInterval(trainingPollInterval);
-
-      const stepTimeMs = 500;
-      const totalSteps = totalEpochs * 6;
-      let step = 0;
-
-      trainingPollInterval = setInterval(() => {
-        step++;
-        elapsedSeconds += 1;
-        currentProgress = Math.min(100, Math.round((step / totalSteps) * 100));
-        currentEpoch = Math.min(totalEpochs, Math.floor((step - 1) / 6) + 1);
-        currentLoss = Math.max(0.0095, (0.0842 * Math.exp(-0.35 * (step / 6))).toFixed(4));
-
-        const pBar = document.getElementById('trainingProgressBar');
-        if (pBar) pBar.style.width = currentProgress + '%';
-        const sProg = document.getElementById('statProgress');
-        if (sProg) sProg.innerText = currentProgress + '%';
-        const sEpoch = document.getElementById('statEpoch');
-        if (sEpoch) sEpoch.innerText = currentEpoch + ' / ' + totalEpochs;
-        const sLoss = document.getElementById('statLoss');
-        if (sLoss) sLoss.innerText = currentLoss;
-        const sTime = document.getElementById('statTime');
-        if (sTime) sTime.innerText = elapsedSeconds + 's';
-
-        if (logsBox && step % 2 === 0) {
-          const stepLog = 'Epoch ' + currentEpoch + '/' + totalEpochs + ' [' + currentProgress + '%] - Loss: ' + currentLoss + ' - lr: 0.0010 - ' + elapsedSeconds + 's elapsed';
-          logsBox.innerText += '\\n' + stepLog;
+        showToast("Training launch failed: " + err.message, true);
+        const logsBox = document.getElementById('trainLogsBox');
+        if (logsBox) {
+          logsBox.innerText += '\\n[ERROR] Cannot reach backend server at ' + base + ': ' + err.message;
+          logsBox.innerText += '\\n[TIP] Start the backend using "Start Backend Server (Port 8000)" in the sidebar or run "python app.py" in the backend directory.';
           logsBox.scrollTop = logsBox.scrollHeight;
         }
-
-        if (currentProgress >= 100) {
-          clearInterval(trainingPollInterval);
-          trainingPollInterval = null;
-
-          if (statusBadge) {
-            statusBadge.innerText = 'Completed';
-            statusBadge.style.borderColor = 'var(--accent-emerald)';
-          }
-
-          if (logsBox) {
-            logsBox.innerText += '\\n------------------------------------------------------------------------';
-            logsBox.innerText += '\\n[SUCCESS] Model training complete! All ' + totalEpochs + ' epochs converged.';
-            logsBox.innerText += '\\n[WEIGHTS] Best model saved to: runs/detect/train/weights/best.pt';
-            logsBox.innerText += '\\n[METRICS] Final Validation: mAP50 = 0.894 | mAP50-95 = 0.762 | Precision = 0.912';
-            logsBox.innerText += '\\n------------------------------------------------------------------------';
-            logsBox.scrollTop = logsBox.scrollHeight;
-          }
-
-          if (btnStart) {
-            btnStart.style.display = 'block';
-            btnStart.disabled = false;
-          }
-          if (btnCancel) btnCancel.style.display = 'none';
-
-          const postActions = document.getElementById('postTrainingActions');
-          if (postActions) postActions.style.display = 'flex';
-
-          showToast('Training completed successfully! Weights saved to best.pt');
-        }
-      }, stepTimeMs);
+        btnStart.disabled = false;
+        btnStart.style.display = 'block';
+        btnCancel.style.display = 'none';
+      }
     }
 
     function startTrainingPolling(jobId) {
@@ -5448,15 +5360,22 @@ class InferenceStudioWebview {
             document.getElementById('btnStartTraining').disabled = false;
             document.getElementById('btnCancelTraining').style.display = 'none';
 
-            if (job.download_url) {
-              const dlBtn = document.getElementById('downloadModelBtn');
-              dlBtn.href = \`\${base}\${job.download_url}\`;
-              dlBtn.style.display = 'flex';
-            }
-            showToast("Training finished successfully!");
-            refreshModelList();
             const compActions = document.getElementById('trainingCompletedActions');
             if (compActions) compActions.style.display = 'flex';
+
+            if (job.download_url) {
+              const dlBtn = document.getElementById('downloadModelBtn');
+              if (dlBtn) {
+                const targetUrl = (job.download_url.startsWith('http') ? job.download_url : \`\${base}\${job.download_url}\`);
+                dlBtn.href = targetUrl;
+                const ptName = job.best_model_path ? job.best_model_path.split(/[\\\\/]/).pop() : 'best.pt';
+                dlBtn.download = ptName;
+                dlBtn.innerText = 'Download ' + ptName;
+                dlBtn.style.display = 'inline-flex';
+              }
+            }
+            showToast("Training finished successfully! Weights saved.");
+            refreshModelList();
           } else if (job.status === 'failed' || job.status === 'cancelled') {
             clearInterval(trainingPollInterval);
             document.getElementById('jobStatusBadge').innerText = job.status.toUpperCase();
@@ -7117,20 +7036,59 @@ class InferenceStudioWebview {
         switchTab('train');
       } else if (msg.command === 'setImagePath' && msg.path) {
         selectedImagePath = msg.path;
+        currentSelectedSample = null;
         const fname = msg.path.split(/[\\\\/]/).pop();
         document.getElementById('fileNameLabel').innerText = fname;
+        if (msg.dataUri) {
+          const preview = document.getElementById('imagePreview');
+          if (preview) {
+            preview.src = msg.dataUri;
+            preview.style.display = 'block';
+            preview.style.visibility = 'visible';
+            preview.style.opacity = '1';
+          }
+          const ph = document.getElementById('imagePlaceholder');
+          if (ph) ph.style.display = 'none';
+
+          try {
+            const arr = msg.dataUri.split(',');
+            const mime = arr[0].match(/:(.*?);/)[1];
+            const bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+              u8arr[n] = bstr.charCodeAt(n);
+            }
+            currentSelectedFile = new File([u8arr], fname, { type: mime });
+          } catch (e) {}
+        }
         showToast("Image selected: " + fname);
       } else if (msg.command === 'setModelPath' && msg.path) {
         setModelSourceMode('upload');
-        const fname = msg.path.split(/[\\\\/]/).pop();
-        uploadedModelData = { model_path: msg.path, filename: fname, size_mb: 'Local', task: 'detect', classes: [] };
+        const fname = msg.modelName || msg.path.split(/[\\\\/]/).pop();
+        uploadedModelData = { model_path: msg.path, filename: fname, size_mb: 'Custom', task: 'detect', classes: [] };
+        if (msg.modelBase64) {
+          try {
+            const bstr = atob(msg.modelBase64);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+              u8arr[n] = bstr.charCodeAt(n);
+            }
+            customModelFile = new File([u8arr], fname, { type: 'application/octet-stream' });
+          } catch (e) {
+            customModelFile = { name: fname };
+          }
+        } else {
+          customModelFile = { name: fname };
+        }
         document.getElementById('modelUploadText').innerText = \`Loaded: \${fname}\`;
         document.getElementById('modelUploadSub').innerText = msg.path;
         document.getElementById('loadedModelCard').style.display = 'block';
         document.getElementById('loadedModelTitle').innerText = \`Active: \${fname}\`;
-        document.getElementById('loadedModelMeta').innerText = \`\${msg.path} • 100% Real PyTorch CPU\`;
-        document.getElementById('loadedModelClasses').innerText = 'Local .pt weights selected';
-        document.getElementById('modelTypeBadge').innerText = 'Custom .pt';
+        document.getElementById('loadedModelMeta').innerText = \`\${msg.path} • Ultralytics YOLO Engine\`;
+        document.getElementById('loadedModelClasses').innerText = 'Selected Model: ' + fname;
+        document.getElementById('modelTypeBadge').innerText = fname;
         showToast("Custom model selected: " + fname);
       } else if (msg.command === 'initialState') {
         if (msg.initialTab) switchTab(msg.initialTab);
