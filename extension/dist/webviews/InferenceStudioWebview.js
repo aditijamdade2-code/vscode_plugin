@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.InferenceStudioWebview = void 0;
 const vscode = require("vscode");
 const apiClient_1 = require("../apiClient");
+const logoData_1 = require("./logoData");
 class InferenceStudioWebview {
     static panels = new Set();
     static currentPanel;
@@ -219,29 +220,68 @@ class InferenceStudioWebview {
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Urbanist:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <style>
+    html {
+      scroll-behavior: smooth;
+      color-scheme: dark;
+    }
+
     :root {
-      --font-family: 'Urbanist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-urbanist: 'Urbanist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-family: var(--font-urbanist);
       --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
-      --bg-main: #0A0D1D;
-      --bg-gradient: radial-gradient(circle at 10% 10%, #161D3E 0%, #0C1024 40%, #070914 100%);
-      --bg-panel: rgba(18, 23, 50, 0.78);
-      --bg-panel-dark: #070916;
-      --bg-card: rgba(13, 17, 38, 0.88);
-      --border-color: rgba(95, 185, 221, 0.16);
-      --border-accent: rgba(95, 185, 221, 0.32);
-      --border-focus: #06B6D4;
-      --text-main: #E2E8F0;
-      --text-muted: #8E9BB5;
-      --text-dim: #5C6885;
-      --accent-cyan: #06B6D4;
-      --accent-light: #5FB9DD;
-      --accent-highlight: #79D6F4;
-      --btn-gradient: linear-gradient(135deg, #06B6D4 0%, #2563EB 100%);
-      --btn-gradient-hover: linear-gradient(135deg, #22D3EE 0%, #3B82F6 100%);
+
+      /* Arenesha AI Labs / Lyra Design System Tokens */
+      --md-sys-color-background: #151A37;
+      --md-sys-color-on-background: #DCDCE3;
+      --md-sys-color-card: rgba(28, 34, 66, 0.7);
+      --md-sys-color-outline: #2A3158;
+      --md-sys-color-button: linear-gradient(135deg, #5FB9DD 0%, #3E69AC 50%, #2C4F8F 100%);
+      --md-sys-color-on-button: #DCDCE3;
+      --md-sys-color-button2: #06B6D4;
+      --md-sys-color-primary: rgb(20 33 57);
+      --md-sys-color-table: #687490;
+      --md-sys-color-table-header: #94a3b8;
+      --md-sys-color-tbody-hover: #2b3856;
+      --md-sys-color-error: rgb(180 28 27);
+      --md-sys-color-shadow: rgb(0 0 0);
+
+      /* Dark Theme Sidebar & Navbar */
+      --sidebar-bg: linear-gradient(180deg, #040812 0%, #02040b 100%);
+      --sidebar-border: rgba(95, 185, 221, 0.18);
+      --sidebar-logo-bg: linear-gradient(180deg, rgba(3, 6, 14, 0.95), rgba(3, 6, 14, 0.75));
+      --sidebar-text: #DCDCE3;
+      --sidebar-text-muted: #8899bb;
+      --sidebar-hover-bg: rgba(6, 182, 212, 0.08);
+      --sidebar-hover-text: #55d4f4;
+      --sidebar-active-bg: linear-gradient(90deg, rgba(6, 182, 212, 0.2), rgba(6, 182, 212, 0.04));
+      --sidebar-active-text: #66ddff;
+      --sidebar-active-border: #06b6d4;
+
+      --navbar-bg: linear-gradient(180deg, rgba(3, 6, 14, 0.7) 0%, rgba(3, 6, 14, 0.2) 70%, transparent 100%);
+      --navbar-border: rgba(42, 49, 88, 0.7);
+      --navbar-border-scrolled: rgba(95, 185, 221, 0.3);
+
+      /* Application Theme Mapping */
+      --bg-main: var(--md-sys-color-background);
+      --bg-gradient: radial-gradient(circle at 10% 10%, #1e264f 0%, #151A37 60%, #0d1226 100%);
+      --bg-panel: var(--md-sys-color-card);
+      --bg-panel-dark: #0f142d;
+      --bg-card: rgba(24, 30, 60, 0.88);
+      --border-color: var(--md-sys-color-outline);
+      --border-accent: rgba(95, 185, 221, 0.25);
+      --border-focus: var(--md-sys-color-button2);
+      --text-main: var(--md-sys-color-on-background);
+      --text-muted: #8899bb;
+      --text-dim: #687490;
+      --accent-cyan: #5FB9DD;
+      --accent-light: #79d6f4;
+      --accent-highlight: #66ddff;
+      --btn-gradient: var(--md-sys-color-button);
+      --btn-gradient-hover: linear-gradient(135deg, #74c7e8 0%, #4a7abf 50%, #355fa8 100%);
       --btn-emerald: linear-gradient(135deg, #10B981 0%, #059669 100%);
-      --badge-success: #10B981;
-      --badge-error: #EF4444;
-      --badge-warn: #F59E0B;
+      --badge-success: #81c784;
+      --badge-error: #ef9a9a;
+      --badge-warn: #ffd54f;
     }
 
     * {
@@ -252,10 +292,9 @@ class InferenceStudioWebview {
 
     html, body {
       height: 100%;
-      font-family: var(--font-family);
-      background: var(--bg-main);
-      background-image: var(--bg-gradient);
-      color: var(--text-main);
+      font-family: var(--font-urbanist);
+      background: var(--md-sys-color-background);
+      color: var(--md-sys-color-on-background);
       overflow-x: hidden;
     }
 
@@ -267,42 +306,50 @@ class InferenceStudioWebview {
       margin: 0;
       padding: 0;
       overflow: hidden;
-      background: #070a14;
+      background: var(--md-sys-color-background);
+    }
+
+    .lyra-sidebar {
+      background: var(--sidebar-bg) !important;
+      border-right: 1px solid var(--sidebar-border) !important;
     }
 
     .sidebar-item {
       transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      border-left: 3px solid transparent !important;
+      color: var(--sidebar-text-muted) !important;
     }
     .sidebar-item:hover {
-      background: rgba(255, 255, 255, 0.06) !important;
-      color: #F8FAFC !important;
+      background: var(--sidebar-hover-bg) !important;
+      color: var(--sidebar-hover-text) !important;
     }
     .sidebar-item.active {
-      background: rgba(6, 182, 212, 0.18) !important;
-      color: #38BDF8 !important;
-      border-left: 3px solid #06B6D4 !important;
+      background: var(--sidebar-active-bg) !important;
+      color: var(--sidebar-active-text) !important;
+      border-left: 3px solid var(--sidebar-active-border) !important;
+      font-weight: 700 !important;
     }
     .lyra-main-viewport::-webkit-scrollbar {
       width: 6px;
     }
     .lyra-main-viewport::-webkit-scrollbar-thumb {
-      background: rgba(148, 163, 184, 0.2);
+      background: rgba(95, 185, 221, 0.25);
       border-radius: 3px;
     }
 
-    /* Top Navigation Header: Unified single bar */
+    /* Top Navigation Header: Matches Navbar */
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       padding: 8px 16px;
-      background: var(--bg-panel);
+      background: var(--md-sys-color-card);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--border-color);
+      border: 1px solid var(--navbar-border);
       border-radius: 10px;
       position: relative;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
       flex-shrink: 0;
     }
 
@@ -313,7 +360,7 @@ class InferenceStudioWebview {
       left: 0;
       right: 0;
       height: 2px;
-      background: linear-gradient(90deg, #06B6D4 0%, #5FB9DD 50%, rgba(95, 185, 221, 0.1) 100%);
+      background: linear-gradient(90deg, #5FB9DD 0%, #3E69AC 50%, rgba(95, 185, 221, 0.1) 100%);
       border-radius: 10px 10px 0 0;
     }
 
@@ -428,21 +475,28 @@ class InferenceStudioWebview {
     }
 
     .btn-secondary {
-      background: rgba(95, 185, 221, 0.1);
-      border: 1px solid rgba(95, 185, 221, 0.25);
-      color: var(--accent-highlight);
+      background: rgba(28, 34, 66, 0.6);
+      border: 1px solid var(--md-sys-color-outline);
+      color: var(--md-sys-color-on-background);
       font-weight: 700;
       font-size: 0.74rem;
       border-radius: 6px;
-      padding: 4px 8px;
+      padding: 5px 10px;
       cursor: pointer;
       transition: all 0.2s ease;
       font-family: inherit;
     }
 
     .btn-secondary:hover {
-      background: rgba(95, 185, 221, 0.2);
-      border-color: var(--accent-cyan);
+      background: rgba(95, 185, 221, 0.15);
+      border-color: rgba(95, 185, 221, 0.4);
+      color: #66ddff;
+    }
+
+    .btn-secondary.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: var(--md-sys-color-button2);
+      color: #66ddff;
     }
 
     /* Main Responsive Grid Layout */
@@ -465,15 +519,15 @@ class InferenceStudioWebview {
     /* Glass Panels */
     .panel {
       background: var(--bg-panel);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--border-color);
       border-radius: 10px;
       padding: 14px;
       display: flex;
       flex-direction: column;
       gap: 10px;
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
       overflow-y: auto;
     }
 
@@ -484,7 +538,7 @@ class InferenceStudioWebview {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      border-bottom: 1px solid rgba(95, 185, 221, 0.12);
+      border-bottom: 1px solid rgba(95, 185, 221, 0.15);
       padding-bottom: 6px;
       letter-spacing: -0.01em;
     }
@@ -508,10 +562,10 @@ class InferenceStudioWebview {
     }
 
     .control-select, .control-input {
-      background: #080B1A;
+      background: rgba(15, 19, 41, 0.95);
       border: 1px solid var(--border-color);
       border-radius: 6px;
-      padding: 6px 8px;
+      padding: 6px 10px;
       color: var(--text-main);
       font-size: 0.8rem;
       font-family: inherit;
@@ -521,8 +575,8 @@ class InferenceStudioWebview {
 
     .control-select:focus, .control-input:focus {
       outline: none;
-      border-color: var(--accent-cyan);
-      box-shadow: 0 0 8px rgba(6, 182, 212, 0.2);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.25);
     }
 
     .control-slider {
@@ -544,23 +598,23 @@ class InferenceStudioWebview {
     .upload-zone {
       border: 1.5px dashed var(--border-accent);
       border-radius: 8px;
-      padding: 10px 8px;
+      padding: 12px 10px;
       text-align: center;
       cursor: pointer;
-      background: rgba(8, 11, 26, 0.6);
+      background: rgba(28, 34, 66, 0.5);
       transition: all 0.25s ease;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      min-height: 62px;
+      gap: 4px;
+      min-height: 64px;
     }
 
     .upload-zone:hover, .upload-zone.dragover {
-      border-color: var(--accent-cyan);
-      background: rgba(6, 182, 212, 0.08);
-      box-shadow: 0 0 14px rgba(6, 182, 212, 0.15);
+      border-color: #5FB9DD;
+      background: rgba(95, 185, 221, 0.1);
+      box-shadow: 0 0 16px rgba(95, 185, 221, 0.2);
       transform: translateY(-1px);
     }
 
@@ -603,14 +657,14 @@ class InferenceStudioWebview {
     /* Buttons */
     .btn-primary {
       background: var(--btn-gradient);
-      border: none;
-      color: #FFFFFF;
-      font-weight: 800;
+      border: 1px solid rgba(95, 185, 221, 0.35);
+      color: var(--md-sys-color-on-button);
+      font-weight: 700;
       font-size: 0.85rem;
-      border-radius: 7px;
-      padding: 9px 14px;
+      border-radius: 6px;
+      padding: 10px 16px;
       cursor: pointer;
-      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.35);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       font-family: inherit;
       display: flex;
@@ -622,9 +676,14 @@ class InferenceStudioWebview {
     }
 
     .btn-primary:hover:not(:disabled) {
-      background: var(--btn-gradient-hover);
-      box-shadow: 0 6px 20px rgba(6, 182, 212, 0.5);
+      filter: brightness(1.15);
+      box-shadow: 0 6px 20px rgba(95, 185, 221, 0.3);
       transform: translateY(-1px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
     }
 
     .btn-primary:disabled {
@@ -1724,22 +1783,13 @@ class InferenceStudioWebview {
 </head>
 <body>
   <!-- LYRA AI LEFT SIDEBAR (Matches lyra.arenesha.ai) -->
-  <aside class="lyra-sidebar" style="width:230px; min-width:230px; background:#080c16; border-right:1px solid rgba(148,163,184,0.1); display:flex; flex-direction:column; justify-content:space-between; height:100vh; overflow-y:auto; z-index:100; flex-shrink:0;">
+  <aside class="lyra-sidebar" style="width:230px; min-width:230px; background:#080B14; border-right:1px solid rgba(99,130,180,0.15); display:flex; flex-direction:column; justify-content:space-between; height:100vh; overflow-y:auto; z-index:100; flex-shrink:0;">
     <!-- Sidebar Brand -->
-    <div style="padding:18px 16px 14px 16px; border-bottom:1px solid rgba(255,255,255,0.06); display:flex; align-items:center; gap:10px;">
-      <svg width="26" height="26" viewBox="0 0 100 100" fill="none">
-        <circle cx="50" cy="50" r="44" stroke="#38bdf8" stroke-width="3" stroke-dasharray="4 4" opacity="0.4"/>
-        <circle cx="50" cy="20" r="8" fill="#38bdf8"/>
-        <circle cx="80" cy="50" r="8" fill="#818cf8"/>
-        <circle cx="65" cy="80" r="8" fill="#c084fc"/>
-        <circle cx="35" cy="80" r="8" fill="#f472b6"/>
-        <circle cx="20" cy="50" r="8" fill="#34d399"/>
-        <circle cx="50" cy="50" r="10" fill="#f59e0b"/>
-        <path d="M50 20 L50 50 M80 50 L50 50 M65 80 L50 50 M35 80 L50 50 M20 50 L50 50" stroke="rgba(255,255,255,0.3)" stroke-width="2"/>
-      </svg>
+    <div style="padding:16px 14px; border-bottom:1px solid var(--sidebar-border); display:flex; align-items:center; gap:10px;">
+      <img src="${logoData_1.LYRA_LOGO_DATA_URI}" alt="Lyra AI" style="width:36px; height:36px; object-fit:contain; border-radius:8px; box-shadow:0 0 12px rgba(6,182,212,0.3);" />
       <div>
-        <div style="font-size:1.1rem; font-weight:900; color:#F8FAFC; letter-spacing:-0.5px; line-height:1.1;">Lyra <span style="color:#38BDF8;">AI</span></div>
-        <div style="font-size:0.60rem; color:#64748B; font-weight:700; letter-spacing:0.5px;">EDGE PLATFORM</div>
+        <div style="font-size:1.1rem; font-weight:900; color:#F8FAFC; letter-spacing:-0.5px; line-height:1.1;">Lyra <span style="color:#5FB9DD;">AI</span></div>
+        <div style="font-size:0.60rem; color:#8899bb; font-weight:700; letter-spacing:0.5px;">ARENESHA AI LABS</div>
       </div>
     </div>
 
@@ -1754,22 +1804,22 @@ class InferenceStudioWebview {
       </button>
       -->
 
-      <button class="sidebar-item active" id="sideNavTrain" onclick="switchTab('train')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:rgba(6,182,212,0.18); color:#38BDF8; font-weight:700; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item active" id="sideNavTrain" onclick="switchTab('train')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; text-align:left; cursor:pointer;">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
         <span>Train your Model</span>
       </button>
 
-      <button class="sidebar-item" id="sideNavInference" onclick="switchTab('image')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" id="sideNavInference" onclick="switchTab('image')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
         <span>Run Inference</span>
       </button>
 
-      <button class="sidebar-item" id="sideNavWebcam" onclick="switchTab('webcam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" id="sideNavWebcam" onclick="switchTab('webcam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
         <span>Live Webcam & MOT</span>
       </button>
 
-      <button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
         <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
         <span>Table OCR Studio</span>
       </button>
@@ -2134,7 +2184,7 @@ class InferenceStudioWebview {
 
 
   <!-- Top Navigation Header -->
-  <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:rgba(15,23,42,0.7); border-bottom:1px solid rgba(148,163,184,0.12); backdrop-filter:blur(10px); z-index:10; border-radius:8px;">
+  <header style="display:flex; justify-content:space-between; align-items:center; padding:10px 18px; background:var(--md-sys-color-card); border-bottom:1px solid var(--navbar-border); backdrop-filter:blur(10px); z-index:10; border-radius:8px;">
     <div style="display:flex; align-items:center; gap:12px;">
       <span id="topBarActiveTitle" style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:-0.3px;">Model Training Studio</span>
       <span class="badge-pill" id="cpuSpecsBadge" style="display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:700; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#FCA5A5;">
