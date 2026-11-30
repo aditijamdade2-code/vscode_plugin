@@ -62,6 +62,8 @@ extension/dist/
 !extension/lyra-ai-1.5.1.vsix
 !lyra-ai-1.5.2.vsix
 !extension/lyra-ai-1.5.2.vsix
+!lyra-ai-1.5.3.vsix
+!extension/lyra-ai-1.5.3.vsix
 
 # Uploaded user data
 backend/data/uploads/

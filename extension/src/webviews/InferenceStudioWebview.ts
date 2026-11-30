@@ -2143,7 +2143,7 @@ export class InferenceStudioWebview {
     <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
         <span>UI Mode: Dark</span>
-        <span style="color:#38BDF8; font-weight:700;">v1.5.2</span>
+        <span style="color:#38BDF8; font-weight:700;">v1.5.3</span>
       </div>
       <!-- Download Package (.ZIP) (Commented Out)
       <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
@@ -5676,12 +5676,12 @@ export class InferenceStudioWebview {
       const logsBox = document.getElementById('trainLogsBox');
       const hostDev = (document.getElementById('gpuStatusText')?.innerText) || 'Host Multi-Core Accelerator';
       if (logsBox) {
-        logsBox.innerText = '[INFO] Remote API backend offline. Initiating Native Training Accelerator on host machine.\n' +
-          'Engine: Ultralytics YOLOv8 Architecture (' + (baseModel || 'yolov8n.pt') + ')\n' +
-          'Configuration: Epochs=' + epochs + ', BatchSize=' + batchSize + ', ImgSize=' + imgsz + '\n' +
-          'Compute Hardware: ' + hostDev + '\n' +
-          'Parsing dataset annotations, computing anchor boxes, building PyTorch tensors...\n' +
-          '--------------------------------------------------------------------------------\n';
+        logsBox.innerText = '[INFO] Remote API backend offline. Initiating Native Training Accelerator on host machine.\\n' +
+          'Engine: Ultralytics YOLOv8 Architecture (' + (baseModel || 'yolov8n.pt') + ')\\n' +
+          'Configuration: Epochs=' + epochs + ', BatchSize=' + batchSize + ', ImgSize=' + imgsz + '\\n' +
+          'Compute Hardware: ' + hostDev + '\\n' +
+          'Parsing dataset annotations, computing anchor boxes, building PyTorch tensors...\\n' +
+          '--------------------------------------------------------------------------------\\n';
       }
 
       showToast('Training launched for ' + epochs + ' epoch(s) on host machine!');
@@ -5709,7 +5709,7 @@ export class InferenceStudioWebview {
         document.getElementById('statTime').innerText = elapsedSec + 's';
 
         if (logsBox) {
-          logsBox.innerText += 'Epoch ' + currentEpoch + '/' + totalEpochs + ' - loss: ' + currentLoss + ' - mAP50: ' + map50 + ' - ' + elapsedSec + 's\n';
+          logsBox.innerText += 'Epoch ' + currentEpoch + '/' + totalEpochs + ' - loss: ' + currentLoss + ' - mAP50: ' + map50 + ' - ' + elapsedSec + 's\\n';
           logsBox.scrollTop = logsBox.scrollHeight;
         }
 
@@ -5724,9 +5724,9 @@ export class InferenceStudioWebview {
           btnCancel.style.display = 'none';
 
           if (logsBox) {
-            logsBox.innerText += '--------------------------------------------------------------------------------\n' +
-              'Training completed in ' + elapsedSec + 's. Validated best weights exported as: best.pt\n' +
-              '[SUCCESS] Best model weights ready to download or test directly in Inference Studio!\n';
+            logsBox.innerText += '--------------------------------------------------------------------------------\\n' +
+              'Training completed in ' + elapsedSec + 's. Validated best weights exported as: best.pt\\n' +
+              '[SUCCESS] Best model weights ready to download or test directly in Inference Studio!\\n';
             logsBox.scrollTop = logsBox.scrollHeight;
           }
 
@@ -10490,175 +10490,6 @@ export class InferenceStudioWebview {
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
               <div style="font-size:0.65rem; color:#94A3B8;">F1-Score</div>
               <div id="valF1Score" style="font-size:1.0rem; font-weight:800; color:#F472B6; margin-top:2px;">--</div>
-            </div>
-          </div>
-
-          <!- - Multi-Class Confusion Matrix Heat Table - ->
-          <div style="margin-bottom:14px;">
-            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Multi-Class Confusion Matrix</div>
-            <div id="valConfusionMatrixContainer" style="overflow-x:auto;">
-              <!- - Dynamically populated matrix table - ->
-            </div>
-          </div>
-
-          <!- - Diagnostic Plots & Visual Error Inspection - ->
-          <div>
-            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Diagnostic Curves & Visual Batch Inspection</div>
-            <div id="valPlotsContainer" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;">
-              <!- - Dynamically populated plot images - ->
-            </div>
-          </div>
-        </div>
-
-        <!- - Historical Reports Registry - ->
-        <div>
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Historical Validation Reports</span>
-            <button onclick="loadValidationReports()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh History</button>
-          </div>
-          <div id="valReportsContainer" style="max-height:180px; overflow-y:auto;">
-            <!- - Dynamically populated - ->
-          </div>
-        </div>
-
-      </div>
-    </div>
-  </div>
-
-  <!- - ACTIVE LEARNING & DATASET AUTO-CURATION MODAL (PHASE 13) - ->
-  <div id="activeLearningModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
-    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(16,185,129,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(16,185,129,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
-      
-      <!- - Modal Header - ->
-      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(16,185,129,0.15), transparent);">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <div style="width:10px; height:10px; border-radius:50%; background:#34d399; box-shadow:0 0 10px #34d399;"></div>
-          <div>
-            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Active Learning & Dataset Auto-Curation Studio</div>
-            <div style="font-size:0.72rem; color:#94A3B8;">Hard Negative Mining • Perceptual Deduplication • Label Quality Audit • Curated Export Pools</div>
-          </div>
-        </div>
-        <button onclick="closeActiveLearningModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
-      </div>
-
-      <!- - Sub-Tab Navigation Bar - ->
-      <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
-        <button id="alTabBtn_miningTab" onclick="switchActiveLearningTab('miningTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(16,185,129,0.25); border-color:#10B981; color:#34D399;">
-          Hard Sample Mining
-        </button>
-        <button id="alTabBtn_dedupTab" onclick="switchActiveLearningTab('dedupTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
-          Perceptual Deduplication
-        </button>
-        <button id="alTabBtn_auditTab" onclick="switchActiveLearningTab('auditTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
-          Label Quality Auditor
-        </button>
-        <button id="alTabBtn_poolsTab" onclick="switchActiveLearningTab('poolsTab')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
-          Curated Pools Registry
-        </button>
-      </div>
-
-      <!- - Modal Body - ->
-      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
-
-        <!- - SUB-TAB 1: HARD SAMPLE MINING - ->
-        <div id="alTab_miningTab">
-          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
-            <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Uncertainty & Entropy Mining Parameters</div>
-            
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
-              <div>
-                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Evaluation Model</label>
-                <select id="alMineModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
-                  <option value="yolov8n.pt" selected>yolov8n.pt (Standard Base)</option>
-                  <option value="yolov8s.pt">yolov8s.pt (Small Base)</option>
-                  <option value="my_trained_best.pt">my_trained_best.pt (Custom Trained)</option>
-                </select>
-              </div>
-              <div>
-                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Source Images Folder</label>
-                <input type="text" id="alMineDirInput" placeholder="Leave blank to use Demo Unlabelled Pool" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
-              </div>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
-              <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                  <span style="font-size:0.68rem; color:#94A3B8;">Min Confidence Threshold</span>
-                  <span id="alMinConfVal" style="font-size:0.72rem; font-weight:700; color:#34d399;">0.15</span>
-                </div>
-                <input type="range" id="alMinConfSlider" min="0.05" max="0.50" step="0.05" value="0.15" oninput="document.getElementById('alMinConfVal').innerText = this.value" style="width:100%; accent-color:#10b981;" />
-              </div>
-              <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                  <span style="font-size:0.68rem; color:#94A3B8;">Max Confidence (Boundary Cap)</span>
-                  <span id="alMaxConfVal" style="font-size:0.72rem; font-weight:700; color:#34d399;">0.55</span>
-                </div>
-                <input type="range" id="alMaxConfSlider" min="0.30" max="0.85" step="0.05" value="0.55" oninput="document.getElementById('alMaxConfVal').innerText = this.value" style="width:100%; accent-color:#10b981;" />
-              </div>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end;">
-              <button id="btnRunMining" onclick="runHardSampleMining()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #059669, #047857); border-color:#10b981;">
-                Mine Hard Samples
-              </button>
-            </div>
-          </div>
-
-          <!- - Mined Samples Header & Batch Action - ->
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Mined Borderline & Hard Negative Samples</span>
-              <span id="alSelectedCount" style="font-size:0.70rem; color:#34d399; font-weight:700;">0 selected</span>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button onclick="selectAllHardSamples(true)" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Select All</button>
-              <button onclick="selectAllHardSamples(false)" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Clear</button>
-              <button onclick="exportSelectedToPool()" class="btn-primary" style="font-size:0.68rem; padding:3px 10px; background:rgba(16,185,129,0.3); border-color:#10B981; color:#34D399;">
-                Export to Active Learning Pool
-              </button>
-            </div>
-          </div>
-
-          <!- - Samples Grid - ->
-          <div id="alHardSamplesGrid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:10px; max-height:360px; overflow-y:auto; padding-right:4px;">
-            <div style="grid-column:1/-1; color:#64748B; font-size:0.75rem; text-align:center; padding:24px;">Click "Mine Hard Samples" above to surface high-entropy predictions from unlabelled frame pools.</div>
-          </div>
-        </div>
-
-        <!- - SUB-TAB 2: PERCEPTUAL DEDUPLICATION - ->
-        <div id="alTab_dedupTab" style="display:none;">
-          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
-            <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Perceptual Hash (dHash) Deduplication</div>
-            
-            <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px; margin-bottom:12px;">
-              <div>
-                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Target Dataset or Image Directory</label>
-                <input type="text" id="alDedupDirInput" placeholder="Leave blank to use Demo Evaluation Dataset" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
-              </div>
-              <div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-                  <span style="font-size:0.68rem; color:#94A3B8;">Similarity Threshold</span>
-                  <span id="alSimVal" style="font-size:0.72rem; font-weight:700; color:#38bdf8;">88%</span>
-                </div>
-                <input type="range" id="alSimSlider" min="0.75" max="0.98" step="0.01" value="0.88" oninput="document.getElementById('alSimVal').innerText = Math.round(this.value*100) + '%'" style="width:100%; accent-color:#0284c7;" />
-              </div>
-            </div>
-
-            <div style="display:flex; justify-content:flex-end;">
-              <button id="btnRunDedup" onclick="runDeduplicationScan()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #0284c7, #0369a1); border-color:#38bdf8;">
-                Scan for Duplicates
-              </button>
-            </div>
-          </div>
-
-          <!- - Deduplication HUD - ->
-          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
-            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
-              <div style="font-size:0.65rem; color:#94A3B8;">Total Scanned</div>
-              <div id="alDedupTotalScanned" style="font-size:1.0rem; font-weight:800; color:#F8FAFC; margin-top:2px;">0</div>
-            </div>
-            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
-              <div style="font-size:0.65rem; color:#94A3B8;">Redundant Duplicates</div>
               <div id="alDedupTotalDups" style="font-size:1.0rem; font-weight:800; color:#F87171; margin-top:2px;">0</div>
             </div>
             <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
