@@ -1,6 +1,6 @@
 import * as vscode from 'vscode';
 import { LyraApiClient } from '../apiClient';
-import { LYRA_LOGO_DATA_URI } from './logoData';
+import { LYRA_LOGO_DATA_URI, LYRA_BRAIN_ICON_DATA_URI } from './logoData';
 
 export class InferenceStudioWebview {
   public static readonly panels: Set<InferenceStudioWebview> = new Set();
@@ -363,19 +363,57 @@ export class InferenceStudioWebview {
     }
 
     .sidebar-item {
-      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex !important;
+      align-items: center !important;
+      gap: 14px !important;
+      width: 100% !important;
+      padding: 11px 16px !important;
+      margin-bottom: 6px !important;
+      border: 1px solid transparent !important;
       border-left: 3px solid transparent !important;
-      color: var(--sidebar-text-muted) !important;
+      background: transparent !important;
+      color: #DCDCE3 !important;
+      font-weight: 700 !important;
+      font-size: 0.92rem !important;
+      text-align: left !important;
+      cursor: pointer !important;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+      border-top-left-radius: 14px !important;
+      border-bottom-left-radius: 14px !important;
+      border-top-right-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+    }
+    .sidebar-item svg {
+      width: 22px !important;
+      height: 22px !important;
+      flex-shrink: 0 !important;
+      color: #FFFFFF !important;
+      transition: all 0.2s ease !important;
     }
     .sidebar-item:hover {
-      background: var(--sidebar-hover-bg) !important;
-      color: var(--sidebar-hover-text) !important;
+      background: rgba(6, 182, 212, 0.08) !important;
+      color: #55d4f4 !important;
+    }
+    .sidebar-item:hover svg {
+      color: #55d4f4 !important;
+      transform: scale(1.05) !important;
     }
     .sidebar-item.active {
-      background: var(--sidebar-active-bg) !important;
-      color: var(--sidebar-active-text) !important;
-      border-left: 3px solid var(--sidebar-active-border) !important;
+      background: linear-gradient(90deg, rgba(6, 182, 212, 0.22) 0%, rgba(6, 182, 212, 0.04) 100%) !important;
+      color: #66ddff !important;
+      border-left: 3px solid #06B6D4 !important;
+      border-top: 1px solid rgba(6, 182, 212, 0.45) !important;
+      border-bottom: 1px solid rgba(6, 182, 212, 0.45) !important;
+      border-right: none !important;
+      border-top-left-radius: 14px !important;
+      border-bottom-left-radius: 14px !important;
+      border-top-right-radius: 0 !important;
+      border-bottom-right-radius: 0 !important;
+      box-shadow: inset 1px 0 0 0 rgba(6, 182, 212, 0.5), 0 0 16px rgba(6, 182, 212, 0.18) !important;
       font-weight: 700 !important;
+    }
+    .sidebar-item.active svg {
+      color: #66ddff !important;
     }
     .lyra-main-viewport::-webkit-scrollbar {
       width: 6px;
@@ -1833,116 +1871,116 @@ export class InferenceStudioWebview {
   <!-- LYRA AI LEFT SIDEBAR (Matches lyra.arenesha.ai) -->
   <aside class="lyra-sidebar" style="width:230px; min-width:230px; background:#080B14; border-right:1px solid rgba(99,130,180,0.15); display:flex; flex-direction:column; justify-content:space-between; height:100vh; overflow-y:auto; z-index:100; flex-shrink:0;">
     <!-- Sidebar Brand -->
-    <div style="padding:16px 14px; border-bottom:1px solid var(--sidebar-border); display:flex; align-items:center; gap:10px;">
-      <img src="${LYRA_LOGO_DATA_URI}" alt="Lyra AI" style="width:36px; height:36px; object-fit:contain; border-radius:8px; box-shadow:0 0 12px rgba(6,182,212,0.3);" />
+    <div style="padding:18px 16px 14px 16px; border-bottom:1px solid var(--sidebar-border); display:flex; align-items:center; gap:12px;">
+      <img src="${LYRA_BRAIN_ICON_DATA_URI}" alt="Lyra AI" style="width:38px; height:32px; object-fit:contain; filter:drop-shadow(0 0 10px rgba(6,182,212,0.45));" />
       <div>
-        <div style="font-size:1.1rem; font-weight:900; color:#F8FAFC; letter-spacing:-0.5px; line-height:1.1;">Lyra <span style="color:#5FB9DD;">AI</span></div>
-        <div style="font-size:0.60rem; color:#8899bb; font-weight:700; letter-spacing:0.5px;">ARENESHA AI LABS</div>
+        <div style="font-size:1.18rem; font-weight:900; color:#F8FAFC; letter-spacing:-0.5px; line-height:1.1;">Lyra <span style="color:#5FB9DD;">AI</span></div>
+        <div style="font-size:0.62rem; color:#8899bb; font-weight:700; letter-spacing:0.5px;">ARENESHA AI LABS</div>
       </div>
     </div>
 
     <!-- Sidebar Navigation Menu Items -->
-    <div style="padding:12px 10px; display:flex; flex-direction:column; gap:3px; flex:1; overflow-y:auto;">
-      <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:4px 8px;">Main</div>
+    <div style="padding:16px 0 16px 10px; display:flex; flex-direction:column; gap:4px; flex:1; overflow-y:auto;">
+      <div style="font-size:0.62rem; color:#64748B; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:4px 14px 8px 14px;">Main</div>
       
       <!-- Dashboard Tab (Commented Out)
-      <button class="sidebar-item" id="sideNavDash" onclick="switchTab('dashboard')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+      <button class="sidebar-item" id="sideNavDash" onclick="switchTab('dashboard')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
         <span>Dashboard</span>
       </button>
       -->
 
-      <button class="sidebar-item active" id="sideNavTrain" onclick="switchTab('train')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; text-align:left; cursor:pointer;">
-        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+      <button class="sidebar-item active" id="sideNavTrain" onclick="switchTab('train')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
         <span>Train your Model</span>
       </button>
 
-      <button class="sidebar-item" id="sideNavInference" onclick="switchTab('image')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+      <button class="sidebar-item" id="sideNavInference" onclick="switchTab('image')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
         <span>Run Inference</span>
       </button>
 
-      <button class="sidebar-item" id="sideNavWebcam" onclick="switchTab('webcam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+      <button class="sidebar-item" id="sideNavWebcam" onclick="switchTab('webcam')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
         <span>Live Webcam & MOT</span>
       </button>
 
-      <button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+      <button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
         <span>Table OCR Studio</span>
       </button>
 
       <!-- STUDIO MODULES (COMMENTED OUT)
       <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Studio Modules</div>
 
-      <button class="sidebar-item" onclick="openOpenVocabModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#F59E0B; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openOpenVocabModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#F59E0B;"></div>
         <span>Open-Vocab & Seg</span>
       </button>
 
-      <button class="sidebar-item" onclick="openDriftModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#FB7185; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openDriftModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#FB7185;"></div>
         <span>Drift Monitor</span>
       </button>
 
-      <button class="sidebar-item" onclick="openEnsembleModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#E879F9; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openEnsembleModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#E879F9;"></div>
         <span>Ensemble & TTA</span>
       </button>
 
-      <button class="sidebar-item" onclick="openActiveLearningModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#34D399; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openActiveLearningModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#34D399;"></div>
         <span>Active Learning</span>
       </button>
 
-      <button class="sidebar-item" onclick="openValidationAnalyticsModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#818CF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openValidationAnalyticsModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#818CF8;"></div>
         <span>Validation Studio</span>
       </button>
 
-      <button class="sidebar-item" onclick="openOptimizeModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#FBBF24; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openOptimizeModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#FBBF24;"></div>
         <span>Optimize & Quantize</span>
       </button>
       -->
 
       <!-- Batch Inference & Auto-Annotation Suite (Commented Out)
-      <button class="sidebar-item" onclick="openBatchModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#C084FC; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openBatchModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#C084FC;"></div>
         <span>Batch Auto-Annotate</span>
       </button>
       -->
 
       <!-- Edge Export Suite (Commented Out)
-      <button class="sidebar-item" onclick="openEdgeExportModal()" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" onclick="openEdgeExportModal()">
         <div style="width:6px; height:6px; border-radius:50%; background:#38BDF8;"></div>
         <span>Edge Export Suite</span>
       </button>
       -->
 
       <!-- Multi-Camera Hub Tab (Commented Out)
-      <button class="sidebar-item" id="sideNavMulticam" onclick="switchTab('multicam')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#38BDF8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
+      <button class="sidebar-item" id="sideNavMulticam" onclick="switchTab('multicam')">
         <div style="width:6px; height:6px; border-radius:50%; background:#38BDF8;"></div>
         <span>Multi-Camera Hub</span>
       </button>
       -->
 
-      <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Multimodal & System</div>
+      <div style="font-size:0.62rem; color:#64748B; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:10px 14px 6px 14px;">Multimodal & System</div>
 
-      <button class="sidebar-item" id="sideNavWhisper" onclick="switchTab('whisper')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+      <button class="sidebar-item" id="sideNavWhisper" onclick="switchTab('whisper')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
         <span>Speech Studio (Whisper)</span>
       </button>
 
       <!-- LLM Reasoning Tab (Commented Out)
-      <button class="sidebar-item" id="sideNavLlm" onclick="switchTab('llm')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+      <button class="sidebar-item" id="sideNavLlm" onclick="switchTab('llm')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
         <span>LLM Reasoning</span>
       </button>
       -->
 
-      <button class="sidebar-item" id="sideNavArena" onclick="switchTab('arena')" style="display:flex; align-items:center; gap:10px; width:100%; padding:7px 10px; border-radius:6px; border:none; background:transparent; color:#94A3B8; font-weight:600; font-size:0.75rem; text-align:left; cursor:pointer;">
-        <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+      <button class="sidebar-item" id="sideNavArena" onclick="switchTab('arena')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
         <span>Model Arena & Benchmark</span>
       </button>
 
