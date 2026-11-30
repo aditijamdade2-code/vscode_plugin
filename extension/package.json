@@ -2,7 +2,7 @@
   "name": "lyra-ai",
   "displayName": "Lyra AI Platform",
   "description": "Lyra AI Platform for VS Code: Integrated AI Chatbot assistant, YOLOv8-OBB model training, Label Studio dataset validation, and visual inference inspection.",
-  "version": "1.4.7",
+  "version": "1.4.8",
   "publisher": "lyra-ai",
   "repository": {
     "type": "git",

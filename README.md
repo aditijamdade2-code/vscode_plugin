@@ -134,13 +134,13 @@ This prints a secure public HTTPS link (e.g. `https://xxxx.loca.lt`) accessible 
 
 ---
 
-## VS Code Extension Installation (v1.4.7)
+## VS Code Extension Installation (v1.4.8)
 
-The repository provides the pre-compiled extension package: `lyra-ai-1.4.7.vsix` (also in `extension/lyra-ai-1.4.7.vsix`).
+The repository provides the pre-compiled extension package: `lyra-ai-1.4.8.vsix` (also in `extension/lyra-ai-1.4.8.vsix`).
 
 ### CLI Installation:
 ```bash
-code --install-extension lyra-ai-1.4.7.vsix --force
+code --install-extension lyra-ai-1.4.8.vsix --force
 ```
 
 ### GUI Installation:
@@ -148,7 +148,7 @@ code --install-extension lyra-ai-1.4.7.vsix --force
 2. Press `Ctrl+Shift+X` (Extensions view).
 3. Click the `...` menu (Views and More Actions) in the top-right corner of the Extensions pane.
 4. Select **Install from VSIX...**.
-5. Select `lyra-ai-1.4.7.vsix` (or `extension/lyra-ai-1.4.7.vsix`).
+5. Select `lyra-ai-1.4.8.vsix` (or `extension/lyra-ai-1.4.8.vsix`).
 6. Open Command Palette (`Ctrl+Shift+P`), type **`Lyra AI: Launch Studio`**, and press Enter.
 
 ---
@@ -172,7 +172,7 @@ vs_code_plugin_for_lyra/
 |   |   |-- extension.ts           # Extension entry point & command registration
 |   |   |-- webviews/              # Webview panels (Studio, Chat, Training)
 |   |   |-- services/              # Chat & backend communication clients
-|   |-- lyra-ai-1.4.7.vsix         # Compiled, installable VS Code extension
+|   |-- lyra-ai-1.4.8.vsix         # Compiled, installable VS Code extension
 |   |-- package.json               # Extension manifest (v1.3.4)
 |-- setup_gpu.sh                   # 1-Click GPU setup for Ubuntu / Linux
 |-- setup_gpu.bat                  # 1-Click GPU setup for Windows

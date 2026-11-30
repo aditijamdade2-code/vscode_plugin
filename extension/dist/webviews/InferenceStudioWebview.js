@@ -1942,7 +1942,7 @@ class InferenceStudioWebview {
     <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
         <span>UI Mode: Dark</span>
-        <span style="color:#38BDF8; font-weight:700;">v1.4.7</span>
+        <span style="color:#38BDF8; font-weight:700;">v1.4.8</span>
       </div>
       <!-- Download Package (.ZIP) (Commented Out)
       <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">

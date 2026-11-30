@@ -126,6 +126,8 @@ def install_vscode_plugin():
             code_bin = str(cand)
 
     vsix_files = [
+        ROOT_DIR / "lyra-ai-1.4.8.vsix",
+        EXTENSION_DIR / "lyra-ai-1.4.8.vsix",
         ROOT_DIR / "lyra-ai-1.4.7.vsix",
         EXTENSION_DIR / "lyra-ai-1.4.7.vsix",
         ROOT_DIR / "lyra-ai-1.1.0.vsix",
