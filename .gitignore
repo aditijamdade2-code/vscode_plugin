@@ -50,6 +50,8 @@ extension/dist/
 
 # VS Code packaged extension
 *.vsix
+!lyra-ai-1.4.7.vsix
+!extension/lyra-ai-1.4.7.vsix
 
 # Uploaded user data
 backend/data/uploads/
