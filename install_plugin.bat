@@ -3,7 +3,11 @@ echo ========================================================
 echo        Installing Lyra AI Platform into VS Code
 echo ========================================================
 echo.
-if exist "lyra-ai-1.5.3.vsix" (
+if exist "lyra-ai-1.5.4.vsix" (
+    call code --install-extension lyra-ai-1.5.4.vsix --force
+) else if exist "extension\lyra-ai-1.5.4.vsix" (
+    call code --install-extension extension\lyra-ai-1.5.4.vsix --force
+) else if exist "lyra-ai-1.5.3.vsix" (
     call code --install-extension lyra-ai-1.5.3.vsix --force
 ) else if exist "extension\lyra-ai-1.5.3.vsix" (
     call code --install-extension extension\lyra-ai-1.5.3.vsix --force

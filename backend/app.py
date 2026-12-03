@@ -82,6 +82,7 @@ def add_cors_headers(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
     response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS, PUT, DELETE"
     response.headers["Access-Control-Allow-Headers"] = "*"
+    response.headers["Access-Control-Allow-Private-Network"] = "true"
     response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return response
 
@@ -233,6 +234,10 @@ def api_upload_model():
         task = getattr(model, "task", "obb" if "obb" in str(resolved_weights).lower() else "detect")
         size_mb = round(os.path.getsize(resolved_weights) / (1024 * 1024), 2)
         resolved_filename = os.path.basename(resolved_weights)
+        print(
+            f"[Upload Debug] filename={filename} resolved_path={resolved_weights} "
+            f"task={task} classes_count={len(classes)} names={getattr(model, 'names', {})}"
+        )
 
         return jsonify({
             "success": True,
@@ -520,29 +525,14 @@ class CameraBroadcastHub:
                     success, read_frame = self.camera.read()
                     if success and read_frame is not None:
                         frame = read_frame
-                except Exception:
+                except Exception as cam_err:
+                    print(f"[Camera Debug] Frame capture error: {cam_err}")
                     frame = None
 
-            if frame is None:
-                # High-fidelity simulated frame with real-time motion & multi-tab metadata
-                frame = np.zeros((480, 640, 3), dtype=np.uint8)
-                cv2.rectangle(frame, (10, 10), (630, 470), (20, 24, 38), -1)
-                cv2.rectangle(frame, (10, 10), (630, 470), (0, 200, 255), 2)
-                cv2.putText(frame, "LYRA AI CPU LIVE CAMERA STREAM", (30, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 220, 255), 2)
+            if frame is not None:
                 with self.lock:
-                    num_tabs = len(self.active_clients)
-                cv2.putText(frame, f"Active Camera Tabs: {num_tabs} (Unrestricted) | 640x480 CPU", (30, 85), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (160, 180, 210), 1)
-                cv2.putText(frame, f"Time: {time.strftime('%H:%M:%S')} (Multi-Tab Concurrent Engine)", (30, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (130, 150, 170), 1)
-
-                t = time.time()
-                cx = int(320 + 160 * math.sin(t * 1.8))
-                cy = int(270 + 80 * math.cos(t * 2.2))
-                cv2.rectangle(frame, (cx - 50, cy - 60), (cx + 50, cy + 60), (0, 255, 120), 2)
-                cv2.putText(frame, "Target (Live Motion)", (cx - 55, cy - 70), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 120), 1)
-
-            with self.lock:
-                self.latest_frame = frame
-                self.latest_timestamp = time.time()
+                    self.latest_frame = frame
+                    self.latest_timestamp = time.time()
 
             time.sleep(0.033)  # ~30 FPS
 
@@ -585,8 +575,10 @@ def generate_frames(client_id: str, model_name: str, conf: float = 0.25, imgsz: 
     try:
         resolved_weights, _ = resolve_yolo_weights(model_name)
         model = get_yolo_model(resolved_weights)
+        print(f"[Webcam Hub Debug] Loaded model={resolved_weights} classes={getattr(model, 'names', {})}")
     except Exception as e:
-        print(f"[Webcam Hub] Model load notice for {model_name}: {e}")
+        print(f"[Webcam Hub Debug] Model load failed for {model_name}: {e}")
+        return
 
     camera_hub.register_client(client_id)
     last_sent_ts = 0.0
@@ -687,45 +679,44 @@ def start_webcam():
         client_id = data.get("client_id") or client_id
 
     if not model_name:
-        try:
-            resolved_weights, _ = resolve_yolo_weights(None)
-            model_name = os.path.basename(resolved_weights)
-        except Exception:
-            model_name = "yolov8n.pt"
+        return jsonify({"error": "Please upload and load a valid .pt model before starting live inference."}), 400
 
     if not client_id:
         client_id = f"client_{uuid.uuid4().hex[:8]}"
 
     try:
-        try:
-            resolved_weights, cleanup_dir = resolve_yolo_weights(model_name)
-        except Exception:
-            resolved_weights, _ = resolve_yolo_weights("yolov8n.pt")
-
+        resolved_weights, cleanup_dir = resolve_yolo_weights(model_name)
+        print(f"[Webcam Debug] Loading uploaded model: name={model_name}, path={resolved_weights}")
         model = get_yolo_model(resolved_weights)
+        model_classes = list(model.names.values()) if hasattr(model, "names") else []
+        print(f"[Webcam Debug] Active model class mapping: {getattr(model, 'names', {})}")
         camera_hub.register_client(client_id)
         active_dev = get_optimal_device()
+        cam_open = camera_hub.is_hardware_camera_open()
+        print(f"[Webcam Debug] Camera initialization status: open={cam_open}, device={active_dev}")
         return jsonify({
             "status": "Webcam started",
             "client_id": client_id,
             "model": os.path.basename(resolved_weights),
+            "model_path": resolved_weights,
+            "classes": model_classes,
             "device": active_dev,
             "active_streams": len(camera_hub.active_clients),
-            "camera_open": camera_hub.is_hardware_camera_open()
+            "camera_open": cam_open
         })
+    except RuntimeError as e:
+        print(f"[Webcam Debug] Model resolution/loading failed: {e}")
+        return jsonify({"error": f"Please upload and load a valid .pt model before starting live inference. ({str(e)})"}), 400
     except Exception as e:
-        return jsonify({"error": f"Failed to initialize webcam: {str(e)}"}), 500
+        print(f"[Webcam Debug] Incompatible model or webcam init error: {e}")
+        return jsonify({"error": f"The uploaded model is not compatible with the current object detection pipeline. ({str(e)})"}), 400
 
 
 @app.route("/video_feed")
 def video_feed():
     model_name = request.args.get("model_name") or request.args.get("model")
     if not model_name:
-        try:
-            resolved_weights, _ = resolve_yolo_weights(None)
-            model_name = os.path.basename(resolved_weights)
-        except Exception:
-            model_name = "yolov8n.pt"
+        return jsonify({"error": "Please upload and load a valid .pt model before starting live inference."}), 400
     conf = float(request.args.get("conf", 0.25))
     imgsz = int(request.args.get("imgsz", 416))
     client_id = request.args.get("client_id") or f"client_{uuid.uuid4().hex[:8]}"
@@ -793,6 +784,7 @@ def api_webcam_frame():
         if img is None:
             return jsonify({"error": "Failed to decode frame"}), 400
 
+        print(f"[Live Frame Debug] model={weights} shape={img.shape} classes={getattr(model, 'names', {})}")
         start_t = time.time()
         active_dev = get_optimal_device()
         results = model.predict(source=img, conf=conf, imgsz=imgsz, verbose=False, device=active_dev)

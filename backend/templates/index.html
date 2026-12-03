@@ -1735,7 +1735,7 @@
     <div style="padding:12px 14px; border-top:1px solid var(--sidebar-border); display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:var(--sidebar-text-muted);">
         <span>UI Mode: Dark</span>
-        <span style="color:#5FB9DD; font-weight:700;">v1.5.3</span>
+        <span style="color:#5FB9DD; font-weight:700;">v1.5.4</span>
       </div>
       <!-- Download Package (.ZIP) (Commented Out)
       <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
@@ -1759,9 +1759,9 @@
         <div style="font-size:0.75rem; color:#94A3B8;">Live snapshot of your ML & system usage</div>
       </div>
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <span class="status-dot" id="statusDotDash" title="Backend Status"></span>
-        <input type="text" id="backendUrlDash" class="input-backend" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" style="width:170px;" onchange="syncBackendUrl(this.value)" />
-        <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
+        <span class="status-dot" id="statusDotDash" title="Inference Service Status"></span>
+        <input type="hidden" id="backendUrlDash" value="http://127.0.0.1:8000" />
+        <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Check Service</button>
         <!-- Download Package (.ZIP) (Commented Out)
         <a href="/download/package" class="btn-secondary" style="background:rgba(6,182,212,0.15); border-color:rgba(6,182,212,0.45); color:var(--accent-highlight); text-decoration:none; display:inline-flex; align-items:center; gap:4px; padding:4px 12px; font-weight:700; font-size:0.75rem;" title="Download complete Lyra AI package with models and plugin">Download Package (.ZIP)</a>
         -->
@@ -2024,11 +2024,11 @@
       </span>
     </div>
 
-    <!-- Backend Connection Config & Real-Time Hardware Telemetry -->
+    <!-- Inference Service Status & Real-Time Hardware Telemetry -->
     <div class="header-actions" style="display:flex; align-items:center; gap:8px;">
-      <span class="status-dot" id="statusDot" title="Backend Status"></span>
-      <input type="text" id="backendUrl" class="input-backend" value="http://127.0.0.1:8000" placeholder="http://127.0.0.1:8000" onchange="syncBackendUrl(this.value)" />
-      <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Ping</button>
+      <span class="status-dot" id="statusDot" title="Inference Service Status"></span>
+      <input type="hidden" id="backendUrl" value="http://127.0.0.1:8000" />
+      <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Service Status</button>
       <button id="telemetryBadgeBtn" class="btn-secondary" onclick="openTelemetryModal()" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View Real-Time Hardware Telemetry & Throttle Diagnostics">
         <span id="telemetryCpuText">CPU: --%</span>
         <span style="opacity: 0.4;">|</span>

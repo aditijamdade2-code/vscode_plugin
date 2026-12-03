@@ -284,16 +284,39 @@ def resolve_yolo_weights(model_path: str) -> tuple[str, str | None]:
     raise RuntimeError(f"Could not resolve model weights for '{model_path}'. Please upload your custom .pt weights file.")
 
 
+def _get_file_signature(weights_path: str) -> tuple[float, int] | None:
+    try:
+        st = os.stat(weights_path)
+        return (st.st_mtime, st.st_size)
+    except OSError:
+        return None
+
+
 def get_yolo_model(weights_path: str):
-    """Retrieve or load cached YOLO model instance on CPU."""
+    """Retrieve or load cached YOLO model instance on CPU, reloading if file changed."""
     from ultralytics import YOLO
 
     abs_weights = os.path.abspath(weights_path)
+    sig = _get_file_signature(abs_weights)
     with _MODEL_CACHE_LOCK:
-        if abs_weights not in _MODEL_CACHE:
-            logger.info("[CPU Engine] Loading YOLO weights into CPU cache: %s", abs_weights)
-            _MODEL_CACHE[abs_weights] = YOLO(abs_weights)
-        return _MODEL_CACHE[abs_weights]
+        cached = _MODEL_CACHE.get(abs_weights)
+        if cached is not None:
+            if isinstance(cached, tuple) and len(cached) == 2:
+                cached_model, cached_sig = cached
+                if cached_sig == sig:
+                    return cached_model
+                logger.info("[Model Debug] Model file changed on disk, reloading: %s", abs_weights)
+            else:
+                return cached
+        logger.info("[Model Debug] Loading YOLO weights: %s", abs_weights)
+        loaded_model = YOLO(abs_weights)
+        logger.info(
+            "[Model Debug] Loaded model=%s classes=%s",
+            abs_weights,
+            getattr(loaded_model, "names", None),
+        )
+        _MODEL_CACHE[abs_weights] = (loaded_model, sig)
+        return loaded_model
 
 
 def filter_highest_confidence_per_object(detections: list, iou_thresh: float = 0.50, containment_thresh: float = 0.75) -> list:

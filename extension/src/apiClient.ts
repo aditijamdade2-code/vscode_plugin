@@ -2,6 +2,8 @@ import * as vscode from 'vscode';
 import * as http from 'http';
 import * as https from 'https';
 import * as url from 'url';
+import * as fs from 'fs';
+import * as path from 'path';
 
 export interface DeviceInfo {
   cuda_available: boolean;
@@ -209,5 +211,88 @@ export class LyraApiClient {
 
   public static async getAuthStatus(): Promise<any> {
     return this.request('/api/auth/status');
+  }
+
+  public static uploadModelFile(filePath: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      const baseUrl = this.getBaseUrl();
+      let targetUrl: url.URL;
+      try {
+        targetUrl = new url.URL(`${baseUrl}/api/models/upload`);
+      } catch (e: any) {
+        reject(new Error(`Invalid backend URL: ${baseUrl}`));
+        return;
+      }
+
+      if (!fs.existsSync(filePath)) {
+        reject(new Error(`Model file not found: ${filePath}`));
+        return;
+      }
+
+      const stat = fs.statSync(filePath);
+      const filename = path.basename(filePath);
+      const boundary = '----LyraModelBoundary' + Date.now().toString(16);
+      const headerPart = Buffer.from(
+        `--${boundary}\r\n` +
+        `Content-Disposition: form-data; name="model"; filename="${filename}"\r\n` +
+        `Content-Type: application/octet-stream\r\n\r\n`,
+        'utf-8'
+      );
+      const footerPart = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf-8');
+      const totalLength = headerPart.length + stat.size + footerPart.length;
+
+      const isHttps = targetUrl.protocol === 'https:';
+      const client = isHttps ? https : http;
+      const req = client.request(
+        {
+          hostname: targetUrl.hostname,
+          port: targetUrl.port || (isHttps ? 443 : 80),
+          path: `${targetUrl.pathname}${targetUrl.search}`,
+          method: 'POST',
+          headers: {
+            'Content-Type': `multipart/form-data; boundary=${boundary}`,
+            'Content-Length': totalLength,
+            'X-API-Key': this.getApiKey()
+          },
+          timeout: 120000
+        },
+        (res) => {
+          let raw = '';
+          res.on('data', (chunk) => { raw += chunk; });
+          res.on('end', () => {
+            let parsed: any = {};
+            try { parsed = JSON.parse(raw); } catch (e) {}
+            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+              resolve(parsed);
+            } else {
+              const err: any = new Error(parsed.error || `HTTP ${res.statusCode}: ${raw}`);
+              err.isModelError = Boolean(res.statusCode && res.statusCode >= 400 && res.statusCode < 500);
+              reject(err);
+            }
+          });
+        }
+      );
+
+      req.on('error', (err) => {
+        reject(new Error(`Connection to Lyra backend (${baseUrl}) failed: ${err.message}`));
+      });
+
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error('Model upload timed out.'));
+      });
+
+      req.write(headerPart);
+      const stream = fs.createReadStream(filePath);
+      stream.on('error', (err) => {
+        req.destroy();
+        reject(err);
+      });
+      stream.on('end', () => {
+        req.write(footerPart);
+        req.end();
+      });
+      stream.pipe(req, { end: false });
+    });
   }
 }

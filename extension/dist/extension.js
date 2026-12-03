@@ -76,13 +76,22 @@ function activate(context) {
         const currentUrl = apiClient_1.LyraApiClient.getBaseUrl();
         const newUrl = await vscode.window.showInputBox({
             title: 'Configure Lyra AI Platform Backend Server',
-            prompt: 'Enter Backend URL (default: http://127.0.0.1:8000)',
+            prompt: 'Enter Backend URL (e.g. http://<HOST_LAN_IP>:8000)',
             value: currentUrl,
             ignoreFocusOut: true
         });
         if (newUrl) {
             await vscode.workspace.getConfiguration('lyra').update('backendUrl', newUrl.trim(), vscode.ConfigurationTarget.Global);
-            vscode.window.showInformationMessage(`Lyra AI: Backend URL updated to ${newUrl}`);
+            InferenceStudioWebview_1.InferenceStudioWebview.broadcastBackendUrl(apiClient_1.LyraApiClient.getBaseUrl());
+            vscode.window.showInformationMessage(`Lyra AI: Backend URL updated to ${newUrl.trim()}`);
+            refreshAll();
+            updateStatusBar();
+        }
+    }));
+    // Sync live configuration changes (e.g. lyra.backendUrl updated in Settings)
+    context.subscriptions.push(vscode.workspace.onDidChangeConfiguration((e) => {
+        if (e.affectsConfiguration('lyra.backendUrl')) {
+            InferenceStudioWebview_1.InferenceStudioWebview.broadcastBackendUrl(apiClient_1.LyraApiClient.getBaseUrl());
             refreshAll();
             updateStatusBar();
         }
