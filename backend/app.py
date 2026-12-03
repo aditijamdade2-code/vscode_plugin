@@ -77,6 +77,27 @@ app = Flask(__name__, template_folder=_template_dir, static_folder=_static_dir)
 app.config["TEMPLATES_AUTO_RELOAD"] = True
 app.jinja_env.auto_reload = True
 
+@app.before_request
+def verify_gpu_server_api_key():
+    expected_key = os.environ.get("LYRA_API_KEY", "").strip()
+    if not expected_key or request.method == "OPTIONS":
+        return None
+    if request.path in ("/", "/api/health", "/api/devices") or request.path.startswith("/static/"):
+        return None
+    if request.path.startswith("/api/") or request.path in ("/predict", "/train", "/start_webcam", "/video_feed"):
+        provided = (
+            request.headers.get("X-API-Key")
+            or request.args.get("api_key")
+            or request.form.get("api_key")
+            or ""
+        ).strip()
+        auth_hdr = request.headers.get("Authorization", "")
+        if not provided and auth_hdr.lower().startswith("bearer "):
+            provided = auth_hdr[7:].strip()
+        if provided != expected_key:
+            return jsonify({"error": "Invalid or missing GPU API key."}), 401
+    return None
+
 @app.after_request
 def add_cors_headers(response):
     response.headers["Access-Control-Allow-Origin"] = "*"
@@ -3308,6 +3329,9 @@ def auto_open_browser():
 
 
 if __name__ == "__main__":
-    free_port_cross_platform(8000)
-    threading.Thread(target=auto_open_browser, daemon=True).start()
-    app.run(host="0.0.0.0", port=8000, debug=False, threaded=True)
+    listen_port = int(os.environ.get("PORT", os.environ.get("LYRA_PORT", "8000")))
+    is_headless = os.environ.get("LYRA_HEADLESS", "0") == "1"
+    if not is_headless:
+        free_port_cross_platform(listen_port)
+        threading.Thread(target=auto_open_browser, daemon=True).start()
+    app.run(host="0.0.0.0", port=listen_port, debug=False, threaded=True)

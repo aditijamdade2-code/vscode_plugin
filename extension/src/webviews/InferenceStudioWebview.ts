@@ -47,7 +47,11 @@ export class InferenceStudioWebview {
 
         const isHttps = targetUrl.protocol === 'https:';
         const transport = isHttps ? https : http;
-        const headers: Record<string, any> = { ...req.headers, host: targetUrl.host };
+        const headers: Record<string, any> = {
+          ...req.headers,
+          host: targetUrl.host,
+          'x-api-key': req.headers['x-api-key'] || LyraApiClient.getApiKey()
+        };
         delete headers['origin'];
         delete headers['referer'];
 
@@ -488,6 +492,8 @@ export class InferenceStudioWebview {
               this._panel.webview.postMessage({
                 command: 'initialState',
                 baseUrl: effectiveBaseUrl,
+                configuredUrl: LyraApiClient.getBaseUrl(),
+                apiKey: LyraApiClient.getApiKey(),
                 models,
                 devices,
                 telemetry,
@@ -683,6 +689,23 @@ export class InferenceStudioWebview {
 
           case 'stopClientMic':
             InferenceStudioWebview.stopNativeClientMic();
+            break;
+
+          case 'saveBackendConfig':
+            try {
+              const rawUrl = String(message.backendUrl || '').trim().replace(/\/+$/, '');
+              const rawKey = String(message.apiKey || '').trim();
+              if (rawUrl) {
+                const cfg = vscode.workspace.getConfiguration('lyra');
+                await cfg.update('backendUrl', rawUrl, vscode.ConfigurationTarget.Global);
+                if (rawKey) {
+                  await cfg.update('apiKey', rawKey, vscode.ConfigurationTarget.Global);
+                }
+                await InferenceStudioWebview.broadcastBackendUrl(rawUrl);
+              }
+            } catch (e: any) {
+              this._panel.webview.postMessage({ command: 'clientDeviceError', mode: 'api', error: e.message });
+            }
             break;
         }
       },
@@ -2478,7 +2501,7 @@ export class InferenceStudioWebview {
     <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
         <span>UI Mode: Dark</span>
-        <span style="color:#38BDF8; font-weight:700;">v1.6.3</span>
+        <span style="color:#38BDF8; font-weight:700;">v1.6.4</span>
       </div>
       <!-- Download Package (.ZIP) (Commented Out)
       <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
@@ -2772,6 +2795,7 @@ export class InferenceStudioWebview {
       <span class="status-dot" id="statusDot" title="Inference Service Status"></span>
       <input type="hidden" id="backendUrl" value="${configuredBaseUrl}" />
       <button class="btn-secondary" onclick="checkBackendHealth()" style="font-size:0.75rem; padding:4px 10px;">Service Status</button>
+      <button class="btn-secondary" id="btnConnectGpuApi" onclick="openApiConnectModal()" style="font-size:0.75rem; padding:4px 10px; border-color:rgba(56,189,248,0.4); color:#38BDF8;">Connect GPU API</button>
       <button id="telemetryBadgeBtn" class="btn-secondary" onclick="openTelemetryModal()" style="background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.35); color: #38bdf8; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;" title="View Real-Time Hardware Telemetry & Throttle Diagnostics">
         <span id="telemetryCpuText">CPU: --%</span>
         <span style="opacity: 0.4;">|</span>
@@ -2780,6 +2804,28 @@ export class InferenceStudioWebview {
       </button>
     </div>
   </header>
+
+  <!-- Live GPU API Connection Modal (No Restart Required) -->
+  <div id="apiConnectModal" style="display:none; position:fixed; inset:0; background:rgba(2,6,23,0.75); z-index:9999; align-items:center; justify-content:center;">
+    <div style="width:min(420px,92vw); background:#0f172a; border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span style="font-size:0.95rem; font-weight:800; color:#F8FAFC;">Connect GPU API</span>
+        <button type="button" onclick="closeApiConnectModal()" style="background:none; border:none; color:#94A3B8; cursor:pointer; font-size:1rem;">x</button>
+      </div>
+      <div style="margin-bottom:10px;">
+        <label style="display:block; font-size:0.74rem; color:#94A3B8; margin-bottom:4px;">GPU Server URL</label>
+        <input type="text" id="apiModalUrlInput" class="control-input" placeholder="http://<GPU_SERVER_IP>:8000 or https://..." style="width:100%;" />
+      </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:block; font-size:0.74rem; color:#94A3B8; margin-bottom:4px;">API Key (optional)</label>
+        <input type="password" id="apiModalKeyInput" class="control-input" placeholder="Leave default or enter server LYRA_API_KEY" style="width:100%;" />
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn-secondary" onclick="closeApiConnectModal()" style="padding:6px 12px; font-size:0.78rem;">Cancel</button>
+        <button type="button" class="btn-primary" onclick="submitApiConnectModal()" style="width:auto; padding:6px 14px; font-size:0.78rem;">Connect</button>
+      </div>
+    </div>
+  </div>
 
   <!-- TAB 1: IMAGE INFERENCE -->
   <div id="imageTabSection" class="main-grid" style="${initialTab === 'image' ? '' : 'display:none;'}">
@@ -4357,6 +4403,34 @@ export class InferenceStudioWebview {
       toast.style.borderColor = isError ? 'var(--badge-error)' : 'var(--accent-cyan)';
       toast.style.display = 'block';
       setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    function openApiConnectModal() {
+      const m = document.getElementById('apiConnectModal');
+      const u = document.getElementById('apiModalUrlInput');
+      const k = document.getElementById('apiModalKeyInput');
+      if (u) u.value = window._configuredBackendUrl || getBackendUrl() || '';
+      if (k) k.value = window._configuredApiKey || '';
+      if (m) m.style.display = 'flex';
+    }
+
+    function closeApiConnectModal() {
+      const m = document.getElementById('apiConnectModal');
+      if (m) m.style.display = 'none';
+    }
+
+    function submitApiConnectModal() {
+      const urlVal = (document.getElementById('apiModalUrlInput')?.value || '').trim();
+      const keyVal = (document.getElementById('apiModalKeyInput')?.value || '').trim();
+      if (!urlVal) {
+        showToast('Please enter a valid GPU Server URL.', true);
+        return;
+      }
+      window._configuredBackendUrl = urlVal;
+      if (keyVal) window._configuredApiKey = keyVal;
+      vscode.postMessage({ command: 'saveBackendConfig', backendUrl: urlVal, apiKey: keyVal });
+      closeApiConnectModal();
+      showToast('Connecting to GPU API...');
     }
 
     async function checkBackendHealth() {
@@ -7973,6 +8047,8 @@ export class InferenceStudioWebview {
       } else if (msg.command === 'systemTelemetry' && msg.telemetry) {
         applySystemTelemetry(msg.telemetry);
       } else if (msg.command === 'initialState') {
+        if (msg.configuredUrl) window._configuredBackendUrl = msg.configuredUrl;
+        if (msg.apiKey) window._configuredApiKey = msg.apiKey;
         if (msg.baseUrl) {
           setActiveBackendUrl(msg.baseUrl);
           checkBackendHealth();
