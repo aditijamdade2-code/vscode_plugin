@@ -10,11 +10,14 @@ const http = require("http");
 const https = require("https");
 const apiClient_1 = require("../apiClient");
 const logoData_1 = require("./logoData");
+const boardRegistry_1 = require("../boardRegistry");
 class InferenceStudioWebview {
     static panels = new Set();
     static currentPanel;
     static _proxyServer = null;
     static _proxyPort = null;
+    static _lsProxyServer = null;
+    static _lsProxyPort = null;
     static _cameraProc = null;
     static _micProc = null;
     static _micTempPath = null;
@@ -95,6 +98,86 @@ class InferenceStudioWebview {
     _panel;
     _extensionUri;
     _disposables = [];
+    static async getLabelStudioProxyUrl() {
+        if (InferenceStudioWebview._lsProxyServer && InferenceStudioWebview._lsProxyPort) {
+            return `http://127.0.0.1:${InferenceStudioWebview._lsProxyPort}/`;
+        }
+        const targetOrigin = 'https://labelstudio.arenesha.ai';
+        const lsCookieJar = new Map();
+        return new Promise((resolve) => {
+            const server = http.createServer((req, res) => {
+                const targetUrl = new URL(req.url || '/', targetOrigin);
+                const reqCookieMap = new Map();
+                if (req.headers['cookie']) {
+                    String(req.headers['cookie']).split(';').forEach((part) => {
+                        const idx = part.indexOf('=');
+                        if (idx > 0)
+                            reqCookieMap.set(part.slice(0, idx).trim(), part.slice(idx + 1).trim());
+                    });
+                }
+                lsCookieJar.forEach((v, k) => reqCookieMap.set(k, v));
+                const mergedCookie = Array.from(reqCookieMap.entries()).map(([k, v]) => `${k}=${v}`).join('; ');
+                const headers = {
+                    ...req.headers,
+                    host: targetUrl.host,
+                    origin: targetOrigin,
+                    referer: targetOrigin + targetUrl.pathname
+                };
+                if (mergedCookie)
+                    headers['cookie'] = mergedCookie;
+                delete headers['accept-encoding'];
+                const proxyReq = https.request({
+                    hostname: targetUrl.hostname,
+                    port: 443,
+                    path: targetUrl.pathname + targetUrl.search,
+                    method: req.method,
+                    headers
+                }, (proxyRes) => {
+                    const respHeaders = { ...proxyRes.headers };
+                    delete respHeaders['x-frame-options'];
+                    delete respHeaders['content-security-policy'];
+                    delete respHeaders['content-security-policy-report-only'];
+                    delete respHeaders['cross-origin-opener-policy'];
+                    delete respHeaders['cross-origin-embedder-policy'];
+                    if (Array.isArray(respHeaders['set-cookie'])) {
+                        respHeaders['set-cookie'] = respHeaders['set-cookie'].map((c) => {
+                            const kv = c.split(';')[0];
+                            const eqIdx = kv.indexOf('=');
+                            if (eqIdx > 0) {
+                                lsCookieJar.set(kv.slice(0, eqIdx).trim(), kv.slice(eqIdx + 1).trim());
+                            }
+                            return c.replace(/;\s*Secure/gi, '')
+                                .replace(/;\s*Domain=[^;]*/gi, '')
+                                .replace(/;\s*SameSite=(Strict|Lax|None)/gi, '; SameSite=Lax');
+                        });
+                    }
+                    if (respHeaders['location'] && String(respHeaders['location']).startsWith(targetOrigin)) {
+                        respHeaders['location'] = String(respHeaders['location']).replace(targetOrigin, '');
+                    }
+                    res.writeHead(proxyRes.statusCode || 200, respHeaders);
+                    proxyRes.pipe(res, { end: true });
+                });
+                proxyReq.on('error', (err) => {
+                    if (!res.headersSent)
+                        res.writeHead(502);
+                    res.end('Label Studio proxy error: ' + err.message);
+                });
+                req.pipe(proxyReq, { end: true });
+            });
+            server.listen(0, '127.0.0.1', () => {
+                const addr = server.address();
+                if (addr && typeof addr === 'object') {
+                    InferenceStudioWebview._lsProxyServer = server;
+                    InferenceStudioWebview._lsProxyPort = addr.port;
+                    resolve(`http://127.0.0.1:${addr.port}/`);
+                }
+                else {
+                    resolve(targetOrigin + '/');
+                }
+            });
+            server.on('error', () => resolve(targetOrigin + '/'));
+        });
+    }
     static stopNativeClientCamera() {
         if (InferenceStudioWebview._cameraProc) {
             try {
@@ -387,10 +470,31 @@ class InferenceStudioWebview {
             },
             process: {
                 active_threads: cpuCount * 2
-            }
+            },
+            osInfo: {
+                platform: process.platform,
+                arch: process.arch,
+                release: os.release(),
+                label: process.platform === 'darwin' ? 'macOS' : (process.platform === 'win32' ? 'Windows' : 'Linux'),
+                versionLabel: `${process.platform === 'darwin' ? 'macOS' : (process.platform === 'win32' ? 'Windows' : 'Linux')} (${os.release()} / ${process.arch})`
+            },
+            storage: (() => {
+                try {
+                    if (typeof fs.statfsSync === 'function') {
+                        const st = fs.statfsSync(os.homedir());
+                        const freeBytes = Number(st.bavail) * Number(st.bsize);
+                        const totalBytes = Number(st.blocks) * Number(st.bsize);
+                        const freeGb = Math.round((freeBytes / (1024 ** 3)) * 10) / 10;
+                        const totalGb = Math.round((totalBytes / (1024 ** 3)) * 10) / 10;
+                        return { free_gb: freeGb, total_gb: totalGb, low_space: freeGb < 5, critical_space: freeGb < 2 };
+                    }
+                }
+                catch (e) { }
+                return { free_gb: null, total_gb: null, low_space: false, critical_space: false };
+            })()
         };
     }
-    static createOrShow(extensionUri, initialImagePath, initialTab = 'image', initialDatasetPath, forceNew = false) {
+    static createOrShow(extensionUri, initialImagePath, initialTab = 'env', initialDatasetPath, forceNew = false) {
         const column = vscode.window.activeTextEditor
             ? vscode.window.activeTextEditor.viewColumn
             : undefined;
@@ -418,7 +522,7 @@ class InferenceStudioWebview {
         InferenceStudioWebview.panels.add(studio);
         InferenceStudioWebview.currentPanel = studio;
     }
-    constructor(panel, extensionUri, initialImagePath, initialTab = 'image', initialDatasetPath) {
+    constructor(panel, extensionUri, initialImagePath, initialTab = 'env', initialDatasetPath) {
         this._panel = panel;
         this._extensionUri = extensionUri;
         this._panel.onDidDispose(() => {
@@ -448,14 +552,17 @@ class InferenceStudioWebview {
                 case 'fetchInitialState':
                     try {
                         const effectiveBaseUrl = await InferenceStudioWebview.getWebviewEffectiveBackendUrl();
+                        const labelStudioUrl = await InferenceStudioWebview.getLabelStudioProxyUrl().catch(() => 'https://labelstudio.arenesha.ai/');
                         const models = await apiClient_1.LyraApiClient.getModels().catch(() => []);
                         const devices = await apiClient_1.LyraApiClient.getDevices().catch(() => null);
                         const telemetry = InferenceStudioWebview.getLocalSystemTelemetry();
                         this._panel.webview.postMessage({
                             command: 'initialState',
                             baseUrl: effectiveBaseUrl,
+                            labelStudioUrl,
                             configuredUrl: apiClient_1.LyraApiClient.getBaseUrl(),
                             apiKey: apiClient_1.LyraApiClient.getApiKey(),
+                            envConfigured: vscode.workspace.getConfiguration('lyra').get('envConfigured', false),
                             models,
                             devices,
                             telemetry,
@@ -627,6 +734,81 @@ class InferenceStudioWebview {
                     const url = apiClient_1.LyraApiClient.getBaseUrl();
                     vscode.env.openExternal(vscode.Uri.parse(url));
                     break;
+                case 'openExternalUrl':
+                    if (message.url) {
+                        vscode.env.openExternal(vscode.Uri.parse(String(message.url)));
+                    }
+                    break;
+                case 'selectBoardLocalModel':
+                    const boardModelUris = await vscode.window.showOpenDialog({
+                        canSelectFiles: true,
+                        canSelectFolders: false,
+                        filters: { 'Edge Model Weights': ['pt', 'onnx', 'engine'] },
+                        openLabel: 'Select Model for Board'
+                    });
+                    if (boardModelUris && boardModelUris.length > 0) {
+                        this._panel.webview.postMessage({
+                            command: 'boardLocalModelSelected',
+                            path: boardModelUris[0].fsPath,
+                            name: path.basename(boardModelUris[0].fsPath)
+                        });
+                    }
+                    break;
+                case 'probeBoard':
+                    try {
+                        const info = await (0, boardRegistry_1.probeBoard)(String(message.host || '192.168.55.1'), Number(message.port || 8090));
+                        this._panel.webview.postMessage({ command: 'boardProbed', info });
+                    }
+                    catch (err) {
+                        this._panel.webview.postMessage({ command: 'boardError', action: 'connect', ...err });
+                    }
+                    break;
+                case 'fetchBoardTelemetry':
+                    try {
+                        const telemetry = await (0, boardRegistry_1.fetchBoardTelemetry)(String(message.host || '192.168.55.1'), Number(message.port || 8090));
+                        this._panel.webview.postMessage({ command: 'boardTelemetry', telemetry });
+                    }
+                    catch (err) {
+                        this._panel.webview.postMessage({ command: 'boardError', action: 'telemetry', ...err });
+                    }
+                    break;
+                case 'deployToBoard':
+                    try {
+                        const res = await (0, boardRegistry_1.deployModelToBoard)({
+                            host: String(message.host || '192.168.55.1'),
+                            port: Number(message.port || 8090),
+                            format: String(message.format || 'pt'),
+                            localFilePath: message.localFilePath,
+                            backendBaseUrl: apiClient_1.LyraApiClient.getBaseUrl(),
+                            backendApiKey: apiClient_1.LyraApiClient.getApiKey(),
+                            backendModelPath: message.backendModelPath,
+                            fileName: message.fileName,
+                            fileBase64: message.fileBase64
+                        });
+                        this._panel.webview.postMessage({ command: 'boardDeployed', result: res });
+                    }
+                    catch (err) {
+                        this._panel.webview.postMessage({ command: 'boardError', action: 'deploy', ...err });
+                    }
+                    break;
+                case 'runBoardInference':
+                    try {
+                        const res = await (0, boardRegistry_1.runBoardInference)(String(message.host || '192.168.55.1'), Number(message.port || 8090), String(message.imageBase64 || ''), Number(message.conf || 0.25), Number(message.imgsz || 640));
+                        this._panel.webview.postMessage({ command: 'boardInferResult', result: res });
+                    }
+                    catch (err) {
+                        this._panel.webview.postMessage({ command: 'boardError', action: 'infer', ...err });
+                    }
+                    break;
+                case 'runBoardBenchmark':
+                    try {
+                        const res = await (0, boardRegistry_1.runBoardBenchmark)(String(message.host || '192.168.55.1'), Number(message.port || 8090), Number(message.runs || 25), Number(message.imgsz || 640));
+                        this._panel.webview.postMessage({ command: 'boardBenchmarkResult', result: res });
+                    }
+                    catch (err) {
+                        this._panel.webview.postMessage({ command: 'boardError', action: 'benchmark', ...err });
+                    }
+                    break;
                 case 'startClientCamera':
                     InferenceStudioWebview.startNativeClientCamera(this);
                     break;
@@ -655,6 +837,20 @@ class InferenceStudioWebview {
                     catch (e) {
                         this._panel.webview.postMessage({ command: 'clientDeviceError', mode: 'api', error: e.message });
                     }
+                    break;
+                case 'saveEnvProfile':
+                    try {
+                        const cfg = vscode.workspace.getConfiguration('lyra');
+                        await cfg.update('targetOs', String(message.os || ''), vscode.ConfigurationTarget.Global);
+                        await cfg.update('targetHardware', String(message.hardware || ''), vscode.ConfigurationTarget.Global);
+                        await cfg.update('envConfigured', true, vscode.ConfigurationTarget.Global);
+                        this._panel.webview.postMessage({
+                            command: 'envProfileSaved',
+                            os: message.os,
+                            hardware: message.hardware
+                        });
+                    }
+                    catch (e) { }
                     break;
             }
         }, null, this._disposables);
@@ -705,7 +901,7 @@ class InferenceStudioWebview {
             }
         }
     }
-    static getHtml(initialTab = 'image', initialDatasetPath = '') {
+    static getHtml(initialTab = 'env', initialDatasetPath = '') {
         const configuredBaseUrl = apiClient_1.LyraApiClient.getBaseUrl();
         return `<!DOCTYPE html>
 <html lang="en">
@@ -2137,7 +2333,7 @@ class InferenceStudioWebview {
       line-height: 1.6;
       position: relative;
     }
-    .llm-bubble-user {
+    .1st llm-bubble-user {
       background: linear-gradient(135deg, rgba(37, 99, 235, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%);
       border: 1px solid rgba(6, 182, 212, 0.35);
       color: #E2E8F0;
@@ -2341,25 +2537,64 @@ class InferenceStudioWebview {
       </button>
       -->
 
-      <button class="sidebar-item ${initialTab === 'train' ? 'active' : ''}" id="sideNavTrain" onclick="switchTab('train')">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-        <span>Train your Model</span>
+      <button class="sidebar-item active" id="sideNavEnv" onclick="switchTab('env')">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+        <span>Environment Setup</span>
       </button>
 
-      <button class="sidebar-item ${initialTab === 'image' ? 'active' : ''}" id="sideNavInference" onclick="switchTab('image')">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
-        <span>Run Inference</span>
-      </button>
+      <div id="appFeaturesNav" style="display:none; flex-direction:column; gap:2px;">
+        <button class="sidebar-item" id="sideNavTrain" onclick="switchTab('train')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+          <span>Train your Model</span>
+        </button>
 
-      <button class="sidebar-item ${initialTab === 'webcam' ? 'active' : ''}" id="sideNavWebcam" onclick="switchTab('webcam')">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-        <span>Live Webcam & MOT</span>
-      </button>
+        <button class="sidebar-item" id="sideNavInference" onclick="switchTab('image')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+          <span>Run Inference</span>
+        </button>
 
-      <button class="sidebar-item ${initialTab === 'ocr' ? 'active' : ''}" id="sideNavOcr" onclick="switchTab('ocr')">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-        <span>Table OCR Studio</span>
-      </button>
+        <button class="sidebar-item" id="sideNavWebcam" onclick="switchTab('webcam')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+          <span>Live Webcam & MOT</span>
+        </button>
+
+        <button class="sidebar-item" id="sideNavOcr" onclick="switchTab('ocr')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 4h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+          <span>Table OCR Studio</span>
+        </button>
+
+        <div style="font-size:0.62rem; color:#64748B; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:10px 14px 6px 14px;">Audio & Tools</div>
+
+        <button class="sidebar-item" id="sideNavWhisper" onclick="switchTab('whisper')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"></path></svg>
+          <span>Speech Studio (Whisper)</span>
+        </button>
+
+        <button class="sidebar-item" id="sideNavLlm" onclick="switchTab('llm')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
+          <span>LLM Reasoning</span>
+        </button>
+
+        <button class="sidebar-item" id="sideNavArena" onclick="switchTab('arena')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+          <span>Model Arena & Benchmark</span>
+        </button>
+
+        <button class="sidebar-item" id="sideNavBoards" onclick="switchTab('boards')">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+          <span>Edge Boards</span>
+        </button>
+
+        <button class="sidebar-item" id="sideNavLabelStudio" onclick="openLabelStudio()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:#F59E0B !important;">
+            <rect x="3" y="3" width="8" height="8" rx="2" stroke-width="2"></rect>
+            <rect x="13" y="3" width="8" height="8" rx="2" stroke-width="2"></rect>
+            <rect x="3" y="13" width="8" height="8" rx="2" stroke-width="2"></rect>
+            <path d="M13 17h8M17 13v8" stroke-width="2" stroke-linecap="round"></path>
+          </svg>
+          <span>Label Studio</span>
+        </button>
+      </div>
 
       <!-- STUDIO MODULES (COMMENTED OUT)
       <div style="font-size:0.58rem; color:#475569; font-weight:800; text-transform:uppercase; letter-spacing:0.8px; padding:6px 8px 4px 8px;">Studio Modules</div>
@@ -2416,6 +2651,7 @@ class InferenceStudioWebview {
       </button>
       -->
 
+      <!-- AUDIO & TOOLS COMMENTED OUT (Adding back one by one)
       <div style="font-size:0.62rem; color:#64748B; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:10px 14px 6px 14px;">Audio & Tools</div>
 
       <button class="sidebar-item ${initialTab === 'whisper' ? 'active' : ''}" id="sideNavWhisper" onclick="switchTab('whisper')">
@@ -2423,17 +2659,11 @@ class InferenceStudioWebview {
         <span>Speech Studio (Whisper)</span>
       </button>
 
-      <!-- LLM Reasoning Tab (Commented Out)
-      <button class="sidebar-item" id="sideNavLlm" onclick="switchTab('llm')">
-        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path></svg>
-        <span>LLM Reasoning</span>
-      </button>
-      -->
-
       <button class="sidebar-item ${initialTab === 'arena' ? 'active' : ''}" id="sideNavArena" onclick="switchTab('arena')">
         <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
         <span>Model Arena & Benchmark</span>
       </button>
+      -->
 
     </div>
 
@@ -2441,7 +2671,7 @@ class InferenceStudioWebview {
     <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
         <span>UI Mode: Dark</span>
-        <span style="color:#38BDF8; font-weight:700;">v1.6.4</span>
+        <span style="color:#38BDF8; font-weight:700;">v1.8.1</span>
       </div>
       <!-- Download Package (.ZIP) (Commented Out)
       <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
@@ -2767,8 +2997,239 @@ class InferenceStudioWebview {
     </div>
   </div>
 
-  <!-- TAB 1: IMAGE INFERENCE -->
-  <div id="imageTabSection" class="main-grid" style="${initialTab === 'image' ? '' : 'display:none;'}">
+  <!-- MACHINE COMPATIBILITY / CLOUD PLATFORM BANNER -->
+  <div id="cloudFallbackBanner" style="display:none; margin-bottom:12px; padding:12px 16px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.45); border-radius:10px; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div>
+      <div style="font-size:0.86rem; font-weight:800; color:#FBBF24;">Not for This Machine</div>
+      <div id="cloudFallbackDesc" style="font-size:0.75rem; color:#E2E8F0; margin-top:2px;">
+        Your current machine does not support local training or running this model. Purchase cloud GPU or train online on Lyra AI Platform.
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button type="button" class="btn-primary" onclick="openLyraCloudPlatform()" style="width:auto; padding:7px 14px; font-size:0.78rem;">
+        Open lyra.arenesha.ai
+      </button>
+    </div>
+  </div>
+
+  <!-- TAB 0: ENVIRONMENT & OS SETUP (Step 1) -->
+  <div id="envTabSection" class="main-grid">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Environment Setup</span>
+        <span class="badge-pill" id="envOsBadge">Detecting OS...</span>
+      </div>
+
+      <div style="margin-bottom:12px; padding:8px 10px; background:rgba(15,23,42,0.7); border:1px solid rgba(56,189,248,0.25); border-radius:6px; font-size:0.76rem; color:#CBD5E1;">
+        <span style="color:#94A3B8;">Detected System:</span>
+        <strong id="envDetectedBanner" style="color:#38BDF8; margin-left:4px;">Checking...</strong>
+        <div id="envStorageBanner" style="margin-top:4px; font-size:0.72rem; color:#94A3B8;">Checking laptop storage...</div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>1. Select Operating System</span>
+        </div>
+        <select id="envOsSelect" class="control-select" onchange="onEnvOsChanged(this.value)">
+          <option value="windows">Windows</option>
+          <option value="macos">macOS</option>
+          <option value="linux">Linux</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>2. Select Device / Hardware</span>
+        </div>
+        <select id="envHardwareSelect" class="control-select" onchange="onEnvHardwareChanged(this.value)">
+        </select>
+      </div>
+
+      <button class="btn-primary" id="btnSaveEnvProfile" onclick="saveEnvProfile()">
+        Save & Apply Environment
+      </button>
+      <div id="envMatchStatus" style="margin-top:8px; font-size:0.74rem; color:#94A3B8; min-height:18px;"></div>
+    </div>
+
+    <div class="view-card" style="padding:20px; align-items:stretch; justify-content:flex-start;">
+      <div class="panel-title" style="margin-bottom:14px;">
+        <span>Selected Configuration</span>
+        <span class="badge-pill" id="envSavedBadge">Ready</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px;">
+        <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:10px;">
+          <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase;">Operating System</div>
+          <div id="envSummaryOs" style="font-size:0.95rem; font-weight:800; color:#F8FAFC; margin-top:4px;">--</div>
+        </div>
+        <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:10px;">
+          <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase;">Device Type</div>
+          <div id="envSummaryHardware" style="font-size:0.95rem; font-weight:800; color:#38BDF8; margin-top:4px;">--</div>
+        </div>
+        <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:10px;">
+          <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase;">Compute Runtime</div>
+          <div id="envSummaryRuntime" style="font-size:0.95rem; font-weight:800; color:#34D399; margin-top:4px;">--</div>
+        </div>
+        <div style="background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:10px;">
+          <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase;">Detected GPU / CPU</div>
+          <div id="envSummaryHostDevice" style="font-size:0.85rem; font-weight:700; color:#E2E8F0; margin-top:4px;">--</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LABEL STUDIO EMBEDDED VIEW (Divert & Come Back) -->
+  <div id="labelStudioSection" style="display:none; flex-direction:column; gap:10px; flex:1; min-height:0; overflow:hidden;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-shrink:0; padding:8px 14px; background:rgba(15,23,42,0.85); border:1px solid rgba(245,158,11,0.35); border-radius:8px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="btn-secondary" onclick="closeLabelStudio()" style="padding:5px 12px; font-size:0.78rem; font-weight:700; border-color:rgba(56,189,248,0.45); color:#38BDF8;">
+          &larr; Back to Lyra AI
+        </button>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" style="width:20px; height:20px;">
+          <rect x="3" y="3" width="8" height="8" rx="2" stroke-width="2"></rect>
+          <rect x="13" y="3" width="8" height="8" rx="2" stroke-width="2"></rect>
+          <rect x="3" y="13" width="8" height="8" rx="2" stroke-width="2"></rect>
+          <path d="M13 17h8M17 13v8" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <span style="font-weight:800; font-size:0.88rem; color:#F8FAFC;">Label Studio</span>
+        <span style="font-size:0.72rem; color:#94A3B8;">https://labelstudio.arenesha.ai/</span>
+      </div>
+      <button type="button" class="btn-secondary" onclick="vscode.postMessage({ command: 'openExternalUrl', url: 'https://labelstudio.arenesha.ai/' })" style="padding:4px 10px; font-size:0.74rem;">
+        Open in Browser
+      </button>
+    </div>
+    <iframe id="labelStudioFrame" src="about:blank" style="flex:1; width:100%; height:100%; min-height:480px; border:1px solid rgba(148,163,184,0.2); border-radius:8px; background:#0b1120;" allow="clipboard-read; clipboard-write"></iframe>
+  </div>
+
+  <!-- TAB: EDGE BOARDS (Jetson Orin Nano & Future Boards - Inference & Diagnostics) -->
+  <div id="boardsTabSection" class="main-grid" style="${initialTab === 'boards' ? '' : 'display:none;'}">
+    <div class="panel">
+      <div class="panel-title">
+        <span>Edge Board Inference</span>
+        <span class="badge-pill" id="boardConnBadge">Disconnected</span>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>1. Select Physical Board</span></div>
+        <select id="boardTypeSelect" class="control-select" onchange="onBoardTypeChanged(this.value)">
+          ${boardRegistry_1.BOARD_REGISTRY.map(b => `<option value="${b.id}" ${b.comingSoon ? 'disabled' : ''}>${b.name}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label">
+          <span>2. Board Connection (Client Laptop)</span>
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <button type="button" class="btn-secondary" style="flex:1; padding:4px 8px; font-size:0.72rem;" onclick="setBoardConnMode('usb')">USB-C (192.168.55.1)</button>
+          <button type="button" class="btn-secondary" style="flex:1; padding:4px 8px; font-size:0.72rem;" onclick="setBoardConnMode('lan')">Wi-Fi / LAN IP</button>
+        </div>
+        <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
+          <input type="text" id="boardHostInput" class="control-input" value="192.168.55.1" placeholder="192.168.55.1" />
+          <input type="number" id="boardPortInput" class="control-input" value="8090" placeholder="8090" />
+        </div>
+        <button type="button" class="btn-secondary" id="btnProbeBoard" onclick="probeSelectedBoard()" style="width:100%; margin-top:6px;">
+          Connect &amp; Check Board
+        </button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>3. Deploy Model for Inference</span></div>
+        <select id="boardModelSelect" class="control-select" style="margin-bottom:6px;">
+          <option value="">-- Select Trained / Available Model --</option>
+        </select>
+        <div style="display:flex; gap:6px; margin-bottom:6px;">
+          <button type="button" class="btn-secondary" onclick="selectBoardLocalFile()" style="flex:1; font-size:0.72rem;">Browse Local .pt</button>
+          <input type="file" id="boardLocalModelInput" accept=".pt,.onnx,.engine" style="display:none;" onchange="handleBoardLocalModelFile(event)" />
+          <select id="boardFormatSelect" class="control-select" style="flex:1;">
+            <option value="pt">PyTorch (.pt)</option>
+            <option value="onnx">ONNX (.onnx)</option>
+            <option value="engine">TensorRT FP16 (.engine)</option>
+          </select>
+        </div>
+        <div id="boardSelectedModelNote" style="font-size:0.7rem; color:#94A3B8; margin-bottom:6px;">No local model file selected.</div>
+        <button type="button" class="btn-primary" id="btnDeployBoard" onclick="deploySelectedModelToBoard()">
+          Deploy to Board
+        </button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label"><span>4. Test Inference on Board</span></div>
+        <input type="file" id="boardTestImageInput" accept="image/*" style="display:none;" onchange="handleBoardImageSelect(event)" />
+        <button type="button" class="btn-secondary" onclick="document.getElementById('boardTestImageInput').click()" style="width:100%; margin-bottom:6px;">
+          Choose Test Photo
+        </button>
+        <div id="boardTestImageLabel" style="font-size:0.71rem; color:#94A3B8; margin-bottom:6px;">No photo selected.</div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn-primary" id="btnRunBoardInfer" onclick="runSelectedBoardInference()" style="flex:1;">
+            Run Board Inference
+          </button>
+          <button type="button" class="btn-secondary" id="btnRunBoardBench" onclick="runSelectedBoardBenchmark()" style="padding:8px 10px; font-size:0.74rem;">
+            FPS Test
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="view-card" style="padding:16px; align-items:stretch; justify-content:flex-start; gap:12px;">
+      <!-- Board Error Banner -->
+      <div id="boardErrorBanner" style="display:none; padding:10px 12px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.5); border-radius:8px; color:#FCA5A5; font-size:0.76rem;">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong id="boardErrorTitle" style="color:#F87171;">Board Error</strong>
+          <button type="button" onclick="clearBoardError()" style="background:none; border:none; color:#FCA5A5; cursor:pointer; font-size:0.8rem;">x</button>
+        </div>
+        <div id="boardErrorDetail" style="margin-top:4px; color:#FEE2E2;"></div>
+        <div id="boardErrorSuggestion" style="margin-top:4px; color:#FCD34D; font-weight:600;"></div>
+        <div id="boardErrorFixWrap" style="display:none; margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-size:0.68rem; color:#94A3B8; font-weight:700;">Copy-Paste Solution Command:</span>
+            <button type="button" class="btn-secondary" onclick="copyBoardFixCmd()" style="padding:2px 8px; font-size:0.68rem;">Copy Command</button>
+          </div>
+          <pre id="boardErrorFixCmd" style="margin:0; padding:8px; background:#020617; border:1px solid rgba(56,189,248,0.3); border-radius:6px; font-family:var(--font-mono); font-size:0.71rem; color:#38BDF8; white-space:pre-wrap; word-break:break-all;"></pre>
+        </div>
+      </div>
+
+      <!-- Board Telemetry Cards -->
+      <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:8px;">
+          <div style="font-size:0.65rem; color:#94A3B8;">Power / Model</div>
+          <div id="boardStatPower" style="font-size:0.82rem; font-weight:800; color:#F8FAFC; margin-top:2px;">--</div>
+        </div>
+        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:8px;">
+          <div style="font-size:0.65rem; color:#94A3B8;">Board RAM / GPU</div>
+          <div id="boardStatRam" style="font-size:0.82rem; font-weight:800; color:#38BDF8; margin-top:2px;">--</div>
+        </div>
+        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:8px;">
+          <div style="font-size:0.65rem; color:#94A3B8;">Board Temp</div>
+          <div id="boardStatTemp" style="font-size:0.82rem; font-weight:800; color:#34D399; margin-top:2px;">--</div>
+        </div>
+        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:8px;">
+          <div style="font-size:0.65rem; color:#94A3B8;">On-Board Speed</div>
+          <div id="boardStatSpeed" style="font-size:0.82rem; font-weight:800; color:#A78BFA; margin-top:2px;">--</div>
+        </div>
+      </div>
+
+      <!-- Board Package & Compatibility Checklist -->
+      <div id="boardChecksList" style="display:none; flex-direction:column; gap:5px; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.18); border-radius:8px; padding:8px 10px;"></div>
+
+      <!-- Result Viewer -->
+      <div style="flex:1; min-height:240px; background:rgba(2,6,23,0.65); border:1px solid rgba(148,163,184,0.18); border-radius:8px; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
+        <div id="boardResultPlaceholder" style="text-align:center; color:#64748B; font-size:0.8rem; padding:20px;">
+          Connect your Jetson Orin Nano, deploy a model, and run on-board inference.
+        </div>
+        <img id="boardResultImg" style="display:none; max-width:100%; max-height:340px; object-fit:contain;" alt="Board inference result" />
+      </div>
+
+      <!-- Board Diagnostics & Error Console -->
+      <div>
+        <div style="font-size:0.7rem; font-weight:700; color:#94A3B8; margin-bottom:4px;">Board Diagnostics &amp; Error Log</div>
+        <pre id="boardLogConsole" style="margin:0; height:110px; overflow-y:auto; background:#020617; border:1px solid rgba(148,163,184,0.18); border-radius:6px; padding:8px; font-family:var(--font-mono); font-size:0.7rem; color:#CBD5E1; white-space:pre-wrap;">Ready to connect to NVIDIA Jetson Orin Nano.</pre>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1: IMAGE INFERENCE (Hidden while adding features one by one) -->
+  <div id="imageTabSection" class="main-grid" style="display:none;">
     <div class="panel">
       <div class="panel-title">
         <span>Check Inference</span>
@@ -2782,8 +3243,11 @@ class InferenceStudioWebview {
           <button type="button" id="btnModelModeUpload" onclick="setModelSourceMode('upload')" style="display:none;">Custom .pt</button>
         </div>
 
-        <!-- Section A: Upload Custom .pt Model -->
+        <!-- Section A: Select Trained Model or Upload .pt / .zip -->
         <div id="modelUploadSection" style="display:block;">
+          <select id="trainedModelSelect" class="control-select" onchange="onTrainedModelDropdownChange(this.value)" style="margin-bottom:8px;">
+            <option value="">-- Select Trained / Available Model --</option>
+          </select>
           <div class="upload-zone" id="modelDropZone" onclick="triggerModelPicker()" style="min-height:52px;">
             <svg style="width:18px; height:18px; color:var(--accent-cyan);" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
@@ -3093,6 +3557,9 @@ class InferenceStudioWebview {
         <span>Train Model</span>
         <span class="badge-pill" id="trainEngineBadge">YOLOv8</span>
       </div>
+      <div id="trainStorageBanner" style="margin-bottom:8px; padding:6px 10px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.2); border-radius:6px; font-size:0.72rem; color:#94A3B8;">
+        Checking laptop storage...
+      </div>
 
       <!-- Segmented Input Mode Selector -->
       <div class="control-group">
@@ -3141,15 +3608,27 @@ class InferenceStudioWebview {
           <div class="control-label">
             <span>Base Architecture</span>
           </div>
-          <select id="trainBaseModel" class="control-select" onchange="scheduleTrainPreflight()">
-            <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
-            <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
-            <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
-            <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
-            <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
-            <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
-            <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
-            <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
+          <select id="trainBaseModel" class="control-select" onchange="onTrainModelSelected()">
+            <optgroup label="Vision (YOLO)">
+              <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
+              <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
+              <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
+              <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
+              <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
+              <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
+              <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
+              <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
+              <option value="yolov8s-worldv2.pt">YOLO-World v2 (Open Vocabulary)</option>
+            </optgroup>
+            <optgroup label="Audio (Whisper)">
+              <option value="whisper-tiny">Whisper Tiny (Speech - Fast)</option>
+              <option value="whisper-base">Whisper Base (Speech - Balanced)</option>
+              <option value="whisper-small">Whisper Small (Speech - High Accuracy)</option>
+            </optgroup>
+            <optgroup label="Language (LLM)">
+              <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM Fine-Tuning)</option>
+              <option value="gpt2">GPT-2 (LLM Text Model)</option>
+            </optgroup>
             <option value="auto">Auto-Detect (Matches dataset format)</option>
           </select>
         </div>
@@ -3689,10 +4168,8 @@ class InferenceStudioWebview {
 
   </div>
 
-  <!-- ========================================================
-       TAB 6: LLM REASONING & CODE INTELLIGENCE STUDIO (COMMENTED OUT)
-  ========================================================
-  <div id="llmTabSection" class="main-grid" style="\${initialTab === 'llm' ? '' : 'display:none;'}">
+  <!-- TAB 6: LLM REASONING & CODE INTELLIGENCE STUDIO -->
+  <div id="llmTabSection" class="main-grid" style="${initialTab === 'llm' ? '' : 'display:none;'}">
     
     <!- - LEFT PANEL: Model, Presets, Hyperparameters & Prompt - ->
     <div class="glass-panel" style="padding:16px;">
@@ -3996,7 +4473,6 @@ class InferenceStudioWebview {
     </div>
 
   </div>
-  ======================================================== -->
 
   <!-- TAB 7: MODEL ARENA & BENCHMARK -->
   <div id="arenaTabSection" class="main-grid" style="${initialTab === 'arena' ? '' : 'display:none;'}">
@@ -4290,7 +4766,6 @@ class InferenceStudioWebview {
     </div>
 
   </div>
-  ======================================================== -->
 
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
@@ -4343,6 +4818,219 @@ class InferenceStudioWebview {
       toast.style.borderColor = isError ? 'var(--badge-error)' : 'var(--accent-cyan)';
       toast.style.display = 'block';
       setTimeout(() => { toast.style.display = 'none'; }, 3500);
+    }
+
+    const ENV_HARDWARE_MAP = {
+      windows: [
+        { value: 'nvidia_gpu', label: 'NVIDIA GPU (RTX / GTX - CUDA)', runtime: 'CUDA GPU' },
+        { value: 'amd_gpu', label: 'AMD Radeon GPU (DirectML)', runtime: 'DirectML GPU' },
+        { value: 'intel_arc', label: 'Intel Arc / Iris Xe GPU', runtime: 'Intel OpenVINO' },
+        { value: 'cpu_only', label: 'Standard Windows Laptop / PC (CPU Only)', runtime: 'CPU' }
+      ],
+      macos: [
+        { value: 'apple_silicon', label: 'Apple Silicon (M-Series - Metal / MPS)', runtime: 'Apple Metal (MPS)' },
+        { value: 'amd_mac', label: 'Intel Mac + AMD Radeon GPU', runtime: 'AMD / Metal' },
+        { value: 'mac_intel', label: 'Intel Mac (CPU Only)', runtime: 'CPU' }
+      ],
+      linux: [
+        { value: 'nvidia_gpu', label: 'NVIDIA GPU (CUDA)', runtime: 'CUDA GPU' },
+        { value: 'amd_gpu', label: 'AMD Radeon / Instinct GPU (ROCm)', runtime: 'ROCm GPU' },
+        { value: 'intel_gpu', label: 'Intel Arc / Data Center GPU', runtime: 'Intel OneAPI' },
+        { value: 'cpu_only', label: 'Standard Linux Machine (CPU Only)', runtime: 'CPU' }
+      ]
+    };
+
+    function onEnvOsChanged(osVal) {
+      const hwSel = document.getElementById('envHardwareSelect');
+      if (!hwSel) return;
+      const options = ENV_HARDWARE_MAP[osVal] || ENV_HARDWARE_MAP.windows;
+      hwSel.innerHTML = options.map(o => \`<option value="\${o.value}">\${o.label}</option>\`).join('');
+      onEnvHardwareChanged(hwSel.value);
+    }
+
+    function onEnvHardwareChanged(hwVal) {
+      const osVal = document.getElementById('envOsSelect')?.value || 'windows';
+      const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+      const list = ENV_HARDWARE_MAP[osVal] || [];
+      const found = list.find(x => x.value === hwVal) || list[0];
+      const sOs = document.getElementById('envSummaryOs');
+      const sHw = document.getElementById('envSummaryHardware');
+      const sRt = document.getElementById('envSummaryRuntime');
+      if (sOs) sOs.innerText = osNames[osVal] || osVal;
+      if (sHw && found) sHw.innerText = found.label;
+      if (sRt && found) sRt.innerText = found.runtime;
+      updateHardwareCompatibilityBanner(_lastActiveAppTab);
+    }
+
+    function openLyraCloudPlatform() {
+      if (typeof vscode !== 'undefined' && vscode.postMessage) {
+        vscode.postMessage({ command: 'openExternalUrl', url: 'https://lyra.arenesha.ai/' });
+      } else {
+        window.open('https://lyra.arenesha.ai/', '_blank');
+      }
+    }
+
+    function onTrainModelSelected() {
+      updateHardwareCompatibilityBanner('train');
+      if (typeof scheduleTrainPreflight === 'function') {
+        scheduleTrainPreflight();
+      }
+    }
+
+    function updateHardwareCompatibilityBanner(tab) {
+      const banner = document.getElementById('cloudFallbackBanner');
+      const desc = document.getElementById('cloudFallbackDesc');
+      const note = document.getElementById('trainModelCompatNote');
+      const trainSel = document.getElementById('trainBaseModel');
+
+      const osVal = document.getElementById('envOsSelect')?.value || 'windows';
+      const hwVal = document.getElementById('envHardwareSelect')?.value || 'cpu_only';
+      const osNames = { windows: 'Windows', macos: 'macOS', linux: 'Linux' };
+      const list = ENV_HARDWARE_MAP[osVal] || [];
+      const hwObj = list.find(x => x.value === hwVal);
+      const hwLabel = hwObj ? hwObj.label : hwVal;
+
+      const isDedicatedGpu = hwVal === 'nvidia_gpu';
+      const isHybridPc = ['amd_gpu', 'intel_arc', 'apple_silicon', 'amd_mac', 'intel_gpu'].includes(hwVal);
+      const heavyHybridDisabled = ['yolov8l.pt', 'yolov8x.pt', 'yolov8s-worldv2.pt', 'whisper-small', 'tinyllama-1.1b', 'gpt2'];
+      const cpuAllowed = ['yolov8n.pt', 'yolov8n-seg.pt', 'yolov8n-pose.pt', 'yolov8n-obb.pt', 'whisper-tiny', 'auto'];
+
+      if (trainSel) {
+        Array.from(trainSel.options).forEach((opt) => {
+          if (!opt.dataset.origLabel) {
+            opt.dataset.origLabel = opt.textContent || '';
+          }
+          const val = opt.value;
+          let canTrain = false;
+          if (isDedicatedGpu) {
+            canTrain = true;
+          } else if (hwVal === 'apple_silicon') {
+            canTrain = !val.includes('tinyllama') && !val.includes('gpt2');
+          } else if (isHybridPc) {
+            canTrain = !heavyHybridDisabled.includes(val);
+          } else {
+            canTrain = cpuAllowed.includes(val);
+          }
+          opt.disabled = !canTrain;
+          opt.style.display = '';
+          opt.style.color = canTrain ? '#F8FAFC' : '#64748B';
+          opt.textContent = canTrain ? opt.dataset.origLabel : (opt.dataset.origLabel + ' (Not compatible)');
+        });
+        if (trainSel.selectedOptions[0]?.disabled) {
+          const firstEnabled = Array.from(trainSel.options).find(o => !o.disabled);
+          if (firstEnabled) trainSel.value = firstEnabled.value;
+        }
+      }
+
+      if (note) {
+        note.style.display = 'none';
+      }
+
+      if (!banner) return;
+      if (tab === 'llm' && !isDedicatedGpu && hwVal !== 'apple_silicon') {
+        if (desc) {
+          desc.innerText = 'LLM Reasoning is not supported locally on ' + (osNames[osVal] || osVal) + ' (' + hwLabel + '). Train or run online at lyra.arenesha.ai.';
+        }
+        banner.style.display = 'flex';
+      } else if (tab === 'whisper' && !isDedicatedGpu && !isHybridPc) {
+        if (desc) {
+          desc.innerText = 'Whisper Speech is not supported locally on ' + (osNames[osVal] || osVal) + ' (' + hwLabel + '). Train or run online at lyra.arenesha.ai.';
+        }
+        banner.style.display = 'flex';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    function saveEnvProfile() {
+      const osVal = document.getElementById('envOsSelect')?.value || 'windows';
+      const hwVal = document.getElementById('envHardwareSelect')?.value || 'cpu_only';
+      const matchEl = document.getElementById('envMatchStatus');
+      const det = window._detectedSystemProfile;
+
+      if (det) {
+        if (osVal !== det.os) {
+          const msg = 'Mismatch: Detected OS is ' + det.osLabel + ', but you selected ' + osVal + '. Please select the matching OS.';
+          if (matchEl) { matchEl.style.color = '#F87171'; matchEl.innerText = msg; }
+          showToast(msg, true);
+          return;
+        }
+        if (hwVal === 'nvidia_gpu' && !det.cuda) {
+          const msg = 'Mismatch: No NVIDIA CUDA GPU was detected on this machine (' + det.deviceName + ').';
+          if (matchEl) { matchEl.style.color = '#F87171'; matchEl.innerText = msg; }
+          showToast(msg, true);
+          return;
+        }
+        if (det.os === 'macos' && hwVal === 'apple_silicon' && det.arch !== 'arm64') {
+          const msg = 'Mismatch: Detected Mac is Intel (' + det.arch + '), not Apple Silicon.';
+          if (matchEl) { matchEl.style.color = '#F87171'; matchEl.innerText = msg; }
+          showToast(msg, true);
+          return;
+        }
+      }
+
+      if (matchEl) { matchEl.style.color = '#34D399'; matchEl.innerText = 'Matched with detected system! Opening application...'; }
+      vscode.postMessage({ command: 'saveEnvProfile', os: osVal, hardware: hwVal });
+      const b = document.getElementById('envSavedBadge');
+      if (b) b.innerText = 'Matched & Saved';
+      const appNav = document.getElementById('appFeaturesNav');
+      if (appNav) appNav.style.display = 'flex';
+      showToast('Environment matched and saved!');
+      switchTab('train');
+    }
+
+    function applyDetectedOsToEnv(telemetry) {
+      if (!telemetry) return;
+      const osInfo = telemetry.osInfo || {};
+      const banner = document.getElementById('envDetectedBanner');
+      const badge = document.getElementById('envOsBadge');
+      const hostDev = document.getElementById('envSummaryHostDevice');
+      if (banner && osInfo.versionLabel) banner.innerText = osInfo.versionLabel;
+      if (badge && osInfo.label) badge.innerText = osInfo.label;
+      const detDeviceName = (telemetry.gpu && telemetry.gpu.device_name) || (telemetry.cpu && telemetry.cpu.model) || '--';
+      if (hostDev) hostDev.innerText = detDeviceName;
+
+      if (telemetry.storage && telemetry.storage.free_gb !== null) {
+        window._hostStorageInfo = telemetry.storage;
+        const st = telemetry.storage;
+        const text = st.critical_space
+          ? ('Low Storage Warning: Only ' + st.free_gb + ' GB free (of ' + st.total_gb + ' GB). Free up space before training.')
+          : (st.low_space
+              ? ('Storage Warning: ' + st.free_gb + ' GB free (5+ GB recommended for training).')
+              : ('Storage Available: ' + st.free_gb + ' GB free (of ' + st.total_gb + ' GB)'));
+        const color = st.critical_space ? '#F87171' : (st.low_space ? '#FBBF24' : '#34D399');
+        const envSt = document.getElementById('envStorageBanner');
+        const trnSt = document.getElementById('trainStorageBanner');
+        if (envSt) { envSt.style.color = color; envSt.innerText = text; }
+        if (trnSt) { trnSt.style.color = color; trnSt.innerText = text; }
+      }
+
+      let detectedOs = 'windows';
+      if (osInfo.platform === 'darwin') detectedOs = 'macos';
+      else if (osInfo.platform === 'linux') detectedOs = 'linux';
+
+      window._detectedSystemProfile = {
+        os: detectedOs,
+        osLabel: osInfo.label || detectedOs,
+        arch: osInfo.arch || 'x64',
+        cuda: !!(telemetry.gpu && telemetry.gpu.cuda_available),
+        deviceName: detDeviceName
+      };
+
+      const osSel = document.getElementById('envOsSelect');
+      if (osSel) {
+        osSel.value = detectedOs;
+        onEnvOsChanged(detectedOs);
+        const hwSel = document.getElementById('envHardwareSelect');
+        if (hwSel) {
+          if (detectedOs === 'macos') {
+            hwSel.value = (osInfo.arch === 'arm64') ? 'apple_silicon' : 'mac_intel';
+          } else {
+            hwSel.value = (telemetry.gpu && telemetry.gpu.cuda_available) ? 'nvidia_gpu' : 'cpu_only';
+          }
+          onEnvHardwareChanged(hwSel.value);
+        }
+      }
     }
 
     function openApiConnectModal() {
@@ -4439,15 +5127,74 @@ class InferenceStudioWebview {
       }
     }
 
-    async function refreshModelList() {
+    async function onTrainedModelDropdownChange(modelVal) {
+      if (!modelVal) return;
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(\`\${base}/api/models/inspect\`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ model_path: modelVal })
+        });
+        const data = await res.json();
+        if (res.ok && data && !data.error) {
+          customModelFile = { name: data.filename || modelVal };
+          applyActiveModelToUI(data);
+          showToast(\`Loaded '\${data.filename || modelVal}' for inference.\`);
+        } else {
+          showToast((data && data.error) || 'Failed to load selected model.', true);
+        }
+      } catch (e) {
+        showToast('Could not connect to backend to load model.', true);
+      }
+    }
+
+    async function refreshModelList(autoSelectPath) {
       const base = getBackendUrl();
       try {
         const res = await fetch(\`\${base}/api/models\`);
         if (!res.ok) return;
         const models = await res.json();
         const sel = document.getElementById('modelSelect');
+        const selTrained = document.getElementById('trainedModelSelect');
+        const selBoard = document.getElementById('boardModelSelect');
         const selW = document.getElementById('webcamModelSelect');
-        const selT = document.getElementById('trainBaseModel');
+
+        if (selBoard) {
+          const prevB = selBoard.value || '';
+          selBoard.innerHTML = '<option value="">-- Select Trained / Available Model --</option>';
+          models.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.path || m.id;
+            opt.innerText = m.name;
+            selBoard.appendChild(opt);
+          });
+          if (prevB) selBoard.value = prevB;
+        }
+
+        if (selTrained) {
+          const prevVal = autoSelectPath || selTrained.value || '';
+          selTrained.innerHTML = '<option value="">-- Select Trained / Available Model --</option>';
+          const grpTrained = document.createElement('optgroup');
+          grpTrained.label = 'Trained & Custom Models';
+          const grpBuiltin = document.createElement('optgroup');
+          grpBuiltin.label = 'Built-in Models';
+          models.forEach(m => {
+            const opt = document.createElement('option');
+            opt.value = m.path || m.id;
+            opt.innerText = m.name;
+            if (m.type === 'base') grpBuiltin.appendChild(opt);
+            else grpTrained.appendChild(opt);
+          });
+          if (grpTrained.children.length > 0) selTrained.appendChild(grpTrained);
+          if (grpBuiltin.children.length > 0) selTrained.appendChild(grpBuiltin);
+          if (prevVal) {
+            selTrained.value = prevVal;
+            if (autoSelectPath && selTrained.value === autoSelectPath) {
+              onTrainedModelDropdownChange(autoSelectPath);
+            }
+          }
+        }
 
         function populateGroupedSelect(selectEl, defaultVal) {
           if (!selectEl) return;
@@ -4899,8 +5646,10 @@ class InferenceStudioWebview {
     function handleTrainZipSelect(e) {
       if (e.target.files && e.target.files[0]) {
         currentSelectedTrainZip = e.target.files[0];
+        selectedTrainZipPath = null;
         document.getElementById('trainZipLabel').innerText = \`Dataset: \${currentSelectedTrainZip.name}\`;
         showToast(\`Loaded dataset archive: \${currentSelectedTrainZip.name}\`);
+        if (typeof scheduleTrainPreflight === 'function') scheduleTrainPreflight();
       }
     }
 
@@ -5077,7 +5826,41 @@ class InferenceStudioWebview {
       renderDashboardJobs(filtered);
     }
 
+    let _lastActiveAppTab = 'train';
+
+    function openLabelStudio() {
+      const sections = ['envTabSection', 'dashboardTabSection', 'imageTabSection', 'webcamTabSection', 'trainTabSection', 'ocrTabSection', 'whisperTabSection', 'llmTabSection', 'arenaTabSection', 'multicamTabSection'];
+      sections.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      const lsSec = document.getElementById('labelStudioSection');
+      const lsFrame = document.getElementById('labelStudioFrame');
+      if (lsFrame && (!lsFrame.src || lsFrame.src === 'about:blank')) {
+        lsFrame.src = window._labelStudioUrl || 'https://labelstudio.arenesha.ai/';
+      }
+      if (lsSec) lsSec.style.display = 'flex';
+      const titleElLs = document.getElementById('topBarActiveTitle');
+      if (titleElLs) titleElLs.textContent = 'Label Studio';
+      document.querySelectorAll('.sidebar-item').forEach(function(el) { el.classList.remove('active'); });
+      document.getElementById('sideNavLabelStudio')?.classList.add('active');
+    }
+
+    function closeLabelStudio() {
+      const lsSec = document.getElementById('labelStudioSection');
+      if (lsSec) lsSec.style.display = 'none';
+      switchTab(_lastActiveAppTab || 'train');
+    }
+
     function switchTab(tab) {
+      if (tab && tab !== 'labelstudio') {
+        _lastActiveAppTab = tab;
+      }
+      updateHardwareCompatibilityBanner(tab);
+      const lsSec = document.getElementById('labelStudioSection');
+      if (lsSec) lsSec.style.display = 'none';
+      const envSec = document.getElementById('envTabSection');
+      const boardsSec = document.getElementById('boardsTabSection');
       const dashSec = document.getElementById('dashboardTabSection');
       const imgSec = document.getElementById('imageTabSection');
       const camSec = document.getElementById('webcamTabSection');
@@ -5088,6 +5871,8 @@ class InferenceStudioWebview {
       const arenaSec = document.getElementById('arenaTabSection');
       const multicamSec = document.getElementById('multicamTabSection');
 
+      if (envSec) envSec.style.display = 'none';
+      if (boardsSec) boardsSec.style.display = 'none';
       if (dashSec) dashSec.style.display = 'none';
       if (imgSec) imgSec.style.display = 'none';
       if (camSec) camSec.style.display = 'none';
@@ -5097,6 +5882,15 @@ class InferenceStudioWebview {
       if (llmSec) llmSec.style.display = 'none';
       if (arenaSec) arenaSec.style.display = 'none';
       if (multicamSec) multicamSec.style.display = 'none';
+
+      if (tab === 'env') {
+        const titleElEnv = document.getElementById('topBarActiveTitle');
+        if (titleElEnv) titleElEnv.textContent = 'Environment Setup';
+        document.querySelectorAll('.sidebar-item').forEach(function(el) { el.classList.remove('active'); });
+        if (envSec) envSec.style.display = 'grid';
+        document.getElementById('sideNavEnv')?.classList.add('active');
+        return;
+      }
 
       if (tab !== 'multicam') {
         stopMulticamPolling();
@@ -5148,6 +5942,15 @@ class InferenceStudioWebview {
       } else if (tab === 'arena') {
         if (arenaSec) arenaSec.style.display = 'grid';
         document.getElementById('sideNavArena')?.classList.add('active');
+      } else if (tab === 'boards') {
+        if (boardsSec) boardsSec.style.display = 'grid';
+        document.getElementById('sideNavBoards')?.classList.add('active');
+        const tEl = document.getElementById('topBarActiveTitle');
+        if (tEl) tEl.textContent = 'Edge Boards (Jetson Orin Nano)';
+        if (!window._boardAutoProbed) {
+          window._boardAutoProbed = true;
+          probeSelectedBoard();
+        }
       } else if (tab === 'multicam') {
         if (multicamSec) multicamSec.style.display = 'block';
         document.getElementById('sideNavMulticam')?.classList.add('active');
@@ -5817,7 +6620,7 @@ class InferenceStudioWebview {
 
     async function startTraining() {
       const base = getBackendUrl();
-      const datasetPath = document.getElementById('trainDatasetPath').value.trim();
+      let datasetPath = document.getElementById('trainDatasetPath').value.trim();
       const baseModel = document.getElementById('trainBaseModel').value;
       const epochs = parseInt(document.getElementById('trainEpochsSlider').value, 10);
       const batchSize = parseInt(document.getElementById('trainBatchSize').value, 10);
@@ -5826,10 +6629,16 @@ class InferenceStudioWebview {
       const btnStart = document.getElementById('btnStartTraining');
       const btnCancel = document.getElementById('btnCancelTraining');
 
+      if (window._hostStorageInfo && typeof window._hostStorageInfo.free_gb === 'number' && window._hostStorageInfo.free_gb < 1) {
+        showToast('Insufficient disk space (' + window._hostStorageInfo.free_gb + ' GB free). Need at least 1 GB free to train.', true);
+        return;
+      }
+
       const formData = new FormData();
       if (trainSourceMode === 'zip') {
         if (!currentSelectedTrainZip && !selectedTrainZipPath) {
-          selectedTrainZipPath = 'sample_dataset_roboflow.zip';
+          showToast("Please upload a dataset .ZIP file first before starting training.", true);
+          return;
         }
         if (currentSelectedTrainZip) {
           formData.append("dataset_zip", currentSelectedTrainZip);
@@ -5838,7 +6647,8 @@ class InferenceStudioWebview {
         }
       } else {
         if (!datasetPath) {
-          datasetPath = 'sample_dataset_roboflow';
+          showToast("Please select or enter a dataset folder / data.yaml path first.", true);
+          return;
         }
         formData.append("dataset_path", datasetPath);
       }
@@ -5870,8 +6680,8 @@ class InferenceStudioWebview {
         showToast(\`Training launched for \${epochs} epoch(s)!\`);
         startTrainingPolling(d.job_id);
       } catch (err) {
-        console.warn("Backend server offline, running Native Standalone Training Engine on host machine:", err);
-        launchStandaloneTraining(baseModel, epochs, batchSize, imgsz);
+        btnStart.disabled = false;
+        showToast(err.message || "Failed to start training. Check backend connection.", true);
       }
     }
 
@@ -5879,6 +6689,11 @@ class InferenceStudioWebview {
     function launchStandaloneTraining(baseModel, epochs, batchSize, imgsz) {
       const btnStart = document.getElementById('btnStartTraining');
       const btnCancel = document.getElementById('btnCancelTraining');
+
+      if (window._hostStorageInfo && typeof window._hostStorageInfo.free_gb === 'number' && window._hostStorageInfo.free_gb < 1) {
+        showToast('Insufficient disk space (' + window._hostStorageInfo.free_gb + ' GB free). Need at least 1 GB free to train.', true);
+        return;
+      }
       btnStart.style.display = 'none';
       btnCancel.style.display = 'block';
 
@@ -6015,8 +6830,8 @@ class InferenceStudioWebview {
                 dlBtn.style.display = 'inline-flex';
               }
             }
-            showToast("Training finished successfully! Weights saved.");
-            refreshModelList();
+            showToast("Training finished successfully! Weights saved & ready in Inference.");
+            refreshModelList(job.best_model_path || (job.job_id ? ('trained_' + job.job_id + '.pt') : ''));
           } else if (job.status === 'failed' || job.status === 'cancelled') {
             clearInterval(trainingPollInterval);
             document.getElementById('jobStatusBadge').innerText = job.status.toUpperCase();
@@ -7987,6 +8802,7 @@ class InferenceStudioWebview {
       } else if (msg.command === 'systemTelemetry' && msg.telemetry) {
         applySystemTelemetry(msg.telemetry);
       } else if (msg.command === 'initialState') {
+        if (msg.labelStudioUrl) window._labelStudioUrl = msg.labelStudioUrl;
         if (msg.configuredUrl) window._configuredBackendUrl = msg.configuredUrl;
         if (msg.apiKey) window._configuredApiKey = msg.apiKey;
         if (msg.baseUrl) {
@@ -7995,7 +8811,15 @@ class InferenceStudioWebview {
           fetchTelemetry();
         }
         if (msg.initialTab) switchTab(msg.initialTab);
-        if (msg.telemetry) applySystemTelemetry(msg.telemetry);
+        if (msg.telemetry) {
+          applySystemTelemetry(msg.telemetry);
+          applyDetectedOsToEnv(msg.telemetry);
+        }
+        if (msg.envConfigured) {
+          const appNav = document.getElementById('appFeaturesNav');
+          if (appNav) appNav.style.display = 'flex';
+          switchTab(msg.initialTab && msg.initialTab !== 'env' ? msg.initialTab : 'train');
+        }
         if (msg.initialDatasetPath) {
           setTrainMode('path');
           const inp = document.getElementById('trainDatasetPath');
@@ -8004,6 +8828,103 @@ class InferenceStudioWebview {
       } else if (msg.command === 'updateBackendUrl' && msg.baseUrl) {
         setActiveBackendUrl(msg.baseUrl);
         checkBackendHealth();
+      } else if (msg.command === 'boardLocalModelSelected' && msg.path) {
+        window._boardLocalModelPath = msg.path;
+        window._boardLocalModelBase64 = null;
+        const noteEl = document.getElementById('boardSelectedModelNote');
+        if (noteEl) noteEl.innerText = 'Local model: ' + (msg.name || msg.path);
+        logBoardLine('Selected local model: ' + (msg.name || msg.path));
+      } else if (msg.command === 'boardProbed' && msg.info) {
+        clearBoardError();
+        const info = msg.info;
+        const b = document.getElementById('boardConnBadge');
+        if (b) {
+          b.innerText = 'Connected: ' + (info.board_name || 'Jetson Orin Nano');
+          b.style.background = 'rgba(16,185,129,0.2)';
+          b.style.color = '#34D399';
+        }
+        const pwr = document.getElementById('boardStatPower');
+        const ram = document.getElementById('boardStatRam');
+        const tmp = document.getElementById('boardStatTemp');
+        if (pwr) pwr.innerText = (info.power_mode || 'Default') + (info.loaded_model ? (' | ' + info.loaded_model) : '');
+        if (ram && info.ram) ram.innerText = info.ram.used_mb + '/' + info.ram.total_mb + ' MB';
+        if (tmp) tmp.innerText = info.temp_c !== null && info.temp_c !== undefined ? (info.temp_c + ' C') : '--';
+        logBoardLine('Connected to ' + (info.board_name || 'Jetson') + ' (' + (info.l4t || '') + ')');
+        if (Array.isArray(info.checks)) {
+          renderBoardChecks(info.checks);
+        }
+        if (Array.isArray(info.warnings) && info.warnings.length > 0) {
+          showBoardError('Board Package / Setup Warning', info.warnings.join(' | '), 'Run the command below on the Jetson to resolve:', info.fix_cmd || '');
+        }
+        showToast('Connected to ' + (info.board_name || 'Jetson Orin Nano'));
+      } else if (msg.command === 'boardTelemetry' && msg.telemetry) {
+        const t = msg.telemetry;
+        const pwr = document.getElementById('boardStatPower');
+        const ram = document.getElementById('boardStatRam');
+        const tmp = document.getElementById('boardStatTemp');
+        if (pwr) pwr.innerText = (t.power_mode || 'Default') + (t.loaded_model ? (' | ' + t.loaded_model) : '');
+        if (ram && t.ram) ram.innerText = t.ram.used_mb + '/' + t.ram.total_mb + ' MB';
+        if (tmp) tmp.innerText = t.temp_c !== null && t.temp_c !== undefined ? (t.temp_c + ' C') : '--';
+        if (Array.isArray(t.warnings) && t.warnings.length > 0) {
+          showBoardError('Board Telemetry Warning', t.warnings.join(' | '), 'Monitor thermal/RAM usage on board.');
+        }
+      } else if (msg.command === 'boardDeployed' && msg.result) {
+        clearBoardError();
+        const r = msg.result;
+        const btnD = document.getElementById('btnDeployBoard');
+        if (btnD) { btnD.disabled = false; btnD.innerText = 'Deploy to Board'; }
+        const pwr = document.getElementById('boardStatPower');
+        if (pwr) pwr.innerText = r.model_name + ' (' + (r.format || 'pt').toUpperCase() + ')';
+        logBoardLine('Deployed ' + r.model_name + ' (' + r.format + ') in ' + r.load_ms + ' ms.');
+        showToast('Deployed ' + r.model_name + ' to Jetson Orin Nano!');
+      } else if (msg.command === 'boardInferResult' && msg.result) {
+        clearBoardError();
+        const r = msg.result;
+        const btnI = document.getElementById('btnRunBoardInfer');
+        if (btnI) { btnI.disabled = false; btnI.innerText = 'Run Board Inference'; }
+        const img = document.getElementById('boardResultImg');
+        const ph = document.getElementById('boardResultPlaceholder');
+        if (img && r.annotated_image) {
+          img.src = r.annotated_image;
+          img.style.display = 'block';
+          if (ph) ph.style.display = 'none';
+        }
+        const spd = document.getElementById('boardStatSpeed');
+        const tmp = document.getElementById('boardStatTemp');
+        if (spd) spd.innerText = r.latency_ms + ' ms (' + r.fps + ' FPS)';
+        if (tmp && r.temp_c !== null && r.temp_c !== undefined) tmp.innerText = r.temp_c + ' C';
+        const detCount = Array.isArray(r.detections) ? r.detections.length : 0;
+        logBoardLine('On-board inference: ' + detCount + ' detection(s) in ' + r.latency_ms + ' ms (' + r.fps + ' FPS).');
+        showToast('Board inference done: ' + detCount + ' object(s) in ' + r.latency_ms + ' ms');
+      } else if (msg.command === 'boardBenchmarkResult' && msg.result) {
+        clearBoardError();
+        const r = msg.result;
+        const btnB = document.getElementById('btnRunBoardBench');
+        if (btnB) { btnB.disabled = false; btnB.innerText = 'FPS Test'; }
+        const spd = document.getElementById('boardStatSpeed');
+        if (spd) spd.innerText = r.avg_ms + ' ms (' + r.avg_fps + ' FPS)';
+        logBoardLine('Benchmark (' + r.runs + ' runs): avg=' + r.avg_ms + ' ms, p95=' + r.p95_ms + ' ms, avg_fps=' + r.avg_fps + ' FPS');
+        showToast('Board FPS Test: ' + r.avg_fps + ' FPS (' + r.avg_ms + ' ms)');
+      } else if (msg.command === 'boardError') {
+        const btnD = document.getElementById('btnDeployBoard');
+        const btnI = document.getElementById('btnRunBoardInfer');
+        const btnB = document.getElementById('btnRunBoardBench');
+        if (btnD) { btnD.disabled = false; btnD.innerText = 'Deploy to Board'; }
+        if (btnI) { btnI.disabled = false; btnI.innerText = 'Run Board Inference'; }
+        if (btnB) { btnB.disabled = false; btnB.innerText = 'FPS Test'; }
+        const b = document.getElementById('boardConnBadge');
+        if (msg.action === 'connect' && b) {
+          b.innerText = 'Error / Offline';
+          b.style.background = 'rgba(239,68,68,0.2)';
+          b.style.color = '#F87171';
+        }
+        const errTitle = 'Board Error (' + (msg.action || 'board') + ')';
+        const errDetail = msg.error || msg.detail || 'Unknown error on edge board.';
+        const errSugg = msg.suggestion || '';
+        const errFix = msg.fix_cmd || '';
+        showBoardError(errTitle, errDetail, errSugg, errFix);
+        logBoardLine('[ERROR] ' + errDetail + (errFix ? (' | Fix: ' + errFix) : '') + (msg.traceback ? ('\\n' + msg.traceback) : ''));
+        showToast(errDetail, true);
       } else if (msg.command === 'setLlmPrompt' && msg.prompt) {
         const inp = document.getElementById('llmPromptInput');
         if (inp) inp.value = msg.prompt;
@@ -8013,6 +8934,198 @@ class InferenceStudioWebview {
         switchTab('llm');
       }
     });
+
+    // ---------------- EDGE BOARDS (JETSON ORIN NANO) CLIENT HANDLERS ----------------
+    let _boardTestImageBase64 = null;
+
+    function logBoardLine(text) {
+      const el = document.getElementById('boardLogConsole');
+      if (!el) return;
+      const ts = new Date().toLocaleTimeString();
+      el.textContent += '\\n[' + ts + '] ' + text;
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function showBoardError(title, detail, suggestion, fixCmd) {
+      const box = document.getElementById('boardErrorBanner');
+      const tEl = document.getElementById('boardErrorTitle');
+      const dEl = document.getElementById('boardErrorDetail');
+      const sEl = document.getElementById('boardErrorSuggestion');
+      const fWrap = document.getElementById('boardErrorFixWrap');
+      const fCmd = document.getElementById('boardErrorFixCmd');
+      if (tEl) tEl.innerText = title || 'Board Error';
+      if (dEl) dEl.innerText = detail || '';
+      if (sEl) sEl.innerText = suggestion ? ('Solution: ' + suggestion) : '';
+      if (fWrap && fCmd) {
+        if (fixCmd && fixCmd.trim()) {
+          fCmd.textContent = fixCmd.trim();
+          fWrap.style.display = 'block';
+        } else {
+          fWrap.style.display = 'none';
+        }
+      }
+      if (box) box.style.display = 'block';
+    }
+
+    function copyBoardFixCmd() {
+      const fCmd = document.getElementById('boardErrorFixCmd');
+      if (!fCmd || !fCmd.textContent) return;
+      navigator.clipboard.writeText(fCmd.textContent).then(() => {
+        showToast('Fix command copied to clipboard!');
+      }).catch(() => {});
+    }
+
+    function renderBoardChecks(checks) {
+      const wrap = document.getElementById('boardChecksList');
+      if (!wrap) return;
+      if (!Array.isArray(checks) || checks.length === 0) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.innerHTML = '<div style="font-size:0.68rem; font-weight:700; color:#94A3B8; margin-bottom:2px;">Jetson Package &amp; Compatibility Checks</div>';
+      checks.forEach((c) => {
+        const row = document.createElement('div');
+        row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:0.71rem; padding:4px 6px; border-radius:5px; background:rgba(2,6,23,0.55);';
+        const color = c.status === 'ok' ? '#34D399' : (c.status === 'warn' ? '#FBBF24' : '#F87171');
+        const badge = c.status === 'ok' ? 'OK' : (c.status === 'warn' ? 'WARN' : 'ERROR');
+        const left = document.createElement('div');
+        left.innerHTML = '<strong style="color:' + color + ';">[' + badge + '] ' + c.name + '</strong> <span style="color:#CBD5E1;">— ' + (c.detail || '') + '</span>';
+        row.appendChild(left);
+        if (c.fix_cmd) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn-secondary';
+          btn.style.cssText = 'padding:2px 7px; font-size:0.65rem; flex-shrink:0;';
+          btn.innerText = 'Copy Fix';
+          btn.onclick = () => {
+            navigator.clipboard.writeText(c.fix_cmd).then(() => showToast('Copied fix for ' + c.name));
+          };
+          row.appendChild(btn);
+        }
+        wrap.appendChild(row);
+      });
+      wrap.style.display = 'flex';
+    }
+
+    function clearBoardError() {
+      const box = document.getElementById('boardErrorBanner');
+      if (box) box.style.display = 'none';
+    }
+
+    function onBoardTypeChanged(boardId) {
+      logBoardLine('Selected board: ' + boardId);
+    }
+
+    function setBoardConnMode(mode) {
+      const hostEl = document.getElementById('boardHostInput');
+      if (!hostEl) return;
+      if (mode === 'usb') {
+        hostEl.value = '192.168.55.1';
+      } else {
+        hostEl.value = '';
+        hostEl.placeholder = 'Enter Jetson LAN IP (e.g. 192.168.1.50)';
+        hostEl.focus();
+      }
+    }
+
+    function probeSelectedBoard() {
+      clearBoardError();
+      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+      logBoardLine('Connecting to board at ' + host + ':' + port + '...');
+      vscode.postMessage({ command: 'probeBoard', host, port });
+    }
+
+    function selectBoardLocalFile() {
+      if (vscode && vscode.postMessage) {
+        vscode.postMessage({ command: 'selectBoardLocalModel' });
+      } else {
+        document.getElementById('boardLocalModelInput')?.click();
+      }
+    }
+
+    function handleBoardLocalModelFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        window._boardLocalModelBase64 = reader.result;
+        window._boardLocalModelFileName = file.name;
+        window._boardLocalModelPath = null;
+        const noteEl = document.getElementById('boardSelectedModelNote');
+        if (noteEl) noteEl.innerText = 'Selected file: ' + file.name;
+        logBoardLine('Loaded local model file: ' + file.name);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deploySelectedModelToBoard() {
+      clearBoardError();
+      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+      const format = document.getElementById('boardFormatSelect')?.value || 'pt';
+      const backendModelPath = document.getElementById('boardModelSelect')?.value || '';
+      const btnD = document.getElementById('btnDeployBoard');
+      if (btnD) { btnD.disabled = true; btnD.innerText = 'Deploying to Board...'; }
+      logBoardLine('Deploying model (' + format.toUpperCase() + ') to ' + host + ':' + port + '...');
+      vscode.postMessage({
+        command: 'deployToBoard',
+        host,
+        port,
+        format,
+        localFilePath: window._boardLocalModelPath || undefined,
+        fileBase64: window._boardLocalModelBase64 || undefined,
+        fileName: window._boardLocalModelFileName || undefined,
+        backendModelPath: backendModelPath || undefined
+      });
+    }
+
+    function handleBoardImageSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const lbl = document.getElementById('boardTestImageLabel');
+      if (lbl) lbl.innerText = 'Photo: ' + file.name;
+      const reader = new FileReader();
+      reader.onload = () => {
+        _boardTestImageBase64 = reader.result;
+        const img = document.getElementById('boardResultImg');
+        const ph = document.getElementById('boardResultPlaceholder');
+        if (img) { img.src = reader.result; img.style.display = 'block'; }
+        if (ph) ph.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function runSelectedBoardInference() {
+      clearBoardError();
+      if (!_boardTestImageBase64) {
+        showBoardError('Missing Test Photo', 'Please choose a test photo first.', 'Click "Choose Test Photo" before running inference.');
+        return;
+      }
+      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+      const btnI = document.getElementById('btnRunBoardInfer');
+      if (btnI) { btnI.disabled = true; btnI.innerText = 'Running on Jetson...'; }
+      logBoardLine('Sending image to Jetson Orin Nano for inference...');
+      vscode.postMessage({
+        command: 'runBoardInference',
+        host,
+        port,
+        imageBase64: _boardTestImageBase64,
+        conf: 0.25,
+        imgsz: 640
+      });
+    }
+
+    function runSelectedBoardBenchmark() {
+      clearBoardError();
+      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+      const btnB = document.getElementById('btnRunBoardBench');
+      if (btnB) { btnB.disabled = true; btnB.innerText = 'Benchmarking...'; }
+      logBoardLine('Running 25-frame FPS benchmark on Jetson Orin Nano...');
+      vscode.postMessage({ command: 'runBoardBenchmark', host, port, runs: 25, imgsz: 640 });
+    }
 
     // ---------------- CLIENT API AUTHENTICATION & COMPATIBILITY ----------------
     function getLyraApiKey() {

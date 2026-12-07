@@ -2501,15 +2501,27 @@
           <div class="control-label">
             <span>Base Architecture</span>
           </div>
-          <select id="trainBaseModel" class="control-select" onchange="scheduleTrainPreflight()">
-            <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
-            <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
-            <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
-            <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
-            <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
-            <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
-            <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
-            <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
+          <select id="trainBaseModel" class="control-select" onchange="onTrainModelSelected()">
+            <optgroup label="Vision (YOLO)">
+              <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
+              <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
+              <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
+              <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
+              <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
+              <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
+              <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
+              <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
+              <option value="yolov8s-worldv2.pt">YOLO-World v2 (Open Vocabulary)</option>
+            </optgroup>
+            <optgroup label="Audio (Whisper)">
+              <option value="whisper-tiny">Whisper Tiny (Speech - Fast)</option>
+              <option value="whisper-base">Whisper Base (Speech - Balanced)</option>
+              <option value="whisper-small">Whisper Small (Speech - High Accuracy)</option>
+            </optgroup>
+            <optgroup label="Language (LLM)">
+              <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM Fine-Tuning)</option>
+              <option value="gpt2">GPT-2 (LLM Text Model)</option>
+            </optgroup>
             <option value="auto">Auto-Detect (Matches dataset format)</option>
           </select>
         </div>
@@ -6458,6 +6470,28 @@
       } catch (e) {
         console.warn('Train preflight check error:', e);
       }
+    }
+
+    function onTrainModelSelected() {
+      const sel = document.getElementById('trainBaseModel');
+      const note = document.getElementById('trainModelCompatNote');
+      if (sel && note) {
+        const m = sel.value;
+        const gpuText = (document.getElementById('gpuStatusText')?.innerText || '').toLowerCase();
+        const hasDedicatedGpu = gpuText.includes('gpu detected') || gpuText.includes('nvidia') || gpuText.includes('cuda');
+        const isHeavy = ['yolov8l.pt', 'yolov8x.pt', 'yolov8s-worldv2.pt', 'whisper-small', 'tinyllama-1.1b', 'gpt2'].includes(m);
+        if (hasDedicatedGpu) {
+          note.style.color = '#34D399';
+          note.innerText = 'Can train locally on Dedicated GPU.';
+        } else if (!isHeavy) {
+          note.style.color = '#34D399';
+          note.innerText = 'Can train locally on Hybrid PC (GPU + CPU) or CPU.';
+        } else {
+          note.style.color = '#FBBF24';
+          note.innerText = 'Heavy model: requires Dedicated GPU or train online at lyra.arenesha.ai';
+        }
+      }
+      scheduleTrainPreflight();
     }
 
     function scheduleTrainPreflight() {

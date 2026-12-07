@@ -2,7 +2,7 @@
   "name": "lyra-ai",
   "displayName": "Lyra AI Platform",
   "description": "Lyra AI Platform for VS Code: Integrated AI Chatbot assistant, YOLOv8-OBB model training, Label Studio dataset validation, and visual inference inspection.",
-  "version": "1.6.4",
+  "version": "1.8.1",
   "publisher": "lyra-ai",
   "repository": {
     "type": "git",
@@ -196,6 +196,21 @@
           "type": "boolean",
           "default": false,
           "description": "Enable fast progression for immediate CPU demos without waiting hours for 100 epochs."
+        },
+        "lyra.envConfigured": {
+          "type": "boolean",
+          "default": false,
+          "description": "Whether initial OS and hardware environment setup has been completed."
+        },
+        "lyra.targetOs": {
+          "type": "string",
+          "default": "",
+          "description": "Selected operating system profile."
+        },
+        "lyra.targetHardware": {
+          "type": "string",
+          "default": "",
+          "description": "Selected hardware compute profile."
         }
       }
     }

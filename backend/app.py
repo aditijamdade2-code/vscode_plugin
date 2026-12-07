@@ -276,6 +276,26 @@ def api_upload_model():
         return jsonify({"error": f"{str(e)}"}), 400
 
 
+@app.route("/api/models/download/<path:filename>", methods=["GET", "OPTIONS"])
+def api_download_model(filename):
+    """Serve a trained, uploaded, or built-in model file for edge board deployment."""
+    if request.method == "OPTIONS":
+        return jsonify({"status": "ok"}), 200
+    from flask import send_file
+    safe_name = os.path.basename(filename)
+    search_dirs = [
+        os.path.join(_backend_dir, "static", "outputs"),
+        USER_UPLOADS_DIR,
+        os.path.join(_backend_dir, "output"),
+        _backend_dir,
+    ]
+    for d in search_dirs:
+        cand = os.path.join(d, safe_name)
+        if os.path.isfile(cand):
+            return send_file(cand, as_attachment=True, download_name=safe_name)
+    return jsonify({"error": f"Model '{safe_name}' not found on backend server."}), 404
+
+
 @app.route("/api/models/inspect", methods=["GET", "POST", "OPTIONS"])
 def api_inspect_model():
     """Inspect any YOLO model (.pt) by path/name and return classes, task, and size."""
