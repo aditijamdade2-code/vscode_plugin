@@ -28,21 +28,27 @@ export const BOARD_REGISTRY: BoardProfile[] = [
   },
   {
     id: 'jetson-agx-orin',
-    name: 'NVIDIA Jetson AGX Orin (Coming Soon)',
+    name: 'NVIDIA Jetson AGX Orin',
     arch: 'arm64',
     defaultIp: '192.168.55.1',
     defaultPort: 8090,
-    formats: [{ value: 'engine', label: 'TensorRT FP16 (.engine)' }],
-    comingSoon: true
+    formats: [
+      { value: 'pt', label: 'PyTorch (.pt)' },
+      { value: 'onnx', label: 'ONNX (.onnx)' },
+      { value: 'engine', label: 'TensorRT FP16 (.engine)' }
+    ]
   },
   {
     id: 'raspberry-pi-5',
-    name: 'Raspberry Pi 5 + AI Kit (Coming Soon)',
+    name: 'Raspberry Pi 5 / 4 (AI Kit)',
     arch: 'arm64',
     defaultIp: 'raspberrypi.local',
     defaultPort: 8090,
-    formats: [{ value: 'onnx', label: 'ONNX (.onnx)' }],
-    comingSoon: true
+    formats: [
+      { value: 'pt', label: 'PyTorch (.pt)' },
+      { value: 'onnx', label: 'ONNX (.onnx) - Recommended' },
+      { value: 'zip', label: 'Bundle (.zip)' }
+    ]
   }
 ];
 
@@ -249,8 +255,28 @@ export async function deployModelToBoard(opts: {
   return postMultipartModelToBoard(opts.host, opts.port, finalName, fileBuf, opts.format || 'pt');
 }
 
-export async function runBoardInference(host: string, port: number, imageBase64: string, conf: number, imgsz: number) {
-  return httpJsonRequest(host, port, '/board/infer', 'POST', { image_base64: imageBase64, conf, imgsz }, 30000);
+export async function runBoardInference(
+  host: string,
+  port: number,
+  imageBase64: string,
+  conf: number,
+  imgsz: number,
+  extra?: { audioBase64?: string; prompt?: string }
+) {
+  return httpJsonRequest(
+    host,
+    port,
+    '/board/infer',
+    'POST',
+    {
+      image_base64: imageBase64 || undefined,
+      audio_base64: extra?.audioBase64 || undefined,
+      prompt: extra?.prompt || undefined,
+      conf,
+      imgsz
+    },
+    60000
+  );
 }
 
 export async function runBoardBenchmark(host: string, port: number, runs: number = 25, imgsz: number = 640) {

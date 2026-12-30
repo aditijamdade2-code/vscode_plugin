@@ -793,7 +793,10 @@ class InferenceStudioWebview {
                     break;
                 case 'runBoardInference':
                     try {
-                        const res = await (0, boardRegistry_1.runBoardInference)(String(message.host || '192.168.55.1'), Number(message.port || 8090), String(message.imageBase64 || ''), Number(message.conf || 0.25), Number(message.imgsz || 640));
+                        const res = await (0, boardRegistry_1.runBoardInference)(String(message.host || '192.168.55.1'), Number(message.port || 8090), String(message.imageBase64 || ''), Number(message.conf || 0.25), Number(message.imgsz || 640), {
+                            audioBase64: message.audioBase64 ? String(message.audioBase64) : undefined,
+                            prompt: message.prompt ? String(message.prompt) : undefined
+                        });
                         this._panel.webview.postMessage({ command: 'boardInferResult', result: res });
                     }
                     catch (err) {
@@ -977,6 +980,190 @@ class InferenceStudioWebview {
       --badge-success: #81c784;
       --badge-error: #ef9a9a;
       --badge-warn: #ffd54f;
+    }
+
+    body.light-mode {
+      color-scheme: light;
+      background: #F1F5F9 !important;
+      color: #000000 !important;
+      --md-sys-color-background: #F1F5F9;
+      --md-sys-color-on-background: #000000;
+      --md-sys-color-card: #FFFFFF;
+      --md-sys-color-outline: #CBD5E1;
+      --sidebar-bg: #FFFFFF;
+      --sidebar-border: #E2E8F0;
+      --sidebar-logo-bg: #FFFFFF;
+      --sidebar-text: #000000;
+      --sidebar-text-muted: #111827;
+      --sidebar-hover-bg: #F1F5F9;
+      --sidebar-hover-text: #0284C7;
+      --sidebar-active-bg: #E0F2FE;
+      --sidebar-active-text: #0369A1;
+      --sidebar-active-border: #0284C7;
+      --navbar-bg: rgba(255, 255, 255, 0.92);
+      --navbar-border: #E2E8F0;
+      --bg-main: #F1F5F9;
+      --bg-gradient: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%);
+      --bg-panel: #FFFFFF;
+      --bg-panel-dark: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --border-color: #CBD5E1;
+      --text-main: #000000;
+      --text-muted: #111827;
+      --text-dim: #1F2937;
+      --accent-cyan: #0284C7;
+      --accent-light: #0369A1;
+      --accent-highlight: #0284C7;
+    }
+
+    body.light-mode *:not(.btn-primary):not(.btn-emerald):not(#lyraGuideFab):not(.ocr-btn-extract):not(.whisper-mic-btn):not(.toast):not(.loading-content-box):not(.loading-content-box *):not(.inference-loading-overlay):not(.inference-loading-overlay *):not(.stat-box):not(.stat-box *):not(.lyra-dark-surface):not(.lyra-dark-surface *) {
+      color: #000000 !important;
+    }
+    body.light-mode .stat-box,
+    body.light-mode .stat-box *,
+    body.light-mode .lyra-dark-surface,
+    body.light-mode .lyra-dark-surface *,
+    body.light-mode .toast,
+    body.light-mode .loading-content-box,
+    body.light-mode .loading-content-box *,
+    body.light-mode .inference-loading-overlay,
+    body.light-mode .inference-loading-overlay *,
+    body.light-mode .ocr-btn-extract,
+    body.light-mode .whisper-mic-btn {
+      color: #FFFFFF !important;
+    }
+    body.light-mode .stat-card,
+    body.light-mode .metric-card,
+    body.light-mode .terminal-container,
+    body.light-mode .terminal-header,
+    body.light-mode #trainStorageBanner,
+    body.light-mode [style*="background:rgba(0,"],
+    body.light-mode [style*="background: rgba(0,"],
+    body.light-mode [style*="background:#07"],
+    body.light-mode [style*="background:#0A"],
+    body.light-mode [style*="background:#0B"],
+    body.light-mode [style*="background:linear-gradient(180deg, #07"] {
+      background: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode .nav-item.active,
+    body.light-mode .nav-item.active span,
+    body.light-mode .badge-pill,
+    body.light-mode .latency-badge,
+    body.light-mode .detection-chip {
+      color: #0369A1 !important;
+    }
+
+    body.light-mode .sidebar,
+    body.light-mode .top-navbar {
+      background: #FFFFFF !important;
+      border-color: #E2E8F0 !important;
+      color: #0F172A !important;
+    }
+    body.light-mode .nav-item {
+      color: #334155 !important;
+    }
+    body.light-mode .nav-item.active {
+      background: #E0F2FE !important;
+      color: #0369A1 !important;
+      border-left-color: #0284C7 !important;
+    }
+    body.light-mode .panel,
+    body.light-mode .glass-panel,
+    body.light-mode .guidance-card,
+    body.light-mode .metrics-panel,
+    body.light-mode .ocr-card,
+    body.light-mode .whisper-card,
+    body.light-mode .ocr-stat-card,
+    body.light-mode .preflight-card,
+    body.light-mode .upload-zone {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+    }
+    body.light-mode .view-card,
+    body.light-mode .terminal-box,
+    body.light-mode #trainLogsBox,
+    body.light-mode #boardLogConsole,
+    body.light-mode .ocr-status-pill,
+    body.light-mode .ocr-tab-btn-pill:not(.active) {
+      background: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+      color: #1E293B !important;
+    }
+    body.light-mode .badge-pill,
+    body.light-mode .latency-badge,
+    body.light-mode .detection-chip,
+    body.light-mode .ocr-sample-chip {
+      background: #E0F2FE !important;
+      border-color: #7DD3FC !important;
+      color: #0369A1 !important;
+    }
+    body.light-mode .panel-title,
+    body.light-mode .panel-title span,
+    body.light-mode .control-label span,
+    body.light-mode .upload-text,
+    body.light-mode .stat-value,
+    body.light-mode .guidance-title,
+    body.light-mode .metrics-header,
+    body.light-mode h1, body.light-mode h2, body.light-mode h3,
+    body.light-mode [style*="color:#FFFFFF"],
+    body.light-mode [style*="color:#F8FAFC"],
+    body.light-mode [style*="color:#E2E8F0"],
+    body.light-mode [style*="color:#CBD5E1"] {
+      color: #0F172A !important;
+    }
+    body.light-mode [style*="background:rgba(15,23,42"],
+    body.light-mode [style*="background:rgba(10,14,32"],
+    body.light-mode [style*="background:rgba(14,21,42"],
+    body.light-mode [style*="background:#020617"],
+    body.light-mode [style*="background:rgba(4,6,15"] {
+      background: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode .btn-primary,
+    body.light-mode .btn-emerald,
+    body.light-mode #lyraGuideFab,
+    body.light-mode .btn-primary *,
+    body.light-mode .btn-emerald *,
+    body.light-mode #lyraGuideFab * {
+      color: #FFFFFF !important;
+    }
+    body.light-mode .control-select,
+    body.light-mode .control-input,
+    body.light-mode .input-backend,
+    body.light-mode select,
+    body.light-mode input[type="text"],
+    body.light-mode input[type="number"],
+    body.light-mode textarea {
+      background: #F8FAFC !important;
+      color: #0F172A !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode .btn-secondary {
+      background: #E2E8F0 !important;
+      color: #0F172A !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode #lyraGuidePanel {
+      background: #FFFFFF !important;
+      border-color: #94A3B8 !important;
+      color: #0F172A !important;
+    }
+    body.light-mode #lyraGuideMessages {
+      background: #F8FAFC !important;
+    }
+    body.light-mode #lyraGuideMessages > div {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+    }
+    body.light-mode .stats-grid .stat-box,
+    body.light-mode .stats-grid .stat-box .stat-label,
+    body.light-mode .stats-grid .stat-box .stat-value,
+    body.light-mode .stats-grid .stat-box * {
+      color: #FFFFFF !important;
     }
 
     * {
@@ -2669,15 +2856,13 @@ class InferenceStudioWebview {
 
     <!-- Sidebar Footer -->
     <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
-        <span>UI Mode: Dark</span>
-        <span style="color:#38BDF8; font-weight:700;">v1.8.1</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.70rem; color:var(--sidebar-text-muted);">
+        <span>Theme</span>
+        <div style="display:flex; gap:4px;">
+          <button type="button" id="btnThemeDark" onclick="setUiThemeMode('dark')" style="padding:2px 8px; font-size:0.68rem; font-weight:700; border-radius:4px; border:1px solid var(--accent-cyan); background:rgba(6,182,212,0.2); color:#38BDF8; cursor:pointer;">Dark</button>
+          <button type="button" id="btnThemeLight" onclick="setUiThemeMode('light')" style="padding:2px 8px; font-size:0.68rem; font-weight:700; border-radius:4px; border:1px solid rgba(148,163,184,0.3); background:transparent; color:var(--sidebar-text-muted); cursor:pointer;">Light</button>
+        </div>
       </div>
-      <!-- Download Package (.ZIP) (Commented Out)
-      <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
-        Download Package (.ZIP)
-      </a>
-      -->
     </div>
   </aside>
 
@@ -2738,14 +2923,10 @@ class InferenceStudioWebview {
           <div>
             <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Select Model</label>
             <select id="dashTrainModelSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;">
-              <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
-              <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
-              <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
-              <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
-              <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
-              <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
-              <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
-              <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
+              <option value="yolov8n.pt" selected>YOLO (Vision - Fast)</option>
+              <option value="yolov8s.pt">YOLO (Vision - Balanced)</option>
+              <option value="whisper-tiny">Whisper (Audio - Fast)</option>
+              <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM)</option>
             </select>
           </div>
           <div>
@@ -2774,17 +2955,15 @@ class InferenceStudioWebview {
         <div>
           <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Select Model</label>
           <select id="dashInferenceModelSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;" onchange="syncSelectedModel(this.value)">
-            <option value="yolov8n.pt" selected>YOLOv8 Nano (80 COCO Classes)</option>
-            <option value="yolov8s-worldv2.pt">YOLO-World (Open-Vocabulary Zero-Shot)</option>
-            <option value="yolov8n-seg.pt">YOLOv8-Seg (Polygon Segmentation)</option>
-            <option value="yolov8n-pose.pt">YOLOv8-Pose (17 Keypoints)</option>
-            <option value="yolov8n-obb.pt">YOLOv8-OBB (Rotated Boxes)</option>
-            <option value="best.pt">Custom Trained Checkpoint (best.pt)</option>
+            <option value="yolov8n.pt" selected>YOLO (Vision - .pt)</option>
+            <option value="whisper-tiny">Whisper (Speech - .zip)</option>
+            <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM - .zip)</option>
+            <option value="best.pt">Custom Trained (.pt / .zip)</option>
           </select>
         </div>
 
         <!-- Buttons -->
-        <button onclick="switchTab('image')" class="btn-primary" style="width:100%; padding:9px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
+        <button onclick="launchDashboardInference()" class="btn-primary" style="width:100%; padding:9px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
           Run Inference
         </button>
       </div>
@@ -3135,16 +3314,25 @@ class InferenceStudioWebview {
 
       <div class="control-group">
         <div class="control-label"><span>3. Deploy Model for Inference</span></div>
+        <select id="boardFamilySelect" class="control-select" style="margin-bottom:6px;" onchange="onBoardFamilyChanged(this.value)">
+          <option value="yolo" selected>YOLO (.pt / .onnx / .engine)</option>
+          <option value="classification">Classification (.pt - MobileNet / ResNet)</option>
+          <option value="whisper">Whisper (.zip Bundle)</option>
+          <option value="llm">LLM (.zip Bundle)</option>
+        </select>
         <select id="boardModelSelect" class="control-select" style="margin-bottom:6px;">
           <option value="">-- Select Trained / Available Model --</option>
         </select>
         <div style="display:flex; gap:6px; margin-bottom:6px;">
           <button type="button" class="btn-secondary" onclick="selectBoardLocalFile()" style="flex:1; font-size:0.72rem;">Browse Local .pt</button>
           <input type="file" id="boardLocalModelInput" accept=".pt,.onnx,.engine" style="display:none;" onchange="handleBoardLocalModelFile(event)" />
+          <button type="button" id="btnBoardBrowseLocal" class="btn-secondary" onclick="selectBoardLocalFile()" style="flex:1; font-size:0.72rem;">Browse Local .pt / .zip</button>
+          <input type="file" id="boardLocalModelInput" accept=".pt,.onnx,.engine,.zip" style="display:none;" onchange="handleBoardLocalModelFile(event)" />
           <select id="boardFormatSelect" class="control-select" style="flex:1;">
             <option value="pt">PyTorch (.pt)</option>
             <option value="onnx">ONNX (.onnx)</option>
             <option value="engine">TensorRT FP16 (.engine)</option>
+            <option value="zip">Bundle (.zip)</option>
           </select>
         </div>
         <div id="boardSelectedModelNote" style="font-size:0.7rem; color:#94A3B8; margin-bottom:6px;">No local model file selected.</div>
@@ -3160,6 +3348,23 @@ class InferenceStudioWebview {
           Choose Test Photo
         </button>
         <div id="boardTestImageLabel" style="font-size:0.71rem; color:#94A3B8; margin-bottom:6px;">No photo selected.</div>
+        <div id="boardImageInputWrap">
+          <input type="file" id="boardTestImageInput" accept="image/*" style="display:none;" onchange="handleBoardImageSelect(event)" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('boardTestImageInput').click()" style="width:100%; margin-bottom:6px;">
+            Choose Test Photo
+          </button>
+          <div id="boardTestImageLabel" style="font-size:0.71rem; color:#94A3B8; margin-bottom:6px;">No photo selected.</div>
+        </div>
+        <div id="boardAudioInputWrap" style="display:none;">
+          <input type="file" id="boardTestAudioInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" style="display:none;" onchange="handleBoardAudioSelect(event)" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('boardTestAudioInput').click()" style="width:100%; margin-bottom:6px;">
+            Choose Test Audio (.wav / .mp3)
+          </button>
+          <div id="boardTestAudioLabel" style="font-size:0.71rem; color:#94A3B8; margin-bottom:6px;">No audio selected.</div>
+        </div>
+        <div id="boardPromptInputWrap" style="display:none; margin-bottom:6px;">
+          <textarea id="boardLlmPromptInput" class="control-input" rows="3" placeholder="Enter prompt to run on connected Jetson board..." style="width:100%; resize:vertical; font-size:0.76rem;"></textarea>
+        </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn-primary" id="btnRunBoardInfer" onclick="runSelectedBoardInference()" style="flex:1;">
             Run Board Inference
@@ -3218,6 +3423,7 @@ class InferenceStudioWebview {
           Connect your Jetson Orin Nano, deploy a model, and run on-board inference.
         </div>
         <img id="boardResultImg" style="display:none; max-width:100%; max-height:340px; object-fit:contain;" alt="Board inference result" />
+        <pre id="boardTextResultBox" style="display:none; width:100%; height:100%; margin:0; padding:14px; overflow-y:auto; text-align:left; color:#E2E8F0; font-family:inherit; font-size:0.82rem; line-height:1.5; white-space:pre-wrap; word-break:break-word;"></pre>
       </div>
 
       <!-- Board Diagnostics & Error Console -->
@@ -3233,9 +3439,38 @@ class InferenceStudioWebview {
     <div class="panel">
       <div class="panel-title">
         <span>Check Inference</span>
-        <span class="badge-pill" id="modelTypeBadge">No Model</span>
+        <span class="badge-pill" id="modelTypeBadge">YOLO (.pt)</span>
       </div>
 
+      <!-- Model Type & Target Device Dropdowns -->
+      <div class="compact-grid" style="margin-bottom:8px;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Model Type</span>
+          </div>
+          <select id="infFamilySelect" class="control-select" onchange="setInferenceFamily(this.value)">
+            <option value="yolo" selected>YOLO (.pt)</option>
+            <option value="classification">Classification (.pt)</option>
+            <option value="whisper">Whisper (.zip)</option>
+            <option value="llm">LLM (.zip)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <div class="control-label">
+            <span>Run On</span>
+          </div>
+          <select id="infTargetDeviceSelect" class="control-select" onchange="onInfTargetChange(this.value)">
+            <option value="local" selected>Local Machine</option>
+            <option value="board">Connected Board (Jetson)</option>
+          </select>
+        </div>
+      </div>
+      <div id="infBoardTargetNotice" style="display:none; margin-bottom:8px; padding:6px 10px; background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.3); border-radius:6px; font-size:0.72rem; color:#CBD5E1; align-items:center; justify-content:space-between; gap:6px;">
+        <span id="infBoardTargetText">Target: Jetson Orin Nano (192.168.55.1:8090)</span>
+        <button type="button" class="btn-secondary" style="font-size:0.68rem; padding:2px 6px;" onclick="switchTab('boards')">Board Setup</button>
+      </div>
+
+      <div id="infYoloControls">
       <!-- Model Selection Mode (Tabs) -->
       <div class="control-group">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
@@ -3322,7 +3557,6 @@ class InferenceStudioWebview {
           <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_person_car.jpg', 'Street (Car & Person)')">Street</button>
           <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_vehicles.jpg', 'Vehicles')">Vehicles</button>
           <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_vessels.jpg', 'Harbor Vessels')">Vessels</button>
-          <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_containers.jpg', 'Containers')">Containers</button>
         </div>
       </div>
 
@@ -3363,9 +3597,99 @@ class InferenceStudioWebview {
           </div>
         </div>
       </details>
+      </div>
+
+      <!-- Classification (.pt) Inference Controls (MobileNet / ResNet) -->
+      <div id="infClassControls" style="display:none;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>1. Classification Model (.pt)</span>
+          </div>
+          <select id="infClassModelSelect" class="control-select" style="margin-bottom:8px;">
+            <option value="mobilenet_v3" selected>MobileNet (Image Classification)</option>
+            <option value="resnet18">ResNet-18 (Image Classification)</option>
+            <option value="resnet50">ResNet-50 (Image Classification)</option>
+          </select>
+          <div class="upload-zone" onclick="document.getElementById('infClassPtInput').click()" style="min-height:48px;">
+            <span class="upload-text" id="infClassPtLabel" style="color:#FFFFFF;">Upload Trained Classifier (.pt)</span>
+            <span class="upload-sub">Optional custom trained .pt weights</span>
+            <input type="file" id="infClassPtInput" accept=".pt" style="display:none;" onchange="handleInfClassPtSelect(event)" />
+          </div>
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <div class="control-label">
+            <span>2. Choose Image</span>
+          </div>
+          <div class="upload-zone" onclick="document.getElementById('infClassImageInput').click()" style="min-height:56px;">
+            <span class="upload-text" id="infClassImageLabel">Choose image (.jpg, .png, .webp)</span>
+            <span class="upload-sub">JPG, PNG, or WEBP</span>
+            <input type="file" id="infClassImageInput" accept="image/*" style="display:none;" onchange="handleInfClassImageSelect(event)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Whisper (.zip) Inference Controls -->
+      <div id="infWhisperControls" style="display:none;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>1. Whisper Model / Trained Bundle (.zip)</span>
+          </div>
+          <select id="infWhisperBundleSelect" class="control-select" style="margin-bottom:6px;">
+            <option value="">-- Use Built-in Whisper or Select Trained .ZIP --</option>
+          </select>
+          <select id="infWhisperModelSelect" class="control-select" style="margin-bottom:8px;">
+            <option value="tiny" selected>Whisper Tiny (Fast)</option>
+            <option value="base">Whisper Base (Balanced)</option>
+            <option value="small">Whisper Small (High Accuracy)</option>
+          </select>
+          <div class="upload-zone" onclick="document.getElementById('infWhisperZipInput').click()" style="min-height:48px;">
+            <span class="upload-text" id="infWhisperZipLabel" style="color:#FFFFFF;">Upload Trained Whisper (.zip)</span>
+            <span class="upload-sub">Exported .zip bundle from Train Model</span>
+            <input type="file" id="infWhisperZipInput" accept=".zip" style="display:none;" onchange="handleInfBundleZipSelect('whisper', event)" />
+          </div>
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <div class="control-label">
+            <span>2. Choose Audio File</span>
+          </div>
+          <div class="upload-zone" onclick="document.getElementById('infWhisperAudioInput').click()" style="min-height:56px;">
+            <span class="upload-text" id="infWhisperAudioLabel">Choose audio (.wav, .mp3, .m4a)</span>
+            <span class="upload-sub">WAV, MP3, M4A, OGG, FLAC</span>
+            <input type="file" id="infWhisperAudioInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" style="display:none;" onchange="handleInfAudioSelect(event)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- LLM (.zip) Inference Controls -->
+      <div id="infLlmControls" style="display:none;">
+        <div id="infLlmCompatNote" style="display:none; margin-bottom:8px; padding:8px 10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); border-radius:6px; font-size:0.72rem; color:#FDE68A; line-height:1.4;"></div>
+        <div class="control-group">
+          <div class="control-label">
+            <span>1. LLM Model / Trained Bundle (.zip)</span>
+          </div>
+          <select id="infLlmBundleSelect" class="control-select" style="margin-bottom:6px;">
+            <option value="">-- Use Built-in LLM or Select Trained .ZIP --</option>
+          </select>
+          <select id="infLlmModelSelect" class="control-select" style="margin-bottom:8px;">
+            <option value="tinyllama" selected>LLM (TinyLlama - LoRA)</option>
+            <option value="gpt2">LLM (GPT-2)</option>
+          </select>
+          <div class="upload-zone" onclick="document.getElementById('infLlmZipInput').click()" style="min-height:48px;">
+            <span class="upload-text" id="infLlmZipLabel" style="color:#FFFFFF;">Upload Trained LLM (.zip)</span>
+            <span class="upload-sub">Exported .zip bundle from Train Model</span>
+            <input type="file" id="infLlmZipInput" accept=".zip" style="display:none;" onchange="handleInfBundleZipSelect('llm', event)" />
+          </div>
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <div class="control-label">
+            <span>2. Enter Prompt</span>
+          </div>
+          <textarea id="infLlmPromptInput" class="control-input" rows="4" placeholder="Ask a question or paste text/code to analyze..." style="width:100%; resize:vertical; font-size:0.78rem;"></textarea>
+        </div>
+      </div>
 
       <!-- Primary Inference Button -->
-      <button class="btn-primary" id="btnRunInference" onclick="runImageInference()">
+      <button class="btn-primary" id="btnRunInference" onclick="runUnifiedInference()">
         Run Inference
       </button>
     </div>
@@ -3396,12 +3720,25 @@ class InferenceStudioWebview {
           <span>Select an image on the left and click "Run CPU Inference"</span>
         </div>
         <img id="imagePreview" class="preview-image" style="display:none;" alt="Result preview" />
+        <div id="infMultiOutputCard" style="display:none; width:100%; height:100%; padding:16px; overflow-y:auto; text-align:left; color:#E2E8F0; font-size:0.84rem; line-height:1.55;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; border-bottom:1px solid rgba(148,163,184,0.2); padding-bottom:6px;">
+            <span id="infMultiOutputTitle" style="font-weight:800; color:#38BDF8;">Inference Output</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="infMultiOutputMeta" style="font-size:0.72rem; color:#94A3B8;"></span>
+              <button type="button" class="btn-secondary" style="padding:3px 9px; font-size:0.7rem; background:rgba(16,185,129,0.2); border-color:rgba(16,185,129,0.5); color:#34D399; font-weight:700;" onclick="downloadInferenceResult()">Download Result</button>
+            </div>
+          </div>
+          <pre id="infMultiOutputBody" style="white-space:pre-wrap; word-break:break-word; font-family:inherit; margin:0;"></pre>
+        </div>
       </div>
 
       <div class="metrics-panel" id="metricsPanel" style="display:none;">
         <div class="metrics-header-row">
           <span class="metrics-header">Results</span>
-          <span class="latency-badge" id="latencyBadge">0ms</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="latency-badge" id="latencyBadge">0ms</span>
+            <button type="button" id="btnDownloadInfResult" class="btn-secondary" style="padding:3px 9px; font-size:0.7rem; background:rgba(16,185,129,0.2); border-color:rgba(16,185,129,0.5); color:#34D399; font-weight:700;" onclick="downloadInferenceResult()">Download Result</button>
+          </div>
         </div>
         <div id="detectionSummaryPanel" style="display:none; padding:6px 10px; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.28); border-radius:6px; font-size:0.76rem; color:#E2E8F0; line-height:1.45;"></div>
         <div class="detections-tags" id="detectionsList"></div>
@@ -3555,7 +3892,7 @@ class InferenceStudioWebview {
     <div class="panel">
       <div class="panel-title">
         <span>Train Model</span>
-        <span class="badge-pill" id="trainEngineBadge">YOLOv8</span>
+        <span class="badge-pill" id="trainEngineBadge">YOLOv8 (.pt)</span>
       </div>
       <div id="trainStorageBanner" style="margin-bottom:8px; padding:6px 10px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.2); border-radius:6px; font-size:0.72rem; color:#94A3B8;">
         Checking laptop storage...
@@ -3586,6 +3923,15 @@ class InferenceStudioWebview {
           <span class="upload-sub">Label Studio, Roboflow, CVAT, YOLO archives</span>
           <input type="file" id="trainZipInput" accept=".zip" style="display:none;" onchange="handleTrainZipSelect(event)" />
         </div>
+        <div id="trainPrevDatasetsBox" style="margin-top:8px;">
+          <div class="control-label" style="margin-bottom:4px;">
+            <span id="trainPrevDatasetsLabel">Previously Uploaded YOLO .ZIPs</span>
+            <span id="trainPrevDatasetsCount" style="font-size:0.68rem; color:var(--accent-highlight);">0 saved</span>
+          </div>
+          <select id="trainPrevDatasetSelect" class="control-select" onchange="onSelectPrevDataset(this.value)">
+            <option value="">-- Select a previously uploaded .ZIP --</option>
+          </select>
+        </div>
       </div>
 
       <!-- Option B: Local Folder Path -->
@@ -3609,38 +3955,31 @@ class InferenceStudioWebview {
             <span>Base Architecture</span>
           </div>
           <select id="trainBaseModel" class="control-select" onchange="onTrainModelSelected()">
-            <optgroup label="Vision (YOLO)">
-              <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
-              <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
-              <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
-              <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
-              <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
-              <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
-              <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
-              <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
-              <option value="yolov8s-worldv2.pt">YOLO-World v2 (Open Vocabulary)</option>
-            </optgroup>
-            <optgroup label="Audio (Whisper)">
-              <option value="whisper-tiny">Whisper Tiny (Speech - Fast)</option>
-              <option value="whisper-base">Whisper Base (Speech - Balanced)</option>
-              <option value="whisper-small">Whisper Small (Speech - High Accuracy)</option>
-            </optgroup>
-            <optgroup label="Language (LLM)">
-              <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM Fine-Tuning)</option>
-              <option value="gpt2">GPT-2 (LLM Text Model)</option>
-            </optgroup>
-            <option value="auto">Auto-Detect (Matches dataset format)</option>
+            <option value="gpt2">LLM (GPT-2)</option>
+            <option value="tinyllama-1.1b">LLM (TinyLlama - LoRA)</option>
+            <option value="yolov8n.pt" selected>YOLOv8 Nano (Fast, Low Accuracy)</option>
+            <option value="yolov8s.pt">YOLOv8 Small</option>
+            <option value="yolov8m.pt">YOLOv8 Medium</option>
+            <option value="yolov8l.pt">YOLOv8 Large</option>
+            <option value="yolov8x.pt">YOLOv8 X (Max Accuracy)</option>
+            <option value="whisper-tiny">Whisper Tiny (Fast)</option>
+            <option value="whisper-base">Whisper Base (Balanced)</option>
+            <option value="whisper-small">Whisper Small (High Accuracy)</option>
+            <option value="mobilenet_v3">MobileNet (Image Classification)</option>
+            <option value="resnet18">ResNet-18 (Image Classification)</option>
+            <option value="resnet50">ResNet-50 (Image Classification)</option>
           </select>
         </div>
 
-        <div class="control-group">
-          <div class="control-label">
-            <span>Epochs</span>
-            <span id="trainEpochsVal" style="color:var(--accent-highlight);">3</span>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Epochs</span>
+              <span id="trainEpochsVal" style="color:var(--accent-highlight);">3</span>
+            </div>
+            <input type="range" class="control-slider" id="trainEpochsSlider" min="1" max="10" step="1" value="3" oninput="document.getElementById('trainEpochsVal').innerText = this.value; scheduleTrainPreflight();" />
           </div>
-          <input type="range" class="control-slider" id="trainEpochsSlider" min="1" max="10" step="1" value="3" oninput="document.getElementById('trainEpochsVal').innerText = this.value; scheduleTrainPreflight();" />
-        </div>
       </div>
+      <div id="trainModelCompatNote" style="display:none; margin-bottom:8px; padding:8px 10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); border-radius:6px; font-size:0.72rem; color:#FDE68A; line-height:1.4;"></div>
 
       <!-- 2-Column Hyperparameters Grid: Batch Size & Resolution -->
       <div class="compact-grid">
@@ -3800,19 +4139,10 @@ class InferenceStudioWebview {
             PNG, JPG, WEBP, or BMP
           </div>
         </div>
-
-        <div style="display:flex; gap:6px; margin-top:6px;">
-          <button type="button" class="ocr-sample-chip" onclick="loadOcrSample('sample_bom_table.png', 'Electronic BOM Table')">
-            Sample BOM
-          </button>
-          <button type="button" class="ocr-sample-chip" onclick="loadOcrSample('sample_spec_sheet.png', 'Hardware Pinout Spec')">
-            Sample Spec
-          </button>
-        </div>
       </div>
 
-      <!-- More Options (Collapsed) -->
-      <details style="margin:6px 0 10px 0; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:6px 10px;">
+      <!-- More Options (Visible) -->
+      <details open style="margin:6px 0 10px 0; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:6px 10px;">
         <summary style="cursor:pointer; font-size:0.74rem; color:#94A3B8; font-weight:600;">Options</summary>
         <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
           <label class="ocr-rule-row">
@@ -3862,44 +4192,11 @@ class InferenceStudioWebview {
         </div>
       </div>
 
-      <!-- Action Toolbar (Copy & Export) -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
-        <!-- Sub-view switcher -->
-        <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
-          <button type="button" id="ocrSubViewTableBtn" class="ocr-tab-btn-pill active" onclick="switchOcrSubView('table')">
-            Clean Table
-          </button>
-          <button type="button" id="ocrSubViewOverlayBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('overlay')">
-            Cell Grid Overlay
-          </button>
-          <button type="button" id="ocrSubViewCsvBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('csv')">
-            Raw CSV
-          </button>
-          <button type="button" id="ocrSubViewJsonBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('json')">
-            JSON Records
-          </button>
-        </div>
-
-        <!-- Export Action Buttons -->
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="ocr-export-btn" onclick="copyOcrCsv()" title="Copy RFC CSV">
-            Copy CSV
-          </button>
-          <button type="button" class="ocr-export-btn" onclick="copyOcrJson()" title="Copy JSON Array">
-            Copy JSON
-          </button>
-          <button type="button" class="ocr-export-btn" onclick="copyOcrMarkdown()" title="Copy Markdown">
-            Copy Markdown
-          </button>
-          <!-- Analyze with LLM (Commented Out)
-          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendTableOcrToLlm()" title="Send extracted CSV table to LLM Reasoning Studio for analysis & validation">
-            Analyze with LLM
-          </button>
-          -->
-          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
-            Download CSV
-          </button>
-        </div>
+      <!-- Action Toolbar (Download Only) -->
+      <div style="display:flex; justify-content:flex-end; align-items:center; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
+        <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
+          Download CSV
+        </button>
       </div>
 
       <!-- Main Display Area (Scrollable) -->
@@ -3908,7 +4205,7 @@ class InferenceStudioWebview {
         <!-- View 1: Clean Styled Table -->
         <div id="ocrTableView" style="display:block; width:100%;">
           <div id="ocrTablePlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
-            Select a document image or click "Sample BOM Table" and click "Extract & Clean Table" to see the extracted tabular data.
+            Select a document image and click "Extract Table" to view results.
           </div>
           <div id="ocrTableContainer" style="display:none; overflow-x:auto;">
             <table id="ocrRenderedTable" style="width:100%; border-collapse:collapse; font-size:0.78rem; text-align:left;">
@@ -4102,23 +4399,9 @@ class InferenceStudioWebview {
         <audio id="whisperAudioPlayer" controls style="flex:1; height:34px; outline:none; border-radius:6px;"></audio>
       </div>
 
-      <!-- Action Toolbar (Sub-view Switcher & Exports) -->
+      <!-- Action Toolbar -->
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
-        
-        <!-- Sub-view switcher -->
-        <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
-          <button type="button" id="whisperSubViewSegmentsBtn" class="ocr-tab-btn-pill active" onclick="switchWhisperSubView('segments')">
-            By Time
-          </button>
-          <button type="button" id="whisperSubViewTranscriptBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('transcript')">
-            Full Text
-          </button>
-          <button type="button" id="whisperSubViewSrtBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('srt')">
-            Subtitles
-          </button>
-          <button type="button" id="whisperSubViewVttBtn" style="display:none;" onclick="switchWhisperSubView('vtt')">WebVTT</button>
-          <button type="button" id="whisperSubViewJsonBtn" style="display:none;" onclick="switchWhisperSubView('json')">JSON</button>
-        </div>
+        <span style="font-size:0.75rem; font-weight:700; color:#94A3B8;">Transcript</span>
 
         <!-- Export Action Buttons -->
         <div style="display:flex; gap:6px;">
@@ -4618,19 +4901,9 @@ class InferenceStudioWebview {
         </div>
 
         <!-- Onboarding Placeholder (Before First Run) -->
-        <div id="arenaPlaceholder" style="text-align:center; padding:36px 24px; max-width:440px;">
-          <div style="display:flex; justify-content:center; gap:12px; margin-bottom:12px;">
-            <span style="background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.4); color:#38bdf8; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:6px;">Model A (Cyan)</span>
-            <span style="color:#64748B; font-weight:900; align-self:center;">VS</span>
-            <span style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.4); color:#c084fc; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:6px;">Model B (Purple)</span>
-          </div>
-          <div style="font-size:0.85rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Dual-Model Arena & Latency Benchmark</div>
-          <div style="font-size:0.72rem; color:#94A3B8; line-height:1.4; margin-bottom:12px;">
-            Select Model A and Model B above, choose a test image with Browse, then click <strong>"Run Head-to-Head Compare"</strong> to inspect visual bounding boxes or <strong>"Run Latency & FPS Benchmark"</strong> for speed profiling.
-          </div>
-          <div style="display:flex; justify-content:center; gap:8px;">
-            <span style="font-size:0.65rem; background:rgba(148,163,184,0.1); color:#94A3B8; padding:3px 8px; border-radius:4px;">Supports custom .pt weights</span>
-            <span style="font-size:0.65rem; background:rgba(148,163,184,0.1); color:#94A3B8; padding:3px 8px; border-radius:4px;">p50 / p95 / FPS</span>
+        <div id="arenaPlaceholder" style="text-align:center; padding:36px 24px; max-width:360px;">
+          <div style="font-size:0.85rem; font-weight:700; color:#94A3B8;">
+            Select two models and a photo, then click Compare Models.
           </div>
         </div>
 
@@ -4667,17 +4940,11 @@ class InferenceStudioWebview {
           <tbody id="arenaBenchTableBody">
           </tbody>
         </table>
-        <div id="arenaBenchParityNotice" style="display:none; margin-top:8px; padding:8px 10px; background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:6px; font-size:0.68rem; color:#94A3B8;">
-          <strong style="color:#38bdf8;">Hardware Profiling Note:</strong> Both Model A and Model B use the identical weights. The minor millisecond difference is normal operating system CPU thread scheduling and background noise.
-        </div>
+        <div id="arenaBenchParityNotice" style="display:none;"></div>
       </div>
 
-      <!-- Discrepancy Breakdown List -->
-      <div id="arenaDiscrepancySection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px; max-height:160px; overflow-y:auto;">
-        <div style="font-size:0.72rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Discrepancy & Outlier Log</div>
-        <div id="arenaDiscrepancyList" style="font-size:0.68rem; color:#94A3B8;">
-          No comparison run yet.
-        </div>
+      <div id="arenaDiscrepancySection" style="display:none;">
+        <div id="arenaDiscrepancyList"></div>
       </div>
 
     </div>
@@ -4767,6 +5034,45 @@ class InferenceStudioWebview {
 
   </div>
 
+  <!-- Floating Lyra Guide Chatbot -->
+  <button type="button" id="lyraGuideFab" onclick="toggleLyraGuide()" style="position:fixed; right:22px; bottom:22px; z-index:9998; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:1px solid rgba(255,255,255,0.28); border-radius:999px; padding:11px 18px; font-size:0.80rem; font-weight:800; cursor:pointer; box-shadow:0 10px 28px rgba(6,182,212,0.42); display:inline-flex; align-items:center; gap:8px; letter-spacing:0.01em;">
+    <span>Ask Lyra Guide</span>
+  </button>
+  <div id="lyraGuidePanel" style="display:none; position:fixed; right:22px; bottom:76px; width:385px; max-width:calc(100vw - 28px); height:510px; max-height:calc(100vh - 96px); z-index:9999; background:linear-gradient(180deg, rgba(15,23,42,0.98) 0%, rgba(9,13,28,0.99) 100%); backdrop-filter:blur(16px); border:1px solid rgba(56,189,248,0.45); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.82), 0 0 28px rgba(6,182,212,0.14); flex-direction:column; overflow:hidden;">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(148,163,184,0.18);">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <div style="width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg, rgba(6,182,212,0.25), rgba(37,99,235,0.35)); border:1px solid rgba(56,189,248,0.45); display:flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:900; color:#38BDF8;">AI</div>
+        <div>
+          <div style="font-size:0.84rem; font-weight:800; color:#F8FAFC;">
+            <span>Lyra Platform Guide</span>
+          </div>
+          <div style="font-size:0.67rem; color:#94A3B8;">Training, datasets, inference &amp; Jetson help</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button type="button" onclick="clearLyraGuideChat()" style="background:rgba(148,163,184,0.12); border:1px solid rgba(148,163,184,0.22); color:#CBD5E1; border-radius:6px; padding:3px 8px; cursor:pointer; font-size:0.67rem; font-weight:700;">Clear</button>
+        <button type="button" onclick="toggleLyraGuide()" style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.28); color:#FCA5A5; border-radius:6px; width:24px; height:24px; cursor:pointer; font-size:0.85rem; font-weight:800; line-height:1;">&times;</button>
+      </div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; padding:9px 12px; border-bottom:1px solid rgba(148,163,184,0.14); background:rgba(15,23,42,0.55);">
+      <button type="button" onclick="askLyraGuideQuick('How to train a model?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">How to train?</button>
+      <button type="button" onclick="askLyraGuideQuick('What dataset format do I need?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">Dataset format</button>
+      <button type="button" onclick="askLyraGuideQuick('What do I get after training?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">After training</button>
+      <button type="button" onclick="askLyraGuideQuick('How to run inference?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">Run inference</button>
+      <button type="button" onclick="askLyraGuideQuick('How to connect Jetson board?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">Jetson board</button>
+    </div>
+    <div id="lyraGuideMessages" style="flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; font-size:0.76rem; line-height:1.5;">
+      <div style="background:rgba(30,41,59,0.9); color:#E2E8F0; padding:10px 12px; border-radius:10px 10px 10px 3px; border:1px solid rgba(56,189,248,0.22); max-width:90%; align-self:flex-start;">
+        <div style="font-size:0.64rem; font-weight:800; color:#38BDF8; margin-bottom:3px; text-transform:uppercase; letter-spacing:0.04em;">Lyra Guide</div>
+        <div>Hi! Ask me anything about Lyra AI — training models, dataset .ZIP formats, running inference, or connecting boards.</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; padding:10px 12px; border-top:1px solid rgba(148,163,184,0.18); background:rgba(15,23,42,0.96); align-items:center;">
+      <input type="text" id="lyraGuideInput" class="control-input" placeholder="Ask about training, datasets, inference..." style="flex:1; font-size:0.76rem; padding:8px 11px; border-radius:9px; background:rgba(2,6,23,0.75); border:1px solid rgba(148,163,184,0.28); color:#F8FAFC;" onkeydown="if(event.key==='Enter') sendLyraGuideMessage();" />
+      <button type="button" onclick="sendLyraGuideMessage()" style="background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:9px; padding:8px 14px; font-size:0.75rem; font-weight:800; cursor:pointer;">Send</button>
+    </div>
+  </div>
+
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
 
@@ -4825,17 +5131,23 @@ class InferenceStudioWebview {
         { value: 'nvidia_gpu', label: 'NVIDIA GPU (RTX / GTX - CUDA)', runtime: 'CUDA GPU' },
         { value: 'amd_gpu', label: 'AMD Radeon GPU (DirectML)', runtime: 'DirectML GPU' },
         { value: 'intel_arc', label: 'Intel Arc / Iris Xe GPU', runtime: 'Intel OpenVINO' },
+        { value: 'jetson_board', label: 'Edge Board: NVIDIA Jetson Orin Nano / AGX', runtime: 'Jetson Edge' },
+        { value: 'raspberry_pi', label: 'Edge Board: Raspberry Pi 5 / 4', runtime: 'Raspberry Pi' },
         { value: 'cpu_only', label: 'Standard Windows Laptop / PC (CPU Only)', runtime: 'CPU' }
       ],
       macos: [
         { value: 'apple_silicon', label: 'Apple Silicon (M-Series - Metal / MPS)', runtime: 'Apple Metal (MPS)' },
         { value: 'amd_mac', label: 'Intel Mac + AMD Radeon GPU', runtime: 'AMD / Metal' },
+        { value: 'jetson_board', label: 'Edge Board: NVIDIA Jetson Orin Nano / AGX', runtime: 'Jetson Edge' },
+        { value: 'raspberry_pi', label: 'Edge Board: Raspberry Pi 5 / 4', runtime: 'Raspberry Pi' },
         { value: 'mac_intel', label: 'Intel Mac (CPU Only)', runtime: 'CPU' }
       ],
       linux: [
         { value: 'nvidia_gpu', label: 'NVIDIA GPU (CUDA)', runtime: 'CUDA GPU' },
         { value: 'amd_gpu', label: 'AMD Radeon / Instinct GPU (ROCm)', runtime: 'ROCm GPU' },
         { value: 'intel_gpu', label: 'Intel Arc / Data Center GPU', runtime: 'Intel OneAPI' },
+        { value: 'jetson_board', label: 'Edge Board: NVIDIA Jetson Orin Nano / AGX', runtime: 'Jetson Edge' },
+        { value: 'raspberry_pi', label: 'Edge Board: Raspberry Pi 5 / 4', runtime: 'Raspberry Pi' },
         { value: 'cpu_only', label: 'Standard Linux Machine (CPU Only)', runtime: 'CPU' }
       ]
     };
@@ -4872,6 +5184,9 @@ class InferenceStudioWebview {
 
     function onTrainModelSelected() {
       updateHardwareCompatibilityBanner('train');
+      if (typeof filterUploadedDatasetsByModel === 'function') {
+        filterUploadedDatasetsByModel();
+      }
       if (typeof scheduleTrainPreflight === 'function') {
         scheduleTrainPreflight();
       }
@@ -4890,10 +5205,11 @@ class InferenceStudioWebview {
       const hwObj = list.find(x => x.value === hwVal);
       const hwLabel = hwObj ? hwObj.label : hwVal;
 
-      const isDedicatedGpu = hwVal === 'nvidia_gpu';
-      const isHybridPc = ['amd_gpu', 'intel_arc', 'apple_silicon', 'amd_mac', 'intel_gpu'].includes(hwVal);
-      const heavyHybridDisabled = ['yolov8l.pt', 'yolov8x.pt', 'yolov8s-worldv2.pt', 'whisper-small', 'tinyllama-1.1b', 'gpt2'];
-      const cpuAllowed = ['yolov8n.pt', 'yolov8n-seg.pt', 'yolov8n-pose.pt', 'yolov8n-obb.pt', 'whisper-tiny', 'auto'];
+      const isDedicatedGpu = hwVal === 'nvidia_gpu' || hwVal === 'jetson_board';
+      const isHybridPc = ['amd_gpu', 'intel_arc', 'apple_silicon', 'amd_mac', 'intel_gpu', 'raspberry_pi'].includes(hwVal);
+      const llmLocalSupported = isDedicatedGpu || hwVal === 'apple_silicon';
+      const heavyHybridDisabled = ['yolov8l.pt', 'yolov8x.pt', 'yolov8s-worldv2.pt', 'whisper-small', 'resnet50'];
+      const cpuAllowed = ['yolov8n.pt', 'yolov8n-seg.pt', 'yolov8n-pose.pt', 'yolov8n-obb.pt', 'whisper-tiny', 'mobilenet_v3', 'resnet18', 'auto'];
 
       if (trainSel) {
         Array.from(trainSel.options).forEach((opt) => {
@@ -4901,29 +5217,108 @@ class InferenceStudioWebview {
             opt.dataset.origLabel = opt.textContent || '';
           }
           const val = opt.value;
+          const isLlmOpt = val.includes('tinyllama') || val.includes('gpt2');
           let canTrain = false;
           if (isDedicatedGpu) {
             canTrain = true;
+          } else if (isLlmOpt) {
+            // Keep LLM visible so users can see it and its OS/hardware compatibility notice
+            canTrain = true;
           } else if (hwVal === 'apple_silicon') {
-            canTrain = !val.includes('tinyllama') && !val.includes('gpt2');
+            canTrain = true;
           } else if (isHybridPc) {
             canTrain = !heavyHybridDisabled.includes(val);
           } else {
             canTrain = cpuAllowed.includes(val);
           }
           opt.disabled = !canTrain;
-          opt.style.display = '';
-          opt.style.color = canTrain ? '#F8FAFC' : '#64748B';
-          opt.textContent = canTrain ? opt.dataset.origLabel : (opt.dataset.origLabel + ' (Not compatible)');
+          opt.hidden = !canTrain;
+          opt.style.display = canTrain ? '' : 'none';
+          opt.textContent = (isLlmOpt && !llmLocalSupported)
+            ? (opt.dataset.origLabel + ' (Not compatible locally - GPU/Cloud)')
+            : opt.dataset.origLabel;
+        });
+        Array.from(trainSel.querySelectorAll('optgroup')).forEach((grp) => {
+          const hasVisible = Array.from(grp.querySelectorAll('option')).some(o => !o.hidden);
+          grp.style.display = hasVisible ? '' : 'none';
+          grp.hidden = !hasVisible;
         });
         if (trainSel.selectedOptions[0]?.disabled) {
           const firstEnabled = Array.from(trainSel.options).find(o => !o.disabled);
           if (firstEnabled) trainSel.value = firstEnabled.value;
         }
+        if (typeof filterUploadedDatasetsByModel === 'function') {
+          filterUploadedDatasetsByModel();
+        }
       }
 
+      const dashSel = document.getElementById('dashTrainModelSelect');
+      if (dashSel) {
+        Array.from(dashSel.options).forEach((opt) => {
+          if (!opt.dataset.origLabel) opt.dataset.origLabel = opt.textContent || '';
+          const val = opt.value;
+          const isLlmOpt = val.includes('tinyllama') || val.includes('gpt2');
+          const canTrain = (isDedicatedGpu || isLlmOpt)
+            ? true
+            : (hwVal === 'apple_silicon'
+              ? true
+              : (isHybridPc ? !heavyHybridDisabled.includes(val) : cpuAllowed.includes(val)));
+          opt.disabled = !canTrain;
+          opt.hidden = !canTrain;
+          opt.style.display = canTrain ? '' : 'none';
+          opt.textContent = (isLlmOpt && !llmLocalSupported)
+            ? (opt.dataset.origLabel + ' (GPU/Cloud)')
+            : opt.dataset.origLabel;
+        });
+        if (dashSel.selectedOptions[0]?.disabled) {
+          const firstEnabled = Array.from(dashSel.options).find(o => !o.disabled);
+          if (firstEnabled) dashSel.value = firstEnabled.value;
+        }
+      }
+
+      const dashInfSel = document.getElementById('dashInferenceModelSelect');
+      if (dashInfSel) {
+        Array.from(dashInfSel.options).forEach((opt) => {
+          if (!opt.dataset.origLabel) opt.dataset.origLabel = opt.textContent || '';
+          const val = opt.value;
+          const isLlmOpt = val.includes('tinyllama') || val.includes('gpt2');
+          const canRun = (val === 'best.pt' || isDedicatedGpu || isLlmOpt)
+            ? true
+            : (hwVal === 'apple_silicon'
+              ? true
+              : (isHybridPc ? !heavyHybridDisabled.includes(val) : cpuAllowed.includes(val)));
+          opt.disabled = !canRun;
+          opt.hidden = !canRun;
+          opt.style.display = canRun ? '' : 'none';
+          opt.textContent = (isLlmOpt && !llmLocalSupported)
+            ? (opt.dataset.origLabel + ' (GPU/Cloud)')
+            : opt.dataset.origLabel;
+        });
+        if (dashInfSel.selectedOptions[0]?.disabled) {
+          const firstEnabled = Array.from(dashInfSel.options).find(o => !o.disabled);
+          if (firstEnabled) dashInfSel.value = firstEnabled.value;
+        }
+      }
+
+      const selectedTrainVal = trainSel?.value || '';
+      const isSelectedTrainLlm = selectedTrainVal.includes('tinyllama') || selectedTrainVal.includes('gpt2');
       if (note) {
-        note.style.display = 'none';
+        if (isSelectedTrainLlm && !llmLocalSupported) {
+          note.innerText = 'Not compatible locally on ' + (osNames[osVal] || osVal) + ' (' + hwLabel + '). LLM fine-tuning requires an NVIDIA CUDA GPU or Apple Silicon. Use Cloud Training at lyra.arenesha.ai.';
+          note.style.display = 'block';
+        } else {
+          note.style.display = 'none';
+        }
+      }
+
+      const infLlmNote = document.getElementById('infLlmCompatNote');
+      if (infLlmNote) {
+        if (!llmLocalSupported) {
+          infLlmNote.innerText = 'Not compatible locally on ' + (osNames[osVal] || osVal) + ' (' + hwLabel + '). Local LLM inference requires an NVIDIA CUDA GPU or Apple Silicon — or run online at lyra.arenesha.ai.';
+          infLlmNote.style.display = 'block';
+        } else {
+          infLlmNote.style.display = 'none';
+        }
       }
 
       if (!banner) return;
@@ -5180,6 +5575,8 @@ class InferenceStudioWebview {
           const grpBuiltin = document.createElement('optgroup');
           grpBuiltin.label = 'Built-in Models';
           models.forEach(m => {
+            const pLow = String(m.path || m.id || '').toLowerCase();
+            if (pLow.includes('whisper') || pLow.includes('llama') || pLow.includes('gpt')) return;
             const opt = document.createElement('option');
             opt.value = m.path || m.id;
             opt.innerText = m.name;
@@ -5259,6 +5656,11 @@ class InferenceStudioWebview {
     }
 
     async function autoLoadTrainedModel(jobId, downloadUrl) {
+      const fam = getTrainModelFamily(document.getElementById('trainBaseModel')?.value);
+      if (fam !== 'yolo' && fam !== 'classification') {
+        showToast('Trained ' + fam.toUpperCase() + " bundle 'trained_" + jobId + ".zip' ready!");
+        return;
+      }
       const base = getBackendUrl();
       const actualName = 'trained_' + jobId + '.pt';
       setModelSourceMode('upload');
@@ -5292,7 +5694,26 @@ class InferenceStudioWebview {
     }
 
     function testTrainedModelInInference() {
+      const fam = (latestTrainingJob && latestTrainingJob.task_type === 'SPEECH_FINETUNE')
+        ? 'whisper'
+        : ((latestTrainingJob && latestTrainingJob.task_type === 'LLM_FINETUNE')
+          ? 'llm'
+          : ((latestTrainingJob && latestTrainingJob.task_type === 'IMAGE_CLASSIFICATION')
+            ? 'classification'
+            : getTrainModelFamily(document.getElementById('trainBaseModel')?.value)));
       switchTab('image');
+      if (typeof setInferenceFamily === 'function') setInferenceFamily(fam);
+      if (typeof loadTrainedInferenceBundles === 'function') {
+        loadTrainedInferenceBundles(latestTrainingJob?.best_model_path || '');
+      }
+      if (fam === 'whisper' || fam === 'llm') {
+        showToast('Trained ' + fam.toUpperCase() + ' bundle (.zip) ready in Check Inference!');
+        return;
+      }
+      if (fam === 'classification') {
+        showToast('Trained Classification weights (.pt) ready in Check Inference!');
+        return;
+      }
       setModelSourceMode('upload');
       const modelName = (latestTrainingJob && latestTrainingJob.best_model_path)
         ? latestTrainingJob.best_model_path.split(/[\\/]/).pop()
@@ -5616,7 +6037,10 @@ class InferenceStudioWebview {
       preview.src = \`\${getBackendUrl()}\${url}\`;
       preview.style.display = 'block';
       document.getElementById('imagePlaceholder').style.display = 'none';
-      showToast(\`Loaded sample: \${title}\`);
+      showToast(\`Loaded sample: \${title} — running detection...\`);
+      if (typeof runImageInference === 'function') {
+        runImageInference(true);
+      }
     }
 
     function setTrainMode(mode) {
@@ -5643,10 +6067,123 @@ class InferenceStudioWebview {
       }
     }
 
+    let _uploadedTrainDatasets = [];
+
+    function getTrainModelFamily(modelVal) {
+      const m = String(modelVal || '').toLowerCase();
+      if (m.includes('whisper')) return 'whisper';
+      if (m.includes('llama') || m.includes('gpt') || m.includes('llm')) return 'llm';
+      if (m.includes('mobilenet') || m.includes('resnet')) return 'classification';
+      return 'yolo';
+    }
+
+    function _getStoredZipHistory() {
+      try {
+        const raw = localStorage.getItem('lyra_uploaded_zips');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function _recordUploadedZipLocal(name, family, path) {
+      if (!name) return;
+      const list = _getStoredZipHistory().filter(x => x.display_name !== name || x.family !== family);
+      list.unshift({
+        filename: name,
+        display_name: name,
+        path: path || '',
+        family: family || 'yolo',
+        uploaded_at: Math.floor(Date.now() / 1000)
+      });
+      try {
+        localStorage.setItem('lyra_uploaded_zips', JSON.stringify(list.slice(0, 30)));
+      } catch (e) {}
+    }
+
+    function filterUploadedDatasetsByModel() {
+      const baseModel = document.getElementById('trainBaseModel')?.value || 'yolov8n.pt';
+      const family = getTrainModelFamily(baseModel);
+      const isPtOut = (family === 'yolo' || family === 'classification');
+      const badgeMap = { yolo: 'YOLOv8 (.pt)', classification: 'Classifier (.pt)', whisper: 'Whisper (.zip)', llm: 'LLM (.zip)' };
+      const engBadge = document.getElementById('trainEngineBadge');
+      if (engBadge) engBadge.innerText = badgeMap[family] || 'YOLOv8 (.pt)';
+      const dlBtn = document.getElementById('downloadModelBtn');
+      if (dlBtn && !latestTrainingJob) {
+        dlBtn.innerText = isPtOut ? 'Download Weights (.pt)' : 'Download Bundle (.zip)';
+      }
+      const labelMap = { yolo: 'YOLO', classification: 'Image Classification', whisper: 'Whisper', llm: 'LLM' };
+      const labelEl = document.getElementById('trainPrevDatasetsLabel');
+      const countEl = document.getElementById('trainPrevDatasetsCount');
+      const selEl = document.getElementById('trainPrevDatasetSelect');
+      if (labelEl) labelEl.innerText = 'Previously Uploaded ' + (labelMap[family] || 'YOLO') + ' .ZIPs';
+      if (!selEl) return;
+
+      const merged = [];
+      const seen = new Set();
+      [_uploadedTrainDatasets, _getStoredZipHistory()].forEach(arr => {
+        (arr || []).forEach(item => {
+          if ((item.family || 'yolo') !== family) return;
+          const key = (item.path || item.display_name || item.filename || '').toLowerCase();
+          if (!key || seen.has(key)) return;
+          seen.add(key);
+          merged.push(item);
+        });
+      });
+
+      const prevVal = selEl.value;
+      selEl.innerHTML = '<option value="">-- Select a previously uploaded ' + (labelMap[family] || '') + ' .ZIP (' + merged.length + ') --</option>';
+      merged.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.path || ('local:' + item.display_name);
+        opt.dataset.displayName = item.display_name || item.filename;
+        opt.textContent = (item.display_name || item.filename) + (item.size_mb ? ' (' + item.size_mb + ' MB)' : '');
+        selEl.appendChild(opt);
+      });
+      if (prevVal && Array.from(selEl.options).some(o => o.value === prevVal)) {
+        selEl.value = prevVal;
+      }
+      if (countEl) countEl.innerText = merged.length + ' saved';
+    }
+
+    async function loadUploadedTrainDatasets() {
+      try {
+        const base = getBackendUrl();
+        const res = await fetch(\`\${base}/api/train/datasets\`);
+        if (res.ok) {
+          const d = await res.json();
+          if (Array.isArray(d.datasets)) {
+            _uploadedTrainDatasets = d.datasets;
+          }
+        }
+      } catch (e) {}
+      filterUploadedDatasetsByModel();
+    }
+
+    function onSelectPrevDataset(val) {
+      if (!val) return;
+      const selEl = document.getElementById('trainPrevDatasetSelect');
+      const chosenOpt = selEl?.selectedOptions?.[0];
+      const displayName = chosenOpt?.dataset?.displayName || val.split(/[\\\\/]/).pop();
+      if (val.startsWith('local:')) {
+        selectedTrainZipPath = null;
+        showToast('Re-select "' + displayName + '" if backend was restarted.', false);
+      } else {
+        selectedTrainZipPath = val;
+        currentSelectedTrainZip = null;
+        document.getElementById('trainZipLabel').innerText = 'Dataset: ' + displayName + ' (Saved)';
+        showToast('Selected saved dataset: ' + displayName);
+      }
+      if (typeof scheduleTrainPreflight === 'function') scheduleTrainPreflight();
+    }
+
     function handleTrainZipSelect(e) {
       if (e.target.files && e.target.files[0]) {
         currentSelectedTrainZip = e.target.files[0];
         selectedTrainZipPath = null;
+        const family = getTrainModelFamily(document.getElementById('trainBaseModel')?.value);
+        _recordUploadedZipLocal(currentSelectedTrainZip.name, family, '');
+        filterUploadedDatasetsByModel();
         document.getElementById('trainZipLabel').innerText = \`Dataset: \${currentSelectedTrainZip.name}\`;
         showToast(\`Loaded dataset archive: \${currentSelectedTrainZip.name}\`);
         if (typeof scheduleTrainPreflight === 'function') scheduleTrainPreflight();
@@ -5671,10 +6208,374 @@ class InferenceStudioWebview {
     function syncSelectedModel(val) {
       const dashSel = document.getElementById('dashInferenceModelSelect');
       if (dashSel && dashSel.value !== val) dashSel.value = val;
+      if (val && (val.includes('whisper') || val.includes('llama') || val.includes('gpt'))) return;
       const modelSel = document.getElementById('modelSelect');
       if (modelSel && modelSel.value !== val) {
         modelSel.value = val;
         if (typeof handleModelChange === 'function') handleModelChange(val);
+      }
+    }
+
+    function launchDashboardInference() {
+      const val = document.getElementById('dashInferenceModelSelect')?.value || 'yolov8n.pt';
+      const fam = getTrainModelFamily(val);
+      switchTab('image');
+      if (typeof setInferenceFamily === 'function') {
+        setInferenceFamily(fam);
+      }
+    }
+
+    let activeInferenceFamily = 'yolo';
+    let infWhisperAudioFile = null;
+    let infWhisperZipFile = null;
+    let infLlmZipFile = null;
+    let infClassPtFile = null;
+    let infClassImageFile = null;
+
+    function handleInfClassPtSelect(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      infClassPtFile = file;
+      const lbl = document.getElementById('infClassPtLabel');
+      if (lbl) lbl.innerText = 'Weights: ' + file.name;
+      showToast('Loaded classifier weights: ' + file.name);
+    }
+
+    function handleInfClassImageSelect(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      infClassImageFile = file;
+      const lbl = document.getElementById('infClassImageLabel');
+      if (lbl) lbl.innerText = 'Image: ' + file.name;
+      showToast('Loaded image: ' + file.name);
+    }
+
+    async function loadTrainedInferenceBundles(autoSelectPath) {
+      try {
+        const base = getBackendUrl();
+        const res = await fetch(\`\${base}/api/train/bundles\`);
+        if (!res.ok) return;
+        const d = await res.json();
+        const bundles = Array.isArray(d.bundles) ? d.bundles : [];
+        const whSel = document.getElementById('infWhisperBundleSelect');
+        const llmSel = document.getElementById('infLlmBundleSelect');
+        const clsSel = document.getElementById('infClassModelSelect');
+
+        if (whSel) {
+          const prev = autoSelectPath || whSel.value || '';
+          whSel.innerHTML = '<option value="">-- Use Built-in Whisper or Select Trained .ZIP --</option>';
+          bundles.filter(b => b.family === 'whisper').forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.path;
+            opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+            whSel.appendChild(opt);
+          });
+          if (prev && Array.from(whSel.options).some(o => o.value === prev)) whSel.value = prev;
+        }
+        if (llmSel) {
+          const prev = autoSelectPath || llmSel.value || '';
+          llmSel.innerHTML = '<option value="">-- Use Built-in LLM or Select Trained .ZIP --</option>';
+          bundles.filter(b => b.family === 'llm').forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.path;
+            opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+            llmSel.appendChild(opt);
+          });
+          if (prev && Array.from(llmSel.options).some(o => o.value === prev)) llmSel.value = prev;
+        }
+        if (clsSel) {
+          const prev = autoSelectPath || clsSel.value || 'mobilenet_v3';
+          clsSel.innerHTML =
+            '<option value="mobilenet_v3">MobileNet (Image Classification)</option>' +
+            '<option value="resnet18">ResNet-18 (Image Classification)</option>' +
+            '<option value="resnet50">ResNet-50 (Image Classification)</option>';
+          bundles.filter(b => b.family === 'classification').forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.path;
+            opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+            clsSel.appendChild(opt);
+          });
+          if (prev && Array.from(clsSel.options).some(o => o.value === prev)) clsSel.value = prev;
+        }
+      } catch (e) {}
+    }
+
+    function onInfTargetChange(target) {
+      const notice = document.getElementById('infBoardTargetNotice');
+      const txt = document.getElementById('infBoardTargetText');
+      if (notice) notice.style.display = target === 'board' ? 'flex' : 'none';
+      if (target === 'board' && txt) {
+        const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+        const port = (document.getElementById('boardPortInput')?.value || '8090').trim();
+        txt.innerText = 'Board Target: ' + host + ':' + port;
+      }
+    }
+
+    function setInferenceFamily(fam) {
+      activeInferenceFamily = fam || 'yolo';
+      const famSel = document.getElementById('infFamilySelect');
+      if (famSel && famSel.value !== activeInferenceFamily) {
+        famSel.value = activeInferenceFamily;
+      }
+      const yoloSec = document.getElementById('infYoloControls');
+      const clsSec = document.getElementById('infClassControls');
+      const whSec = document.getElementById('infWhisperControls');
+      const llmSec = document.getElementById('infLlmControls');
+      const badge = document.getElementById('modelTypeBadge');
+
+      if (yoloSec) yoloSec.style.display = activeInferenceFamily === 'yolo' ? 'block' : 'none';
+      if (clsSec) clsSec.style.display = activeInferenceFamily === 'classification' ? 'block' : 'none';
+      if (whSec) whSec.style.display = activeInferenceFamily === 'whisper' ? 'block' : 'none';
+      if (llmSec) llmSec.style.display = activeInferenceFamily === 'llm' ? 'block' : 'none';
+
+      if (badge) {
+        badge.innerText = activeInferenceFamily === 'whisper'
+          ? 'Whisper (.zip)'
+          : (activeInferenceFamily === 'llm'
+            ? 'LLM (.zip)'
+            : (activeInferenceFamily === 'classification' ? 'Classification (.pt)' : 'YOLO (.pt)'));
+      }
+    }
+
+    function handleInfBundleZipSelect(fam, e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      if (fam === 'whisper') {
+        infWhisperZipFile = file;
+        const lbl = document.getElementById('infWhisperZipLabel');
+        if (lbl) lbl.innerText = 'Bundle: ' + file.name;
+      } else {
+        infLlmZipFile = file;
+        const lbl = document.getElementById('infLlmZipLabel');
+        if (lbl) lbl.innerText = 'Bundle: ' + file.name;
+      }
+      showToast('Loaded ' + fam.toUpperCase() + ' bundle: ' + file.name);
+    }
+
+    function handleInfAudioSelect(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      infWhisperAudioFile = file;
+      const lbl = document.getElementById('infWhisperAudioLabel');
+      if (lbl) lbl.innerText = 'Audio: ' + file.name;
+      showToast('Loaded audio: ' + file.name);
+    }
+
+    function downloadInferenceResult() {
+      const multiCard = document.getElementById('infMultiOutputCard');
+      const isTextMode = multiCard && multiCard.style.display !== 'none';
+      if (isTextMode) {
+        const title = document.getElementById('infMultiOutputTitle')?.innerText || 'Inference Output';
+        const body = document.getElementById('infMultiOutputBody')?.innerText || '';
+        if (!body.trim()) {
+          showToast('No inference result to download yet.', true);
+          return;
+        }
+        const ext = activeInferenceFamily === 'classification' ? 'txt' : (activeInferenceFamily === 'whisper' ? 'txt' : 'txt');
+        const fname = activeInferenceFamily + '_result.' + ext;
+        const blob = new Blob([title + '\\n\\n' + body], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Downloaded ' + fname);
+        return;
+      }
+      const img = document.getElementById('imagePreview');
+      if (img && img.src && img.style.display !== 'none') {
+        const a = document.createElement('a');
+        a.href = img.src;
+        a.download = 'yolo_inference_result.jpg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Downloaded yolo_inference_result.jpg');
+      } else {
+        showToast('Run inference first to download the result.', true);
+      }
+    }
+
+    async function _readInfImageAsBase64() {
+      if (currentSelectedFile) {
+        return await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error('Failed to read image file'));
+          r.readAsDataURL(currentSelectedFile);
+        });
+      }
+      if (currentSelectedSample) {
+        const base = getBackendUrl();
+        const url = currentSelectedSample.startsWith('http') ? currentSelectedSample : (base + currentSelectedSample);
+        const resp = await fetch(url);
+        const blob = await resp.blob();
+        return await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error('Failed to read sample image'));
+          r.readAsDataURL(blob);
+        });
+      }
+      return null;
+    }
+
+    async function runUnifiedInference() {
+      const targetDev = document.getElementById('infTargetDeviceSelect')?.value || 'local';
+      if (activeInferenceFamily === 'yolo' && targetDev === 'board') {
+        const imgB64 = await _readInfImageAsBase64().catch(() => null);
+        if (!imgB64) {
+          showToast('Please choose a photo or sample image first to run on the connected board.', true);
+          return;
+        }
+        const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+        const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+        const conf = parseFloat(document.getElementById('confSlider')?.value || '0.25');
+        const imgsz = parseInt(document.getElementById('imgszSelect')?.value || '640', 10);
+        const overlay = document.getElementById('inferenceLoadingOverlay');
+        if (overlay) overlay.style.display = 'flex';
+        window._pendingInfBoard = true;
+        vscode.postMessage({
+          command: 'runBoardInference',
+          host,
+          port,
+          imageBase64: imgB64,
+          conf,
+          imgsz
+        });
+        return;
+      }
+      if (activeInferenceFamily === 'yolo') {
+        const multiCard = document.getElementById('infMultiOutputCard');
+        if (multiCard) multiCard.style.display = 'none';
+        return runImageInference();
+      }
+
+      const overlay = document.getElementById('inferenceLoadingOverlay');
+      const placeholder = document.getElementById('imagePlaceholder');
+      const imgPrev = document.getElementById('imagePreview');
+      const multiCard = document.getElementById('infMultiOutputCard');
+      const outTitle = document.getElementById('infMultiOutputTitle');
+      const outMeta = document.getElementById('infMultiOutputMeta');
+      const outBody = document.getElementById('infMultiOutputBody');
+      const base = getBackendUrl();
+      const t0 = performance.now();
+
+      if (activeInferenceFamily === 'classification') {
+        if (!infClassImageFile) {
+          showToast('Please choose an image file first.', true);
+          return;
+        }
+        if (overlay) overlay.style.display = 'flex';
+        try {
+          const fd = new FormData();
+          fd.append('image', infClassImageFile);
+          const selVal = document.getElementById('infClassModelSelect')?.value || 'mobilenet_v3';
+          if (infClassPtFile) {
+            fd.append('model_file', infClassPtFile);
+          } else if (selVal.endsWith('.pt')) {
+            fd.append('model_path', selVal);
+          } else {
+            fd.append('model_arch', selVal);
+          }
+          const res = await fetch(base + '/api/classification/infer', { method: 'POST', body: fd });
+          const d = await res.json();
+          if (!res.ok || !d.success) throw new Error(d.error || 'Classification inference failed');
+          if (placeholder) placeholder.style.display = 'none';
+          if (imgPrev) imgPrev.style.display = 'none';
+          if (multiCard) multiCard.style.display = 'block';
+          if (outTitle) outTitle.innerText = 'Classification Result (' + (d.arch || selVal) + ' .pt)';
+          if (outMeta) outMeta.innerText = (d.latency_ms || Math.round(performance.now() - t0)) + ' ms';
+          const lines = (d.predictions || []).map((p, idx) => (idx + 1) + '. ' + p.label + ' — ' + Math.round(p.confidence * 100) + '%');
+          if (outBody) outBody.innerText = lines.join('\\n');
+          showToast('Classification inference completed!');
+        } catch (err) {
+          showToast(err.message || 'Classification inference failed.', true);
+        } finally {
+          if (overlay) overlay.style.display = 'none';
+        }
+        return;
+      }
+
+      if (activeInferenceFamily === 'whisper') {
+        if (!infWhisperAudioFile) {
+          showToast('Please choose an audio file first.', true);
+          return;
+        }
+        if (overlay) overlay.style.display = 'flex';
+        try {
+          const fd = new FormData();
+          fd.append('audio', infWhisperAudioFile);
+          fd.append('model_size', document.getElementById('infWhisperModelSelect')?.value || 'tiny');
+          fd.append('task', 'transcribe');
+          const bundleVal = document.getElementById('infWhisperBundleSelect')?.value || '';
+          if (infWhisperZipFile) fd.append('model_zip', infWhisperZipFile);
+          else if (bundleVal) fd.append('bundle_path', bundleVal);
+          const res = await fetch(base + '/api/whisper/transcribe', { method: 'POST', body: fd });
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || d.message || 'Whisper inference failed');
+          if (placeholder) placeholder.style.display = 'none';
+          if (imgPrev) imgPrev.style.display = 'none';
+          if (multiCard) multiCard.style.display = 'block';
+          if (outTitle) outTitle.innerText = 'Whisper Transcription (.zip)';
+          if (outMeta) outMeta.innerText = Math.round(performance.now() - t0) + ' ms';
+          if (outBody) outBody.innerText = d.text || d.transcript || JSON.stringify(d, null, 2);
+          showToast('Whisper inference completed!');
+        } catch (err) {
+          showToast(err.message || 'Whisper inference failed.', true);
+        } finally {
+          if (overlay) overlay.style.display = 'none';
+        }
+        return;
+      }
+
+      if (activeInferenceFamily === 'llm') {
+        const prompt = document.getElementById('infLlmPromptInput')?.value?.trim() || '';
+        if (!prompt) {
+          showToast('Please enter a prompt for LLM inference.', true);
+          return;
+        }
+        if (overlay) overlay.style.display = 'flex';
+        try {
+          const modelName = document.getElementById('infLlmModelSelect')?.value || 'tinyllama';
+          const bundleVal = document.getElementById('infLlmBundleSelect')?.value || '';
+          let res;
+          if (infLlmZipFile) {
+            const fd = new FormData();
+            fd.append('prompt', prompt);
+            fd.append('model', modelName);
+            fd.append('temperature', '0.6');
+            fd.append('max_tokens', '220');
+            fd.append('model_zip', infLlmZipFile);
+            res = await fetch(base + '/api/chat', { method: 'POST', body: fd });
+          } else {
+            res = await fetch(base + '/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                prompt: prompt,
+                model: modelName,
+                bundle_path: bundleVal || undefined,
+                temperature: 0.6,
+                max_tokens: 220
+              })
+            });
+          }
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || d.message || 'LLM inference failed');
+          if (placeholder) placeholder.style.display = 'none';
+          if (imgPrev) imgPrev.style.display = 'none';
+          if (multiCard) multiCard.style.display = 'block';
+          if (outTitle) outTitle.innerText = 'LLM Response (' + (d.trained_bundle || d.model || modelName) + ')';
+          if (outMeta) outMeta.innerText = Math.round(performance.now() - t0) + ' ms';
+          if (outBody) outBody.innerText = d.response || d.reply || d.text || JSON.stringify(d, null, 2);
+          showToast('LLM inference completed!');
+        } catch (err) {
+          showToast(err.message || 'LLM inference failed.', true);
+        } finally {
+          if (overlay) overlay.style.display = 'none';
+        }
       }
     }
 
@@ -5853,6 +6754,9 @@ class InferenceStudioWebview {
     }
 
     function switchTab(tab) {
+      if (document.body.classList.contains('light-mode') && typeof applyLightThemeContrast === 'function') {
+        setTimeout(applyLightThemeContrast, 40);
+      }
       if (tab && tab !== 'labelstudio') {
         _lastActiveAppTab = tab;
       }
@@ -5923,12 +6827,14 @@ class InferenceStudioWebview {
       } else if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
         document.getElementById('sideNavInference')?.classList.add('active');
+        if (typeof loadTrainedInferenceBundles === 'function') loadTrainedInferenceBundles();
       } else if (tab === 'webcam') {
         if (camSec) camSec.style.display = 'grid';
         document.getElementById('sideNavWebcam')?.classList.add('active');
       } else if (tab === 'train') {
         if (trainSec) trainSec.style.display = 'grid';
         document.getElementById('sideNavTrain')?.classList.add('active');
+        if (typeof loadUploadedTrainDatasets === 'function') loadUploadedTrainDatasets();
       } else if (tab === 'ocr') {
         if (ocrSec) ocrSec.style.display = 'grid';
         document.getElementById('sideNavOcr')?.classList.add('active');
@@ -6037,14 +6943,18 @@ class InferenceStudioWebview {
     }
 
     // Image Inference
-    async function runImageInference() {
-      // 1. Mandatory .pt Model Validation: Strictly take user-uploaded .pt model!
+    async function runImageInference(isSampleAutoRun) {
+      // 1. Resolve .pt Model (auto-use yolov8n.pt for Sample Photos if no custom .pt loaded)
       let targetModel = null;
       if (modelSourceMode === 'upload') {
         if (uploadedModelData) {
           targetModel = uploadedModelData.filename || uploadedModelData.model_path || uploadedModelData.resolved_path;
         } else if (customModelFile) {
           targetModel = customModelFile.name;
+        }
+
+        if (!targetModel && (isSampleAutoRun || currentSelectedSample)) {
+          targetModel = 'yolov8n.pt';
         }
 
         if (!targetModel) {
@@ -6678,6 +7588,7 @@ class InferenceStudioWebview {
         btnCancel.style.display = 'block';
 
         showToast(\`Training launched for \${epochs} epoch(s)!\`);
+        if (typeof loadUploadedTrainDatasets === 'function') loadUploadedTrainDatasets();
         startTrainingPolling(d.job_id);
       } catch (err) {
         btnStart.disabled = false;
@@ -6753,10 +7664,15 @@ class InferenceStudioWebview {
           btnStart.disabled = false;
           btnCancel.style.display = 'none';
 
+          const fam = getTrainModelFamily(baseModel);
+          const isPtOut = (fam === 'yolo' || fam === 'classification');
+          const outFile = isPtOut ? 'best.pt' : ('trained_' + fam + '.zip');
+          const taskType = fam === 'whisper' ? 'SPEECH_FINETUNE' : (fam === 'llm' ? 'LLM_FINETUNE' : (fam === 'classification' ? 'IMAGE_CLASSIFICATION' : 'YOLO_TRAIN'));
+
           if (logsBox) {
             logsBox.innerText += '--------------------------------------------------------------------------------\\n' +
-              'Training completed in ' + elapsedSec + 's. Validated best weights exported as: best.pt\\n' +
-              '[SUCCESS] Best model weights ready to download or test directly in Inference Studio!\\n';
+              'Training completed in ' + elapsedSec + 's. Validated output exported as: ' + outFile + '\\n' +
+              '[SUCCESS] Trained output ready to download or test in Studio!\\n';
             logsBox.scrollTop = logsBox.scrollHeight;
           }
 
@@ -6766,20 +7682,21 @@ class InferenceStudioWebview {
           const dlBtn = document.getElementById('downloadModelBtn');
           if (dlBtn) {
             dlBtn.href = '#';
-            dlBtn.setAttribute('download', 'best.pt');
-            dlBtn.innerText = 'Download best.pt';
+            dlBtn.setAttribute('download', outFile);
+            dlBtn.innerText = 'Download ' + outFile;
             dlBtn.style.display = 'inline-flex';
           }
 
           latestTrainingJob = {
             job_id: jobId,
             status: 'completed',
+            task_type: taskType,
             progress: 100,
-            best_model_path: 'best.pt',
+            best_model_path: outFile,
             download_url: '#'
           };
 
-          showToast("Training finished successfully! Click 'Download best.pt' to save.");
+          showToast("Training finished successfully! Click 'Download " + outFile + "' to save.");
         }
       }, intervalMs);
     }
@@ -6819,19 +7736,31 @@ class InferenceStudioWebview {
             const compActions = document.getElementById('trainingCompletedActions');
             if (compActions) compActions.style.display = 'flex';
 
+            const fam = job.task_type === 'SPEECH_FINETUNE'
+              ? 'whisper'
+              : (job.task_type === 'LLM_FINETUNE'
+                ? 'llm'
+                : (job.task_type === 'IMAGE_CLASSIFICATION'
+                  ? 'classification'
+                  : getTrainModelFamily(document.getElementById('trainBaseModel')?.value)));
+            const isPtOut = (fam === 'yolo' || fam === 'classification');
+            const fallbackOut = isPtOut ? ('trained_' + jobId + '.pt') : ('trained_' + jobId + '.zip');
+            const outName = job.best_model_path ? job.best_model_path.split(/[\\\\/]/).pop() : fallbackOut;
+
             if (job.download_url) {
               const dlBtn = document.getElementById('downloadModelBtn');
               if (dlBtn) {
                 const targetUrl = (job.download_url.startsWith('http') ? job.download_url : \`\${base}\${job.download_url}\`);
                 dlBtn.href = targetUrl;
-                const ptName = job.best_model_path ? job.best_model_path.split(/[\\\\/]/).pop() : 'best.pt';
-                dlBtn.download = ptName;
-                dlBtn.innerText = 'Download ' + ptName;
+                dlBtn.download = outName;
+                dlBtn.innerText = 'Download ' + outName;
                 dlBtn.style.display = 'inline-flex';
               }
             }
-            showToast("Training finished successfully! Weights saved & ready in Inference.");
-            refreshModelList(job.best_model_path || (job.job_id ? ('trained_' + job.job_id + '.pt') : ''));
+            showToast('Training finished successfully! Saved as ' + outName);
+            if (isPtOut) {
+              refreshModelList(job.best_model_path || fallbackOut);
+            }
           } else if (job.status === 'failed' || job.status === 'cancelled') {
             clearInterval(trainingPollInterval);
             document.getElementById('jobStatusBadge').innerText = job.status.toUpperCase();
@@ -6998,9 +7927,15 @@ class InferenceStudioWebview {
       const statusMsg = document.getElementById('ocrStatusMsg');
       const base = getBackendUrl();
 
+      if (!currentOcrFile && !currentOcrSampleId && !currentOcrImagePath) {
+        showToast('Please select a document image first.', true);
+        if (statusMsg) statusMsg.textContent = 'Select a document image first.';
+        return;
+      }
+
       btn.disabled = true;
-      btn.innerText = 'Extracting & Cleaning Table...';
-      if (statusMsg) statusMsg.textContent = 'Detecting cell grid coordinates & running OCR engine...';
+      btn.innerText = 'Extracting...';
+      if (statusMsg) statusMsg.textContent = 'Running OCR...';
 
       try {
         let response;
@@ -7017,8 +7952,6 @@ class InferenceStudioWebview {
             payload.sample_id = currentOcrSampleId;
           } else if (currentOcrImagePath) {
             payload.image_path = currentOcrImagePath;
-          } else {
-            payload.sample_id = 'sample_bom_table.png';
           }
           response = await fetch(base + '/api/ocr/extract_table', {
             method: 'POST',
@@ -7543,7 +8476,7 @@ class InferenceStudioWebview {
           statusMsg.textContent = 'Completed in ' + data.latency_ms + ' ms on ' + (data.device_info || 'CPU');
         }
         showToast('Transcribed audio with ' + (data.word_count || 0) + ' words!');
-        switchWhisperSubView('segments');
+        switchWhisperSubView('transcript');
 
       } catch (err) {
         const msg = (err && err.message && err.message.includes('Failed to fetch'))
@@ -8895,6 +9828,44 @@ class InferenceStudioWebview {
         if (tmp && r.temp_c !== null && r.temp_c !== undefined) tmp.innerText = r.temp_c + ' C';
         const detCount = Array.isArray(r.detections) ? r.detections.length : 0;
         logBoardLine('On-board inference: ' + detCount + ' detection(s) in ' + r.latency_ms + ' ms (' + r.fps + ' FPS).');
+        const txtBox = document.getElementById('boardTextResultBox');
+        if (txtBox) {
+          if (r.text_output && !r.annotated_image) {
+            txtBox.innerText = r.text_output;
+            txtBox.style.display = 'block';
+            if (img) img.style.display = 'none';
+            if (ph) ph.style.display = 'none';
+          } else if (r.text_output && r.annotated_image) {
+            txtBox.innerText = r.text_output;
+            txtBox.style.display = 'block';
+          } else {
+            txtBox.style.display = 'none';
+          }
+        }
+        logBoardLine('On-board inference: ' + (r.text_output ? (r.model_type || 'output') + ' ready' : detCount + ' detection(s)') + ' in ' + r.latency_ms + ' ms.');
+        if (window._pendingInfBoard) {
+          window._pendingInfBoard = false;
+          const overlay = document.getElementById('inferenceLoadingOverlay');
+          if (overlay) overlay.style.display = 'none';
+          const infImg = document.getElementById('imagePreview');
+          const infPh = document.getElementById('imagePlaceholder');
+          const multiCard = document.getElementById('infMultiOutputCard');
+          if (multiCard) multiCard.style.display = 'none';
+          if (infImg && r.annotated_image) {
+            infImg.src = r.annotated_image;
+            infImg.style.display = 'block';
+            if (infPh) infPh.style.display = 'none';
+          }
+          const mp = document.getElementById('metricsPanel');
+          const lb = document.getElementById('latencyBadge');
+          const sumEl = document.getElementById('detectionSummaryPanel');
+          if (mp) mp.style.display = 'block';
+          if (lb) lb.innerText = r.latency_ms + ' ms (Jetson Board)';
+          if (sumEl) {
+            sumEl.style.display = 'block';
+            sumEl.innerText = 'Connected Board Inference: ' + detCount + ' detection(s) at ' + r.fps + ' FPS';
+          }
+        }
         showToast('Board inference done: ' + detCount + ' object(s) in ' + r.latency_ms + ' ms');
       } else if (msg.command === 'boardBenchmarkResult' && msg.result) {
         clearBoardError();
@@ -8906,6 +9877,11 @@ class InferenceStudioWebview {
         logBoardLine('Benchmark (' + r.runs + ' runs): avg=' + r.avg_ms + ' ms, p95=' + r.p95_ms + ' ms, avg_fps=' + r.avg_fps + ' FPS');
         showToast('Board FPS Test: ' + r.avg_fps + ' FPS (' + r.avg_ms + ' ms)');
       } else if (msg.command === 'boardError') {
+        if (window._pendingInfBoard) {
+          window._pendingInfBoard = false;
+          const overlay = document.getElementById('inferenceLoadingOverlay');
+          if (overlay) overlay.style.display = 'none';
+        }
         const btnD = document.getElementById('btnDeployBoard');
         const btnI = document.getElementById('btnRunBoardInfer');
         const btnB = document.getElementById('btnRunBoardBench');
@@ -9096,15 +10072,91 @@ class InferenceStudioWebview {
       reader.readAsDataURL(file);
     }
 
+    let _boardTestAudioBase64 = null;
+
+    function onBoardFamilyChanged(fam) {
+      const imgWrap = document.getElementById('boardImageInputWrap');
+      const audWrap = document.getElementById('boardAudioInputWrap');
+      const prmWrap = document.getElementById('boardPromptInputWrap');
+      const fmtSel = document.getElementById('boardFormatSelect');
+      const benchBtn = document.getElementById('btnRunBoardBench');
+      const isZip = (fam === 'whisper' || fam === 'llm');
+      if (imgWrap) imgWrap.style.display = isZip ? 'none' : 'block';
+      if (audWrap) audWrap.style.display = fam === 'whisper' ? 'block' : 'none';
+      if (prmWrap) prmWrap.style.display = fam === 'llm' ? 'block' : 'none';
+      if (benchBtn) benchBtn.style.display = fam === 'yolo' ? 'inline-block' : 'none';
+      if (fmtSel) {
+        fmtSel.value = isZip ? 'zip' : 'pt';
+      }
+      if (typeof loadBoardModelsByFamily === 'function') loadBoardModelsByFamily(fam);
+    }
+
+    async function loadBoardModelsByFamily(fam) {
+      const sel = document.getElementById('boardModelSelect');
+      if (!sel) return;
+      const base = getBackendUrl();
+      if (fam === 'yolo') {
+        if (typeof refreshModelList === 'function') refreshModelList();
+        return;
+      }
+      try {
+        const res = await fetch(base + '/api/train/bundles?family=' + encodeURIComponent(fam));
+        if (!res.ok) return;
+        const d = await res.json();
+        sel.innerHTML = '<option value="">-- Select Trained ' + fam.toUpperCase() + ' Bundle --</option>';
+        (d.bundles || []).forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b.path;
+          opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+          sel.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+
+    function handleBoardAudioSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const lbl = document.getElementById('boardTestAudioLabel');
+      if (lbl) lbl.innerText = 'Audio: ' + file.name;
+      const reader = new FileReader();
+      reader.onload = () => { _boardTestAudioBase64 = reader.result; };
+      reader.readAsDataURL(file);
+    }
+
     function runSelectedBoardInference() {
       clearBoardError();
+      const fam = document.getElementById('boardFamilySelect')?.value || 'yolo';
+      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+      const btnI = document.getElementById('btnRunBoardInfer');
+
+      if (fam === 'whisper') {
+        if (!_boardTestAudioBase64) {
+          showBoardError('Missing Test Audio', 'Please choose an audio file first.', 'Click "Choose Test Audio" before running inference.');
+          return;
+        }
+        if (btnI) { btnI.disabled = true; btnI.innerText = 'Running on Jetson...'; }
+        logBoardLine('Sending audio to Jetson board for Whisper inference...');
+        vscode.postMessage({ command: 'runBoardInference', host, port, audioBase64: _boardTestAudioBase64 });
+        return;
+      }
+
+      if (fam === 'llm') {
+        const prompt = (document.getElementById('boardLlmPromptInput')?.value || '').trim();
+        if (!prompt) {
+          showBoardError('Missing Prompt', 'Please enter a prompt first.', 'Type a prompt before running LLM inference on the board.');
+          return;
+        }
+        if (btnI) { btnI.disabled = true; btnI.innerText = 'Running on Jetson...'; }
+        logBoardLine('Sending prompt to Jetson board for LLM inference...');
+        vscode.postMessage({ command: 'runBoardInference', host, port, prompt: prompt });
+        return;
+      }
+
       if (!_boardTestImageBase64) {
         showBoardError('Missing Test Photo', 'Please choose a test photo first.', 'Click "Choose Test Photo" before running inference.');
         return;
       }
-      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
-      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
-      const btnI = document.getElementById('btnRunBoardInfer');
       if (btnI) { btnI.disabled = true; btnI.innerText = 'Running on Jetson...'; }
       logBoardLine('Sending image to Jetson Orin Nano for inference...');
       vscode.postMessage({
@@ -9611,7 +10663,6 @@ class InferenceStudioWebview {
         } else {
           if (taskEl) taskEl.innerText = 'TASK: DETECT';
           if (sizeEl) sizeEl.innerText = '-- MB';
-          if (classesEl) classesEl.innerText = data.error || 'Custom weights loaded';
         }
       } catch (e) {
         if (taskEl) taskEl.innerText = 'TASK: DETECT';
@@ -9744,71 +10795,6 @@ class InferenceStudioWebview {
         renderCanvasDetections('arenaCanvasA', imgToDraw, data.model_a ? data.model_a.detections : [], '#38bdf8');
         renderCanvasDetections('arenaCanvasB', imgToDraw, data.model_b ? data.model_b.detections : [], '#c084fc');
       };
-      if (imgToDraw.complete) {
-        renderCanvasDetections('arenaCanvasA', imgToDraw, data.model_a ? data.model_a.detections : [], '#38bdf8');
-        renderCanvasDetections('arenaCanvasB', imgToDraw, data.model_b ? data.model_b.detections : [], '#c084fc');
-      }
-    }
-
-    function renderCanvasDetections(canvasId, image, detections, strokeColor) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas || !image) return;
-      canvas.width = image.naturalWidth || image.width || 640;
-      canvas.height = image.naturalHeight || image.height || 640;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = strokeColor;
-      ctx.font = '14px sans-serif';
-
-      (detections || []).forEach(d => {
-        if (d.xyxy && d.xyxy.length >= 4) {
-          const x = d.xyxy[0];
-          const y = d.xyxy[1];
-          const w = d.xyxy[2] - d.xyxy[0];
-          const h = d.xyxy[3] - d.xyxy[1];
-          ctx.strokeRect(x, y, w, h);
-
-          const label = d.class_name + ' ' + (d.confidence || '');
-          ctx.fillStyle = strokeColor;
-          ctx.fillRect(x, Math.max(0, y - 20), ctx.measureText(label).width + 8, 20);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(label, x + 4, Math.max(14, y - 5));
-        }
-      });
-    }
-
-    async function uploadCustomArenaModel(input, targetSelectId) {
-      if (!input.files || input.files.length === 0) return;
-      const file = input.files[0];
-      const formData = new FormData();
-      formData.append('model', file);
-      try {
-        showToast('Uploading custom model weights: ' + file.name + '...');
-        const res = await fetch(getBackendUrl() + '/api/models/upload', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await res.json();
-        if (data.success || data.model_path) {
-          const select = document.getElementById(targetSelectId);
-          if (select) {
-            const modelVal = data.filename || data.model_path || file.name;
-            const opt = document.createElement('option');
-            opt.value = modelVal;
-            opt.text = modelVal + ' (Custom)';
-            select.add(opt);
-            select.value = modelVal;
-            inspectArenaModel(targetSelectId, targetSelectId);
-          }
-          showToast('Loaded custom weights: ' + file.name);
-        } else {
-          showToast('Upload failed: ' + (data.error || 'Unknown error'), true);
-        }
-      } catch (e) {
-        showToast('Upload error: ' + e.message, true);
-      }
     }
 
     function toggleArenaBenchMode() {
@@ -11549,6 +12535,159 @@ class InferenceStudioWebview {
         vscode.postMessage({ command: 'fetchInitialState' });
       }
     });
+
+    function _isDarkBgColor(bg) {
+      if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') return false;
+      const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      if (!m) return false;
+      const a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+      if (a < 0.25) return false;
+      const lum = (0.299 * (+m[1]) + 0.587 * (+m[2]) + 0.114 * (+m[3])) / 255;
+      return lum < 0.45;
+    }
+
+    function applyLightThemeContrast() {
+      if (!document.body.classList.contains('light-mode')) return;
+      document.querySelectorAll('.lyra-dark-surface').forEach(el => el.classList.remove('lyra-dark-surface'));
+      document.querySelectorAll('div, section, pre, code, span, button, select, input, textarea, table, th, td, a').forEach(el => {
+        const bg = getComputedStyle(el).backgroundColor;
+        if (_isDarkBgColor(bg)) {
+          el.classList.add('lyra-dark-surface');
+        }
+      });
+    }
+
+    function setUiThemeMode(mode) {
+      const isLight = mode === 'light';
+      document.body.classList.toggle('light-mode', isLight);
+      try { localStorage.setItem('lyra_ui_theme', isLight ? 'light' : 'dark'); } catch (e) {}
+      const bDark = document.getElementById('btnThemeDark');
+      const bLight = document.getElementById('btnThemeLight');
+      if (bDark) {
+        bDark.style.background = !isLight ? 'rgba(6,182,212,0.2)' : 'transparent';
+        bDark.style.borderColor = !isLight ? '#06B6D4' : 'rgba(148,163,184,0.3)';
+        bDark.style.color = !isLight ? '#38BDF8' : 'var(--sidebar-text-muted)';
+      }
+      if (bLight) {
+        bLight.style.background = isLight ? 'rgba(2,132,199,0.18)' : 'transparent';
+        bLight.style.borderColor = isLight ? '#0284C7' : 'rgba(148,163,184,0.3)';
+        bLight.style.color = isLight ? '#0284C7' : 'var(--sidebar-text-muted)';
+      }
+      if (isLight) {
+        requestAnimationFrame(applyLightThemeContrast);
+      } else {
+        document.querySelectorAll('.lyra-dark-surface').forEach(el => el.classList.remove('lyra-dark-surface'));
+      }
+    }
+
+    (function initUiTheme() {
+      try {
+        const saved = localStorage.getItem('lyra_ui_theme');
+        if (saved === 'light') setUiThemeMode('light');
+      } catch (e) {}
+    })();
+
+    function toggleLyraGuide() {
+      const panel = document.getElementById('lyraGuidePanel');
+      if (!panel) return;
+      panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function clearLyraGuideChat() {
+      const box = document.getElementById('lyraGuideMessages');
+      if (!box) return;
+      box.innerHTML =
+        '<div style="background:rgba(30,41,59,0.9); color:#E2E8F0; padding:10px 12px; border-radius:10px 10px 10px 3px; border:1px solid rgba(56,189,248,0.22); max-width:90%; align-self:flex-start;">' +
+        '<div style="font-size:0.64rem; font-weight:800; color:#38BDF8; margin-bottom:3px; text-transform:uppercase; letter-spacing:0.04em;">Lyra Guide</div>' +
+        '<div>Hi! Ask me anything about Lyra AI — training models, dataset .ZIP formats, running inference, or connecting boards.</div>' +
+        '</div>';
+    }
+
+    function _appendLyraGuideMsg(text, isUser) {
+      const box = document.getElementById('lyraGuideMessages');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.style.padding = '9px 12px';
+      div.style.maxWidth = '90%';
+      div.style.whiteSpace = 'pre-wrap';
+      div.style.wordBreak = 'break-word';
+      if (isUser) {
+        div.style.borderRadius = '10px 10px 3px 10px';
+        div.style.background = 'linear-gradient(135deg, rgba(6,182,212,0.28), rgba(37,99,235,0.28))';
+        div.style.border = '1px solid rgba(56,189,248,0.45)';
+        div.style.color = '#F8FAFC';
+        div.style.alignSelf = 'flex-end';
+      } else {
+        div.style.borderRadius = '10px 10px 10px 3px';
+        div.style.background = 'rgba(30,41,59,0.9)';
+        div.style.border = '1px solid rgba(56,189,248,0.22)';
+        div.style.color = '#E2E8F0';
+        div.style.alignSelf = 'flex-start';
+      }
+      const hdr = document.createElement('div');
+      hdr.style.fontSize = '0.62rem';
+      hdr.style.fontWeight = '800';
+      hdr.style.marginBottom = '3px';
+      hdr.style.textTransform = 'uppercase';
+      hdr.style.letterSpacing = '0.04em';
+      hdr.style.color = isUser ? '#7DD3FC' : '#38BDF8';
+      hdr.textContent = isUser ? 'You' : 'Lyra Guide';
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(hdr);
+      div.appendChild(body);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function _localLyraGuideAnswer(q) {
+      const ql = (q || '').toLowerCase();
+      if (ql.includes('dataset') || ql.includes('format') || ql.includes('data.yaml')) {
+        return 'Dataset formats:\\n- YOLOv8 (.pt): .zip with data.yaml + images/ & labels/ (.txt).\\n- MobileNet/ResNet (.pt): .zip with class-named subfolders.\\n- Whisper (.zip): .zip with .wav/.mp3/.flac audio.\\n- LLM (.zip): .zip with .jsonl/.txt/.csv files.';
+      }
+      if (ql.includes('after') || ql.includes('output') || ql.includes('get')) {
+        return 'After training: YOLO and MobileNet/ResNet output a .pt weights file; Whisper and LLM output a .zip bundle. Both can be downloaded or tested in Check Inference.';
+      }
+      if (ql.includes('train') || ql.includes('epoch') || ql.includes('batch')) {
+        return 'To train: Open Train your Model -> Upload dataset .ZIP -> Select Base Architecture -> Set Epochs & Batch Size -> Click Launch Training.';
+      }
+      if (ql.includes('infer') || ql.includes('test')) {
+        return 'To run inference: Open Check Inference -> Select Model Type (YOLO, Classification, Whisper, or LLM) -> Choose your .pt/.zip and input -> Click Run Inference -> Download Result.';
+      }
+      if (ql.includes('board') || ql.includes('jetson')) {
+        return 'To use a Jetson board: Run edge_agent/jetson_agent.py on port 8090, connect in Edge Boards (192.168.55.1 or LAN IP), deploy your .pt/.zip, and run on-board inference.';
+      }
+      return 'Ask me about training models, dataset .ZIP formats, .pt/.zip outputs, running inference, Table OCR, Whisper, or Jetson board deployment.';
+    }
+
+    function askLyraGuideQuick(question) {
+      const inp = document.getElementById('lyraGuideInput');
+      if (inp) inp.value = question;
+      sendLyraGuideMessage();
+    }
+
+    async function sendLyraGuideMessage() {
+      const inp = document.getElementById('lyraGuideInput');
+      const q = (inp?.value || '').trim();
+      if (!q) return;
+      inp.value = '';
+      _appendLyraGuideMsg(q, true);
+      try {
+        const res = await fetch(getBackendUrl() + '/api/assistant/guide', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.reply) {
+            _appendLyraGuideMsg(d.reply, false);
+            return;
+          }
+        }
+      } catch (e) {}
+      _appendLyraGuideMsg(_localLyraGuideAnswer(q), false);
+    }
   </script>
 
   <!-- ========================================================

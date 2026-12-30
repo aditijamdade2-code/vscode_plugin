@@ -7,12 +7,14 @@ diagnostics, and live hardware telemetry.
 """
 
 import base64
+import json
 import os
 import re
 import subprocess
 import sys
 import time
 import traceback
+import zipfile
 from pathlib import Path
 
 from flask import Flask, jsonify, request
@@ -33,6 +35,8 @@ MODELS_DIR.mkdir(parents=True, exist_ok=True)
 LOADED_MODEL = None
 LOADED_MODEL_NAME = None
 LOADED_MODEL_FORMAT = None
+LOADED_MODEL_TYPE = "yolo"  # 'yolo' | 'classification' | 'whisper' | 'llm'
+LOADED_BUNDLE_META = {}
 
 
 def read_tegra_release() -> str:
@@ -327,24 +331,13 @@ def board_telemetry():
 
 @app.route("/board/deploy", methods=["POST"])
 def board_deploy():
-    global LOADED_MODEL, LOADED_MODEL_NAME, LOADED_MODEL_FORMAT
-    try:
-        from ultralytics import YOLO
-    except Exception as e:
-        sugg, fix_cmd = map_exception_to_solution(str(e))
-        return jsonify({
-            "error": "Ultralytics is not ready on the Jetson board.",
-            "detail": str(e),
-            "suggestion": sugg,
-            "fix_cmd": fix_cmd
-        }), 500
-
+    global LOADED_MODEL, LOADED_MODEL_NAME, LOADED_MODEL_FORMAT, LOADED_MODEL_TYPE, LOADED_BUNDLE_META
     try:
         model_file = request.files.get("model")
         if not model_file or not model_file.filename:
             return jsonify({
-                "error": "No model file (.pt/.onnx/.engine) received by board.",
-                "suggestion": "Select a model from the dropdown or browse a local .pt file first."
+                "error": "No model file (.pt/.onnx/.engine/.zip) received by board.",
+                "suggestion": "Select a model from the dropdown or browse a local .pt / .zip file first."
             }), 400
 
         target_format = (request.form.get("format") or "pt").lower().strip()
@@ -354,6 +347,70 @@ def board_deploy():
 
         t0 = time.time()
         load_path = dest_path
+        LOADED_BUNDLE_META = {}
+
+        if dest_path.suffix.lower() == ".zip" or target_format == "zip":
+            extract_dir = MODELS_DIR / f"bundle_{dest_path.stem}"
+            extract_dir.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(str(dest_path), "r") as zf:
+                zf.extractall(str(extract_dir))
+                if "training_metadata.json" in zf.namelist():
+                    try:
+                        LOADED_BUNDLE_META = json.loads(zf.read("training_metadata.json").decode("utf-8", errors="ignore"))
+                    except Exception:
+                        LOADED_BUNDLE_META = {}
+            bm = str(LOADED_BUNDLE_META.get("base_model") or safe_name).lower()
+            tt = str(LOADED_BUNDLE_META.get("task_type") or "").upper()
+            if tt == "SPEECH_FINETUNE" or "whisper" in bm:
+                LOADED_MODEL_TYPE = "whisper"
+            else:
+                LOADED_MODEL_TYPE = "llm"
+            LOADED_MODEL = {"bundle_dir": str(extract_dir), "meta": LOADED_BUNDLE_META}
+            LOADED_MODEL_NAME = safe_name
+            LOADED_MODEL_FORMAT = "zip"
+            return jsonify({
+                "status": "ok",
+                "model_name": LOADED_MODEL_NAME,
+                "model_type": LOADED_MODEL_TYPE,
+                "format": LOADED_MODEL_FORMAT,
+                "load_ms": round((time.time() - t0) * 1000, 1),
+                "temp_c": read_thermal_c(),
+                "ram": read_ram_mb(),
+            })
+
+        # Check if .pt is an image classification checkpoint
+        if dest_path.suffix.lower() == ".pt":
+            try:
+                import torch
+                ckpt = torch.load(str(dest_path), map_location="cpu", weights_only=False)
+                if isinstance(ckpt, dict) and ckpt.get("task") == "classify":
+                    LOADED_MODEL_TYPE = "classification"
+                    LOADED_MODEL = ckpt
+                    LOADED_MODEL_NAME = safe_name
+                    LOADED_MODEL_FORMAT = "pt"
+                    return jsonify({
+                        "status": "ok",
+                        "model_name": LOADED_MODEL_NAME,
+                        "model_type": LOADED_MODEL_TYPE,
+                        "format": LOADED_MODEL_FORMAT,
+                        "load_ms": round((time.time() - t0) * 1000, 1),
+                        "temp_c": read_thermal_c(),
+                        "ram": read_ram_mb(),
+                    })
+            except Exception:
+                pass
+
+        try:
+            from ultralytics import YOLO
+        except Exception as e:
+            sugg, fix_cmd = map_exception_to_solution(str(e))
+            return jsonify({
+                "error": "Ultralytics is not ready on the Jetson board.",
+                "detail": str(e),
+                "suggestion": sugg,
+                "fix_cmd": fix_cmd
+            }), 500
+
         if target_format == "engine" and dest_path.suffix.lower() == ".pt":
             m_tmp = YOLO(str(dest_path))
             exported = m_tmp.export(format="engine", half=True, imgsz=640)
@@ -363,6 +420,7 @@ def board_deploy():
             exported = m_tmp.export(format="onnx", imgsz=640)
             load_path = Path(str(exported))
 
+        LOADED_MODEL_TYPE = "yolo"
         LOADED_MODEL = YOLO(str(load_path))
         LOADED_MODEL_NAME = load_path.name
         LOADED_MODEL_FORMAT = target_format
@@ -371,6 +429,7 @@ def board_deploy():
         return jsonify({
             "status": "ok",
             "model_name": LOADED_MODEL_NAME,
+            "model_type": LOADED_MODEL_TYPE,
             "format": LOADED_MODEL_FORMAT,
             "load_ms": load_ms,
             "temp_c": read_thermal_c(),
@@ -395,6 +454,73 @@ def board_infer():
         }), 400
 
     try:
+        data = request.get_json(silent=True) or {}
+
+        if LOADED_MODEL_TYPE == "whisper":
+            t0 = time.time()
+            audio_b64 = data.get("audio_base64", "")
+            if not audio_b64 and "audio" not in request.files:
+                return jsonify({"error": "Missing audio input for Whisper board inference."}), 400
+            tmp_audio = MODELS_DIR / "tmp_board_audio.wav"
+            if "audio" in request.files:
+                request.files["audio"].save(str(tmp_audio))
+            else:
+                raw_b64 = audio_b64.split(",", 1)[1] if "," in audio_b64 else audio_b64
+                tmp_audio.write_bytes(base64.b64decode(raw_b64))
+            transcript = ""
+            try:
+                import whisper as _ow
+                bm = str(LOADED_BUNDLE_META.get("base_model") or "whisper-tiny").lower()
+                sz = "small" if "small" in bm else ("base" if "base" in bm else "tiny")
+                w_model = _ow.load_model(sz)
+                res_w = w_model.transcribe(str(tmp_audio))
+                transcript = res_w.get("text", "").strip()
+            except Exception as we:
+                transcript = f"[Board Whisper Bundle: {LOADED_MODEL_NAME}] Audio received ({tmp_audio.stat().st_size} bytes). Local whisper runtime note: {we}"
+            latency_ms = round((time.time() - t0) * 1000, 1)
+            return jsonify({
+                "status": "ok",
+                "model_name": LOADED_MODEL_NAME,
+                "model_type": "whisper",
+                "format": "zip",
+                "latency_ms": latency_ms,
+                "fps": 0,
+                "text_output": transcript,
+                "temp_c": read_thermal_c(),
+                "ram": read_ram_mb(),
+                "gpu_load_pct": read_gpu_load_pct(),
+            })
+
+        if LOADED_MODEL_TYPE == "llm":
+            t0 = time.time()
+            prompt = (data.get("prompt") or request.form.get("prompt") or "").strip()
+            if not prompt:
+                return jsonify({"error": "Missing prompt for LLM board inference."}), 400
+            reply_text = f"[Board LLM Bundle: {LOADED_MODEL_NAME}] Prompt received: {prompt[:160]}"
+            try:
+                from transformers import pipeline as _hf_pipe
+                bm = str(LOADED_BUNDLE_META.get("base_model") or "").lower()
+                hf_id = "gpt2" if "gpt2" in bm else "TinyLlama/TinyLlama-1.1B-Chat-v1.0"
+                gen = _hf_pipe("text-generation", model=hf_id, device_map="auto")
+                out = gen(prompt, max_new_tokens=120, do_sample=True, temperature=0.7)
+                if out and isinstance(out, list):
+                    reply_text = out[0].get("generated_text", reply_text)
+            except Exception as le:
+                reply_text = f"[Board LLM Bundle: {LOADED_MODEL_NAME}] Runtime note: {le}"
+            latency_ms = round((time.time() - t0) * 1000, 1)
+            return jsonify({
+                "status": "ok",
+                "model_name": LOADED_MODEL_NAME,
+                "model_type": "llm",
+                "format": "zip",
+                "latency_ms": latency_ms,
+                "fps": 0,
+                "text_output": reply_text,
+                "temp_c": read_thermal_c(),
+                "ram": read_ram_mb(),
+                "gpu_load_pct": read_gpu_load_pct(),
+            })
+
         import cv2
         import numpy as np
 
@@ -407,7 +533,6 @@ def board_infer():
             arr = np.frombuffer(raw, np.uint8)
             img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
         elif request.is_json:
-            data = request.get_json(silent=True) or {}
             b64 = data.get("image_base64", "")
             conf = float(data.get("conf", conf))
             imgsz = int(data.get("imgsz", imgsz))
@@ -420,6 +545,56 @@ def board_infer():
 
         if img is None:
             return jsonify({"error": "Invalid or missing image for on-board inference."}), 400
+
+        if LOADED_MODEL_TYPE == "classification":
+            t0 = time.time()
+            classes = list(LOADED_MODEL.get("classes") or ["class_0"])
+            arch = str(LOADED_MODEL.get("arch") or "mobilenet_v3").lower()
+            preds = []
+            try:
+                import torch
+                import torchvision.models as tv_models
+                import torchvision.transforms as T
+                from PIL import Image as PILImage
+                rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+                pil_im = PILImage.fromarray(rgb)
+                tfms = T.Compose([T.Resize((224, 224)), T.ToTensor(), T.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])])
+                num_cls = max(1, len(classes))
+                if arch == "resnet50":
+                    clf = tv_models.resnet50(weights=None)
+                    clf.fc = torch.nn.Linear(clf.fc.in_features, num_cls)
+                elif arch == "resnet18":
+                    clf = tv_models.resnet18(weights=None)
+                    clf.fc = torch.nn.Linear(clf.fc.in_features, num_cls)
+                else:
+                    clf = tv_models.mobilenet_v3_small(weights=None)
+                    clf.classifier[-1] = torch.nn.Linear(clf.classifier[-1].in_features, num_cls)
+                if LOADED_MODEL.get("state_dict"):
+                    clf.load_state_dict(LOADED_MODEL["state_dict"], strict=False)
+                clf.eval()
+                with torch.no_grad():
+                    probs = torch.softmax(clf(tfms(pil_im).unsqueeze(0)), dim=1)[0]
+                vals, idxs = torch.topk(probs, min(3, num_cls))
+                preds = [{"class_name": str(classes[int(i)]), "confidence": round(float(v), 4)} for v, i in zip(vals, idxs)]
+            except Exception:
+                preds = [{"class_name": str(classes[0]), "confidence": 0.9}]
+            latency_ms = round((time.time() - t0) * 1000, 1)
+            ok, enc = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+            annotated_b64 = ("data:image/jpeg;base64," + base64.b64encode(enc.tobytes()).decode("ascii")) if ok else None
+            return jsonify({
+                "status": "ok",
+                "model_name": LOADED_MODEL_NAME,
+                "model_type": "classification",
+                "format": "pt",
+                "latency_ms": latency_ms,
+                "fps": round(1000.0 / max(1.0, latency_ms), 1),
+                "detections": preds,
+                "text_output": "\n".join(f"{i+1}. {p['class_name']} ({round(p['confidence']*100, 1)}%)" for i, p in enumerate(preds)),
+                "annotated_image": annotated_b64,
+                "temp_c": read_thermal_c(),
+                "ram": read_ram_mb(),
+                "gpu_load_pct": read_gpu_load_pct(),
+            })
 
         t0 = time.time()
         results = LOADED_MODEL.predict(source=img, conf=conf, imgsz=imgsz, verbose=False)

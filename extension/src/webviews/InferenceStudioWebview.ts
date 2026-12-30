@@ -857,7 +857,11 @@ export class InferenceStudioWebview {
                 Number(message.port || 8090),
                 String(message.imageBase64 || ''),
                 Number(message.conf || 0.25),
-                Number(message.imgsz || 640)
+                Number(message.imgsz || 640),
+                {
+                  audioBase64: message.audioBase64 ? String(message.audioBase64) : undefined,
+                  prompt: message.prompt ? String(message.prompt) : undefined
+                }
               );
               this._panel.webview.postMessage({ command: 'boardInferResult', result: res });
             } catch (err: any) {
@@ -1059,6 +1063,190 @@ export class InferenceStudioWebview {
       --badge-success: #81c784;
       --badge-error: #ef9a9a;
       --badge-warn: #ffd54f;
+    }
+
+    body.light-mode {
+      color-scheme: light;
+      background: #F1F5F9 !important;
+      color: #000000 !important;
+      --md-sys-color-background: #F1F5F9;
+      --md-sys-color-on-background: #000000;
+      --md-sys-color-card: #FFFFFF;
+      --md-sys-color-outline: #CBD5E1;
+      --sidebar-bg: #FFFFFF;
+      --sidebar-border: #E2E8F0;
+      --sidebar-logo-bg: #FFFFFF;
+      --sidebar-text: #000000;
+      --sidebar-text-muted: #111827;
+      --sidebar-hover-bg: #F1F5F9;
+      --sidebar-hover-text: #0284C7;
+      --sidebar-active-bg: #E0F2FE;
+      --sidebar-active-text: #0369A1;
+      --sidebar-active-border: #0284C7;
+      --navbar-bg: rgba(255, 255, 255, 0.92);
+      --navbar-border: #E2E8F0;
+      --bg-main: #F1F5F9;
+      --bg-gradient: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%);
+      --bg-panel: #FFFFFF;
+      --bg-panel-dark: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --border-color: #CBD5E1;
+      --text-main: #000000;
+      --text-muted: #111827;
+      --text-dim: #1F2937;
+      --accent-cyan: #0284C7;
+      --accent-light: #0369A1;
+      --accent-highlight: #0284C7;
+    }
+
+    body.light-mode *:not(.btn-primary):not(.btn-emerald):not(#lyraGuideFab):not(.ocr-btn-extract):not(.whisper-mic-btn):not(.toast):not(.loading-content-box):not(.loading-content-box *):not(.inference-loading-overlay):not(.inference-loading-overlay *):not(.stat-box):not(.stat-box *):not(.lyra-dark-surface):not(.lyra-dark-surface *) {
+      color: #000000 !important;
+    }
+    body.light-mode .stat-box,
+    body.light-mode .stat-box *,
+    body.light-mode .lyra-dark-surface,
+    body.light-mode .lyra-dark-surface *,
+    body.light-mode .toast,
+    body.light-mode .loading-content-box,
+    body.light-mode .loading-content-box *,
+    body.light-mode .inference-loading-overlay,
+    body.light-mode .inference-loading-overlay *,
+    body.light-mode .ocr-btn-extract,
+    body.light-mode .whisper-mic-btn {
+      color: #FFFFFF !important;
+    }
+    body.light-mode .stat-card,
+    body.light-mode .metric-card,
+    body.light-mode .terminal-container,
+    body.light-mode .terminal-header,
+    body.light-mode #trainStorageBanner,
+    body.light-mode [style*="background:rgba(0,"],
+    body.light-mode [style*="background: rgba(0,"],
+    body.light-mode [style*="background:#07"],
+    body.light-mode [style*="background:#0A"],
+    body.light-mode [style*="background:#0B"],
+    body.light-mode [style*="background:linear-gradient(180deg, #07"] {
+      background: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode .nav-item.active,
+    body.light-mode .nav-item.active span,
+    body.light-mode .badge-pill,
+    body.light-mode .latency-badge,
+    body.light-mode .detection-chip {
+      color: #0369A1 !important;
+    }
+
+    body.light-mode .sidebar,
+    body.light-mode .top-navbar {
+      background: #FFFFFF !important;
+      border-color: #E2E8F0 !important;
+      color: #0F172A !important;
+    }
+    body.light-mode .nav-item {
+      color: #334155 !important;
+    }
+    body.light-mode .nav-item.active {
+      background: #E0F2FE !important;
+      color: #0369A1 !important;
+      border-left-color: #0284C7 !important;
+    }
+    body.light-mode .panel,
+    body.light-mode .glass-panel,
+    body.light-mode .guidance-card,
+    body.light-mode .metrics-panel,
+    body.light-mode .ocr-card,
+    body.light-mode .whisper-card,
+    body.light-mode .ocr-stat-card,
+    body.light-mode .preflight-card,
+    body.light-mode .upload-zone {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05) !important;
+    }
+    body.light-mode .view-card,
+    body.light-mode .terminal-box,
+    body.light-mode #trainLogsBox,
+    body.light-mode #boardLogConsole,
+    body.light-mode .ocr-status-pill,
+    body.light-mode .ocr-tab-btn-pill:not(.active) {
+      background: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+      color: #1E293B !important;
+    }
+    body.light-mode .badge-pill,
+    body.light-mode .latency-badge,
+    body.light-mode .detection-chip,
+    body.light-mode .ocr-sample-chip {
+      background: #E0F2FE !important;
+      border-color: #7DD3FC !important;
+      color: #0369A1 !important;
+    }
+    body.light-mode .panel-title,
+    body.light-mode .panel-title span,
+    body.light-mode .control-label span,
+    body.light-mode .upload-text,
+    body.light-mode .stat-value,
+    body.light-mode .guidance-title,
+    body.light-mode .metrics-header,
+    body.light-mode h1, body.light-mode h2, body.light-mode h3,
+    body.light-mode [style*="color:#FFFFFF"],
+    body.light-mode [style*="color:#F8FAFC"],
+    body.light-mode [style*="color:#E2E8F0"],
+    body.light-mode [style*="color:#CBD5E1"] {
+      color: #0F172A !important;
+    }
+    body.light-mode [style*="background:rgba(15,23,42"],
+    body.light-mode [style*="background:rgba(10,14,32"],
+    body.light-mode [style*="background:rgba(14,21,42"],
+    body.light-mode [style*="background:#020617"],
+    body.light-mode [style*="background:rgba(4,6,15"] {
+      background: #F8FAFC !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode .btn-primary,
+    body.light-mode .btn-emerald,
+    body.light-mode #lyraGuideFab,
+    body.light-mode .btn-primary *,
+    body.light-mode .btn-emerald *,
+    body.light-mode #lyraGuideFab * {
+      color: #FFFFFF !important;
+    }
+    body.light-mode .control-select,
+    body.light-mode .control-input,
+    body.light-mode .input-backend,
+    body.light-mode select,
+    body.light-mode input[type="text"],
+    body.light-mode input[type="number"],
+    body.light-mode textarea {
+      background: #F8FAFC !important;
+      color: #0F172A !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode .btn-secondary {
+      background: #E2E8F0 !important;
+      color: #0F172A !important;
+      border-color: #CBD5E1 !important;
+    }
+    body.light-mode #lyraGuidePanel {
+      background: #FFFFFF !important;
+      border-color: #94A3B8 !important;
+      color: #0F172A !important;
+    }
+    body.light-mode #lyraGuideMessages {
+      background: #F8FAFC !important;
+    }
+    body.light-mode #lyraGuideMessages > div {
+      background: #FFFFFF !important;
+      border-color: #CBD5E1 !important;
+      color: #0F172A !important;
+    }
+    body.light-mode .stats-grid .stat-box,
+    body.light-mode .stats-grid .stat-box .stat-label,
+    body.light-mode .stats-grid .stat-box .stat-value,
+    body.light-mode .stats-grid .stat-box * {
+      color: #FFFFFF !important;
     }
 
     * {
@@ -2751,15 +2939,13 @@ export class InferenceStudioWebview {
 
     <!-- Sidebar Footer -->
     <div style="padding:12px 14px; border-top:1px solid rgba(255,255,255,0.06); display:flex; flex-direction:column; gap:8px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.68rem; color:#64748B;">
-        <span>UI Mode: Dark</span>
-        <span style="color:#38BDF8; font-weight:700;">v1.8.1</span>
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.70rem; color:var(--sidebar-text-muted);">
+        <span>Theme</span>
+        <div style="display:flex; gap:4px;">
+          <button type="button" id="btnThemeDark" onclick="setUiThemeMode('dark')" style="padding:2px 8px; font-size:0.68rem; font-weight:700; border-radius:4px; border:1px solid var(--accent-cyan); background:rgba(6,182,212,0.2); color:#38BDF8; cursor:pointer;">Dark</button>
+          <button type="button" id="btnThemeLight" onclick="setUiThemeMode('light')" style="padding:2px 8px; font-size:0.68rem; font-weight:700; border-radius:4px; border:1px solid rgba(148,163,184,0.3); background:transparent; color:var(--sidebar-text-muted); cursor:pointer;">Light</button>
+        </div>
       </div>
-      <!-- Download Package (.ZIP) (Commented Out)
-      <a href="/download/package" style="display:block; text-align:center; padding:5px 10px; background:rgba(6,182,212,0.12); border:1px solid rgba(6,182,212,0.3); border-radius:6px; color:#38BDF8; text-decoration:none; font-size:0.68rem; font-weight:700;">
-        Download Package (.ZIP)
-      </a>
-      -->
     </div>
   </aside>
 
@@ -2820,14 +3006,10 @@ export class InferenceStudioWebview {
           <div>
             <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Select Model</label>
             <select id="dashTrainModelSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;">
-              <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
-              <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
-              <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
-              <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
-              <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
-              <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
-              <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
-              <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
+              <option value="yolov8n.pt" selected>YOLO (Vision - Fast)</option>
+              <option value="yolov8s.pt">YOLO (Vision - Balanced)</option>
+              <option value="whisper-tiny">Whisper (Audio - Fast)</option>
+              <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM)</option>
             </select>
           </div>
           <div>
@@ -2856,17 +3038,15 @@ export class InferenceStudioWebview {
         <div>
           <label style="font-size:0.65rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px; text-transform:uppercase;">Select Model</label>
           <select id="dashInferenceModelSelect" class="control-select" style="width:100%; font-size:0.75rem; padding:6px 8px;" onchange="syncSelectedModel(this.value)">
-            <option value="yolov8n.pt" selected>YOLOv8 Nano (80 COCO Classes)</option>
-            <option value="yolov8s-worldv2.pt">YOLO-World (Open-Vocabulary Zero-Shot)</option>
-            <option value="yolov8n-seg.pt">YOLOv8-Seg (Polygon Segmentation)</option>
-            <option value="yolov8n-pose.pt">YOLOv8-Pose (17 Keypoints)</option>
-            <option value="yolov8n-obb.pt">YOLOv8-OBB (Rotated Boxes)</option>
-            <option value="best.pt">Custom Trained Checkpoint (best.pt)</option>
+            <option value="yolov8n.pt" selected>YOLO (Vision - .pt)</option>
+            <option value="whisper-tiny">Whisper (Speech - .zip)</option>
+            <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM - .zip)</option>
+            <option value="best.pt">Custom Trained (.pt / .zip)</option>
           </select>
         </div>
 
         <!-- Buttons -->
-        <button onclick="switchTab('image')" class="btn-primary" style="width:100%; padding:9px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
+        <button onclick="launchDashboardInference()" class="btn-primary" style="width:100%; padding:9px 14px; font-size:0.80rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:6px; cursor:pointer;">
           Run Inference
         </button>
       </div>
@@ -3217,16 +3397,25 @@ export class InferenceStudioWebview {
 
       <div class="control-group">
         <div class="control-label"><span>3. Deploy Model for Inference</span></div>
+        <select id="boardFamilySelect" class="control-select" style="margin-bottom:6px;" onchange="onBoardFamilyChanged(this.value)">
+          <option value="yolo" selected>YOLO (.pt / .onnx / .engine)</option>
+          <option value="classification">Classification (.pt - MobileNet / ResNet)</option>
+          <option value="whisper">Whisper (.zip Bundle)</option>
+          <option value="llm">LLM (.zip Bundle)</option>
+        </select>
         <select id="boardModelSelect" class="control-select" style="margin-bottom:6px;">
           <option value="">-- Select Trained / Available Model --</option>
         </select>
         <div style="display:flex; gap:6px; margin-bottom:6px;">
           <button type="button" class="btn-secondary" onclick="selectBoardLocalFile()" style="flex:1; font-size:0.72rem;">Browse Local .pt</button>
           <input type="file" id="boardLocalModelInput" accept=".pt,.onnx,.engine" style="display:none;" onchange="handleBoardLocalModelFile(event)" />
+          <button type="button" id="btnBoardBrowseLocal" class="btn-secondary" onclick="selectBoardLocalFile()" style="flex:1; font-size:0.72rem;">Browse Local .pt / .zip</button>
+          <input type="file" id="boardLocalModelInput" accept=".pt,.onnx,.engine,.zip" style="display:none;" onchange="handleBoardLocalModelFile(event)" />
           <select id="boardFormatSelect" class="control-select" style="flex:1;">
             <option value="pt">PyTorch (.pt)</option>
             <option value="onnx">ONNX (.onnx)</option>
             <option value="engine">TensorRT FP16 (.engine)</option>
+            <option value="zip">Bundle (.zip)</option>
           </select>
         </div>
         <div id="boardSelectedModelNote" style="font-size:0.7rem; color:#94A3B8; margin-bottom:6px;">No local model file selected.</div>
@@ -3242,6 +3431,23 @@ export class InferenceStudioWebview {
           Choose Test Photo
         </button>
         <div id="boardTestImageLabel" style="font-size:0.71rem; color:#94A3B8; margin-bottom:6px;">No photo selected.</div>
+        <div id="boardImageInputWrap">
+          <input type="file" id="boardTestImageInput" accept="image/*" style="display:none;" onchange="handleBoardImageSelect(event)" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('boardTestImageInput').click()" style="width:100%; margin-bottom:6px;">
+            Choose Test Photo
+          </button>
+          <div id="boardTestImageLabel" style="font-size:0.71rem; color:#94A3B8; margin-bottom:6px;">No photo selected.</div>
+        </div>
+        <div id="boardAudioInputWrap" style="display:none;">
+          <input type="file" id="boardTestAudioInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" style="display:none;" onchange="handleBoardAudioSelect(event)" />
+          <button type="button" class="btn-secondary" onclick="document.getElementById('boardTestAudioInput').click()" style="width:100%; margin-bottom:6px;">
+            Choose Test Audio (.wav / .mp3)
+          </button>
+          <div id="boardTestAudioLabel" style="font-size:0.71rem; color:#94A3B8; margin-bottom:6px;">No audio selected.</div>
+        </div>
+        <div id="boardPromptInputWrap" style="display:none; margin-bottom:6px;">
+          <textarea id="boardLlmPromptInput" class="control-input" rows="3" placeholder="Enter prompt to run on connected Jetson board..." style="width:100%; resize:vertical; font-size:0.76rem;"></textarea>
+        </div>
         <div style="display:flex; gap:6px;">
           <button type="button" class="btn-primary" id="btnRunBoardInfer" onclick="runSelectedBoardInference()" style="flex:1;">
             Run Board Inference
@@ -3300,6 +3506,7 @@ export class InferenceStudioWebview {
           Connect your Jetson Orin Nano, deploy a model, and run on-board inference.
         </div>
         <img id="boardResultImg" style="display:none; max-width:100%; max-height:340px; object-fit:contain;" alt="Board inference result" />
+        <pre id="boardTextResultBox" style="display:none; width:100%; height:100%; margin:0; padding:14px; overflow-y:auto; text-align:left; color:#E2E8F0; font-family:inherit; font-size:0.82rem; line-height:1.5; white-space:pre-wrap; word-break:break-word;"></pre>
       </div>
 
       <!-- Board Diagnostics & Error Console -->
@@ -3315,9 +3522,38 @@ export class InferenceStudioWebview {
     <div class="panel">
       <div class="panel-title">
         <span>Check Inference</span>
-        <span class="badge-pill" id="modelTypeBadge">No Model</span>
+        <span class="badge-pill" id="modelTypeBadge">YOLO (.pt)</span>
       </div>
 
+      <!-- Model Type & Target Device Dropdowns -->
+      <div class="compact-grid" style="margin-bottom:8px;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>Model Type</span>
+          </div>
+          <select id="infFamilySelect" class="control-select" onchange="setInferenceFamily(this.value)">
+            <option value="yolo" selected>YOLO (.pt)</option>
+            <option value="classification">Classification (.pt)</option>
+            <option value="whisper">Whisper (.zip)</option>
+            <option value="llm">LLM (.zip)</option>
+          </select>
+        </div>
+        <div class="control-group">
+          <div class="control-label">
+            <span>Run On</span>
+          </div>
+          <select id="infTargetDeviceSelect" class="control-select" onchange="onInfTargetChange(this.value)">
+            <option value="local" selected>Local Machine</option>
+            <option value="board">Connected Board (Jetson)</option>
+          </select>
+        </div>
+      </div>
+      <div id="infBoardTargetNotice" style="display:none; margin-bottom:8px; padding:6px 10px; background:rgba(6,182,212,0.1); border:1px solid rgba(6,182,212,0.3); border-radius:6px; font-size:0.72rem; color:#CBD5E1; align-items:center; justify-content:space-between; gap:6px;">
+        <span id="infBoardTargetText">Target: Jetson Orin Nano (192.168.55.1:8090)</span>
+        <button type="button" class="btn-secondary" style="font-size:0.68rem; padding:2px 6px;" onclick="switchTab('boards')">Board Setup</button>
+      </div>
+
+      <div id="infYoloControls">
       <!-- Model Selection Mode (Tabs) -->
       <div class="control-group">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
@@ -3404,7 +3640,6 @@ export class InferenceStudioWebview {
           <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_person_car.jpg', 'Street (Car & Person)')">Street</button>
           <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_vehicles.jpg', 'Vehicles')">Vehicles</button>
           <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_vessels.jpg', 'Harbor Vessels')">Vessels</button>
-          <button type="button" class="btn-secondary" style="padding:2px 7px; font-size:0.68rem; border-radius:4px;" onclick="loadSampleImage('/static/samples/sample_containers.jpg', 'Containers')">Containers</button>
         </div>
       </div>
 
@@ -3445,9 +3680,99 @@ export class InferenceStudioWebview {
           </div>
         </div>
       </details>
+      </div>
+
+      <!-- Classification (.pt) Inference Controls (MobileNet / ResNet) -->
+      <div id="infClassControls" style="display:none;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>1. Classification Model (.pt)</span>
+          </div>
+          <select id="infClassModelSelect" class="control-select" style="margin-bottom:8px;">
+            <option value="mobilenet_v3" selected>MobileNet (Image Classification)</option>
+            <option value="resnet18">ResNet-18 (Image Classification)</option>
+            <option value="resnet50">ResNet-50 (Image Classification)</option>
+          </select>
+          <div class="upload-zone" onclick="document.getElementById('infClassPtInput').click()" style="min-height:48px;">
+            <span class="upload-text" id="infClassPtLabel" style="color:#FFFFFF;">Upload Trained Classifier (.pt)</span>
+            <span class="upload-sub">Optional custom trained .pt weights</span>
+            <input type="file" id="infClassPtInput" accept=".pt" style="display:none;" onchange="handleInfClassPtSelect(event)" />
+          </div>
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <div class="control-label">
+            <span>2. Choose Image</span>
+          </div>
+          <div class="upload-zone" onclick="document.getElementById('infClassImageInput').click()" style="min-height:56px;">
+            <span class="upload-text" id="infClassImageLabel">Choose image (.jpg, .png, .webp)</span>
+            <span class="upload-sub">JPG, PNG, or WEBP</span>
+            <input type="file" id="infClassImageInput" accept="image/*" style="display:none;" onchange="handleInfClassImageSelect(event)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Whisper (.zip) Inference Controls -->
+      <div id="infWhisperControls" style="display:none;">
+        <div class="control-group">
+          <div class="control-label">
+            <span>1. Whisper Model / Trained Bundle (.zip)</span>
+          </div>
+          <select id="infWhisperBundleSelect" class="control-select" style="margin-bottom:6px;">
+            <option value="">-- Use Built-in Whisper or Select Trained .ZIP --</option>
+          </select>
+          <select id="infWhisperModelSelect" class="control-select" style="margin-bottom:8px;">
+            <option value="tiny" selected>Whisper Tiny (Fast)</option>
+            <option value="base">Whisper Base (Balanced)</option>
+            <option value="small">Whisper Small (High Accuracy)</option>
+          </select>
+          <div class="upload-zone" onclick="document.getElementById('infWhisperZipInput').click()" style="min-height:48px;">
+            <span class="upload-text" id="infWhisperZipLabel" style="color:#FFFFFF;">Upload Trained Whisper (.zip)</span>
+            <span class="upload-sub">Exported .zip bundle from Train Model</span>
+            <input type="file" id="infWhisperZipInput" accept=".zip" style="display:none;" onchange="handleInfBundleZipSelect('whisper', event)" />
+          </div>
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <div class="control-label">
+            <span>2. Choose Audio File</span>
+          </div>
+          <div class="upload-zone" onclick="document.getElementById('infWhisperAudioInput').click()" style="min-height:56px;">
+            <span class="upload-text" id="infWhisperAudioLabel">Choose audio (.wav, .mp3, .m4a)</span>
+            <span class="upload-sub">WAV, MP3, M4A, OGG, FLAC</span>
+            <input type="file" id="infWhisperAudioInput" accept="audio/*,.wav,.mp3,.m4a,.ogg,.flac,.webm" style="display:none;" onchange="handleInfAudioSelect(event)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- LLM (.zip) Inference Controls -->
+      <div id="infLlmControls" style="display:none;">
+        <div id="infLlmCompatNote" style="display:none; margin-bottom:8px; padding:8px 10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); border-radius:6px; font-size:0.72rem; color:#FDE68A; line-height:1.4;"></div>
+        <div class="control-group">
+          <div class="control-label">
+            <span>1. LLM Model / Trained Bundle (.zip)</span>
+          </div>
+          <select id="infLlmBundleSelect" class="control-select" style="margin-bottom:6px;">
+            <option value="">-- Use Built-in LLM or Select Trained .ZIP --</option>
+          </select>
+          <select id="infLlmModelSelect" class="control-select" style="margin-bottom:8px;">
+            <option value="tinyllama" selected>LLM (TinyLlama - LoRA)</option>
+            <option value="gpt2">LLM (GPT-2)</option>
+          </select>
+          <div class="upload-zone" onclick="document.getElementById('infLlmZipInput').click()" style="min-height:48px;">
+            <span class="upload-text" id="infLlmZipLabel" style="color:#FFFFFF;">Upload Trained LLM (.zip)</span>
+            <span class="upload-sub">Exported .zip bundle from Train Model</span>
+            <input type="file" id="infLlmZipInput" accept=".zip" style="display:none;" onchange="handleInfBundleZipSelect('llm', event)" />
+          </div>
+        </div>
+        <div class="control-group" style="margin-bottom:8px;">
+          <div class="control-label">
+            <span>2. Enter Prompt</span>
+          </div>
+          <textarea id="infLlmPromptInput" class="control-input" rows="4" placeholder="Ask a question or paste text/code to analyze..." style="width:100%; resize:vertical; font-size:0.78rem;"></textarea>
+        </div>
+      </div>
 
       <!-- Primary Inference Button -->
-      <button class="btn-primary" id="btnRunInference" onclick="runImageInference()">
+      <button class="btn-primary" id="btnRunInference" onclick="runUnifiedInference()">
         Run Inference
       </button>
     </div>
@@ -3478,12 +3803,25 @@ export class InferenceStudioWebview {
           <span>Select an image on the left and click "Run CPU Inference"</span>
         </div>
         <img id="imagePreview" class="preview-image" style="display:none;" alt="Result preview" />
+        <div id="infMultiOutputCard" style="display:none; width:100%; height:100%; padding:16px; overflow-y:auto; text-align:left; color:#E2E8F0; font-size:0.84rem; line-height:1.55;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; border-bottom:1px solid rgba(148,163,184,0.2); padding-bottom:6px;">
+            <span id="infMultiOutputTitle" style="font-weight:800; color:#38BDF8;">Inference Output</span>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span id="infMultiOutputMeta" style="font-size:0.72rem; color:#94A3B8;"></span>
+              <button type="button" class="btn-secondary" style="padding:3px 9px; font-size:0.7rem; background:rgba(16,185,129,0.2); border-color:rgba(16,185,129,0.5); color:#34D399; font-weight:700;" onclick="downloadInferenceResult()">Download Result</button>
+            </div>
+          </div>
+          <pre id="infMultiOutputBody" style="white-space:pre-wrap; word-break:break-word; font-family:inherit; margin:0;"></pre>
+        </div>
       </div>
 
       <div class="metrics-panel" id="metricsPanel" style="display:none;">
         <div class="metrics-header-row">
           <span class="metrics-header">Results</span>
-          <span class="latency-badge" id="latencyBadge">0ms</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="latency-badge" id="latencyBadge">0ms</span>
+            <button type="button" id="btnDownloadInfResult" class="btn-secondary" style="padding:3px 9px; font-size:0.7rem; background:rgba(16,185,129,0.2); border-color:rgba(16,185,129,0.5); color:#34D399; font-weight:700;" onclick="downloadInferenceResult()">Download Result</button>
+          </div>
         </div>
         <div id="detectionSummaryPanel" style="display:none; padding:6px 10px; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.28); border-radius:6px; font-size:0.76rem; color:#E2E8F0; line-height:1.45;"></div>
         <div class="detections-tags" id="detectionsList"></div>
@@ -3637,7 +3975,7 @@ export class InferenceStudioWebview {
     <div class="panel">
       <div class="panel-title">
         <span>Train Model</span>
-        <span class="badge-pill" id="trainEngineBadge">YOLOv8</span>
+        <span class="badge-pill" id="trainEngineBadge">YOLOv8 (.pt)</span>
       </div>
       <div id="trainStorageBanner" style="margin-bottom:8px; padding:6px 10px; background:rgba(15,23,42,0.65); border:1px solid rgba(148,163,184,0.2); border-radius:6px; font-size:0.72rem; color:#94A3B8;">
         Checking laptop storage...
@@ -3668,6 +4006,15 @@ export class InferenceStudioWebview {
           <span class="upload-sub">Label Studio, Roboflow, CVAT, YOLO archives</span>
           <input type="file" id="trainZipInput" accept=".zip" style="display:none;" onchange="handleTrainZipSelect(event)" />
         </div>
+        <div id="trainPrevDatasetsBox" style="margin-top:8px;">
+          <div class="control-label" style="margin-bottom:4px;">
+            <span id="trainPrevDatasetsLabel">Previously Uploaded YOLO .ZIPs</span>
+            <span id="trainPrevDatasetsCount" style="font-size:0.68rem; color:var(--accent-highlight);">0 saved</span>
+          </div>
+          <select id="trainPrevDatasetSelect" class="control-select" onchange="onSelectPrevDataset(this.value)">
+            <option value="">-- Select a previously uploaded .ZIP --</option>
+          </select>
+        </div>
       </div>
 
       <!-- Option B: Local Folder Path -->
@@ -3691,38 +4038,31 @@ export class InferenceStudioWebview {
             <span>Base Architecture</span>
           </div>
           <select id="trainBaseModel" class="control-select" onchange="onTrainModelSelected()">
-            <optgroup label="Vision (YOLO)">
-              <option value="yolov8n.pt" selected>YOLOv8n (Nano - Ultra Fast)</option>
-              <option value="yolov8s.pt">YOLOv8s (Small - Balanced)</option>
-              <option value="yolov8m.pt">YOLOv8m (Medium - High Accuracy)</option>
-              <option value="yolov8l.pt">YOLOv8l (Large - Production Grade)</option>
-              <option value="yolov8x.pt">YOLOv8x (Extra Large - Maximum Accuracy)</option>
-              <option value="yolov8n-seg.pt">YOLOv8-Seg (Instance Segmentation)</option>
-              <option value="yolov8n-pose.pt">YOLOv8-Pose (Human Pose Estimation)</option>
-              <option value="yolov8n-obb.pt">YOLOv8-OBB (Oriented Bounding Boxes)</option>
-              <option value="yolov8s-worldv2.pt">YOLO-World v2 (Open Vocabulary)</option>
-            </optgroup>
-            <optgroup label="Audio (Whisper)">
-              <option value="whisper-tiny">Whisper Tiny (Speech - Fast)</option>
-              <option value="whisper-base">Whisper Base (Speech - Balanced)</option>
-              <option value="whisper-small">Whisper Small (Speech - High Accuracy)</option>
-            </optgroup>
-            <optgroup label="Language (LLM)">
-              <option value="tinyllama-1.1b">TinyLlama 1.1B (LLM Fine-Tuning)</option>
-              <option value="gpt2">GPT-2 (LLM Text Model)</option>
-            </optgroup>
-            <option value="auto">Auto-Detect (Matches dataset format)</option>
+            <option value="gpt2">LLM (GPT-2)</option>
+            <option value="tinyllama-1.1b">LLM (TinyLlama - LoRA)</option>
+            <option value="yolov8n.pt" selected>YOLOv8 Nano (Fast, Low Accuracy)</option>
+            <option value="yolov8s.pt">YOLOv8 Small</option>
+            <option value="yolov8m.pt">YOLOv8 Medium</option>
+            <option value="yolov8l.pt">YOLOv8 Large</option>
+            <option value="yolov8x.pt">YOLOv8 X (Max Accuracy)</option>
+            <option value="whisper-tiny">Whisper Tiny (Fast)</option>
+            <option value="whisper-base">Whisper Base (Balanced)</option>
+            <option value="whisper-small">Whisper Small (High Accuracy)</option>
+            <option value="mobilenet_v3">MobileNet (Image Classification)</option>
+            <option value="resnet18">ResNet-18 (Image Classification)</option>
+            <option value="resnet50">ResNet-50 (Image Classification)</option>
           </select>
         </div>
 
-        <div class="control-group">
-          <div class="control-label">
-            <span>Epochs</span>
-            <span id="trainEpochsVal" style="color:var(--accent-highlight);">3</span>
+          <div class="control-group">
+            <div class="control-label">
+              <span>Epochs</span>
+              <span id="trainEpochsVal" style="color:var(--accent-highlight);">3</span>
+            </div>
+            <input type="range" class="control-slider" id="trainEpochsSlider" min="1" max="10" step="1" value="3" oninput="document.getElementById('trainEpochsVal').innerText = this.value; scheduleTrainPreflight();" />
           </div>
-          <input type="range" class="control-slider" id="trainEpochsSlider" min="1" max="10" step="1" value="3" oninput="document.getElementById('trainEpochsVal').innerText = this.value; scheduleTrainPreflight();" />
-        </div>
       </div>
+      <div id="trainModelCompatNote" style="display:none; margin-bottom:8px; padding:8px 10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); border-radius:6px; font-size:0.72rem; color:#FDE68A; line-height:1.4;"></div>
 
       <!-- 2-Column Hyperparameters Grid: Batch Size & Resolution -->
       <div class="compact-grid">
@@ -3882,19 +4222,10 @@ export class InferenceStudioWebview {
             PNG, JPG, WEBP, or BMP
           </div>
         </div>
-
-        <div style="display:flex; gap:6px; margin-top:6px;">
-          <button type="button" class="ocr-sample-chip" onclick="loadOcrSample('sample_bom_table.png', 'Electronic BOM Table')">
-            Sample BOM
-          </button>
-          <button type="button" class="ocr-sample-chip" onclick="loadOcrSample('sample_spec_sheet.png', 'Hardware Pinout Spec')">
-            Sample Spec
-          </button>
-        </div>
       </div>
 
-      <!-- More Options (Collapsed) -->
-      <details style="margin:6px 0 10px 0; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:6px 10px;">
+      <!-- More Options (Visible) -->
+      <details open style="margin:6px 0 10px 0; background:rgba(15,23,42,0.55); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:6px 10px;">
         <summary style="cursor:pointer; font-size:0.74rem; color:#94A3B8; font-weight:600;">Options</summary>
         <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
           <label class="ocr-rule-row">
@@ -3944,44 +4275,11 @@ export class InferenceStudioWebview {
         </div>
       </div>
 
-      <!-- Action Toolbar (Copy & Export) -->
-      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
-        <!-- Sub-view switcher -->
-        <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
-          <button type="button" id="ocrSubViewTableBtn" class="ocr-tab-btn-pill active" onclick="switchOcrSubView('table')">
-            Clean Table
-          </button>
-          <button type="button" id="ocrSubViewOverlayBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('overlay')">
-            Cell Grid Overlay
-          </button>
-          <button type="button" id="ocrSubViewCsvBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('csv')">
-            Raw CSV
-          </button>
-          <button type="button" id="ocrSubViewJsonBtn" class="ocr-tab-btn-pill" onclick="switchOcrSubView('json')">
-            JSON Records
-          </button>
-        </div>
-
-        <!-- Export Action Buttons -->
-        <div style="display:flex; gap:6px;">
-          <button type="button" class="ocr-export-btn" onclick="copyOcrCsv()" title="Copy RFC CSV">
-            Copy CSV
-          </button>
-          <button type="button" class="ocr-export-btn" onclick="copyOcrJson()" title="Copy JSON Array">
-            Copy JSON
-          </button>
-          <button type="button" class="ocr-export-btn" onclick="copyOcrMarkdown()" title="Copy Markdown">
-            Copy Markdown
-          </button>
-          <!-- Analyze with LLM (Commented Out)
-          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, rgba(167, 139, 250, 0.25) 0%, rgba(139, 92, 246, 0.35) 100%); border-color:rgba(167, 139, 250, 0.5); color:#C4B5FD; font-weight:800;" onclick="sendTableOcrToLlm()" title="Send extracted CSV table to LLM Reasoning Studio for analysis & validation">
-            Analyze with LLM
-          </button>
-          -->
-          <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
-            Download CSV
-          </button>
-        </div>
+      <!-- Action Toolbar (Download Only) -->
+      <div style="display:flex; justify-content:flex-end; align-items:center; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
+        <button type="button" class="ocr-export-btn" style="background:linear-gradient(135deg, #10B981 0%, #059669 100%); border-color:rgba(255,255,255,0.25); color:#FFFFFF; font-weight:800; box-shadow:0 2px 10px rgba(16,185,129,0.3);" onclick="downloadOcrCsv()">
+          Download CSV
+        </button>
       </div>
 
       <!-- Main Display Area (Scrollable) -->
@@ -3990,7 +4288,7 @@ export class InferenceStudioWebview {
         <!-- View 1: Clean Styled Table -->
         <div id="ocrTableView" style="display:block; width:100%;">
           <div id="ocrTablePlaceholder" style="text-align:center; padding:70px 20px; color:#64748B; font-size:0.85rem;">
-            Select a document image or click "Sample BOM Table" and click "Extract & Clean Table" to see the extracted tabular data.
+            Select a document image and click "Extract Table" to view results.
           </div>
           <div id="ocrTableContainer" style="display:none; overflow-x:auto;">
             <table id="ocrRenderedTable" style="width:100%; border-collapse:collapse; font-size:0.78rem; text-align:left;">
@@ -4184,23 +4482,9 @@ export class InferenceStudioWebview {
         <audio id="whisperAudioPlayer" controls style="flex:1; height:34px; outline:none; border-radius:6px;"></audio>
       </div>
 
-      <!-- Action Toolbar (Sub-view Switcher & Exports) -->
+      <!-- Action Toolbar -->
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:6px 0; border-bottom:1px solid rgba(95,185,221,0.12);">
-        
-        <!-- Sub-view switcher -->
-        <div style="display:flex; gap:6px; background:rgba(10,14,32,0.6); padding:3px; border-radius:8px; border:1px solid rgba(95,185,221,0.15);">
-          <button type="button" id="whisperSubViewSegmentsBtn" class="ocr-tab-btn-pill active" onclick="switchWhisperSubView('segments')">
-            By Time
-          </button>
-          <button type="button" id="whisperSubViewTranscriptBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('transcript')">
-            Full Text
-          </button>
-          <button type="button" id="whisperSubViewSrtBtn" class="ocr-tab-btn-pill" onclick="switchWhisperSubView('srt')">
-            Subtitles
-          </button>
-          <button type="button" id="whisperSubViewVttBtn" style="display:none;" onclick="switchWhisperSubView('vtt')">WebVTT</button>
-          <button type="button" id="whisperSubViewJsonBtn" style="display:none;" onclick="switchWhisperSubView('json')">JSON</button>
-        </div>
+        <span style="font-size:0.75rem; font-weight:700; color:#94A3B8;">Transcript</span>
 
         <!-- Export Action Buttons -->
         <div style="display:flex; gap:6px;">
@@ -4700,19 +4984,9 @@ export class InferenceStudioWebview {
         </div>
 
         <!-- Onboarding Placeholder (Before First Run) -->
-        <div id="arenaPlaceholder" style="text-align:center; padding:36px 24px; max-width:440px;">
-          <div style="display:flex; justify-content:center; gap:12px; margin-bottom:12px;">
-            <span style="background:rgba(14,165,233,0.15); border:1px solid rgba(14,165,233,0.4); color:#38bdf8; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:6px;">Model A (Cyan)</span>
-            <span style="color:#64748B; font-weight:900; align-self:center;">VS</span>
-            <span style="background:rgba(168,85,247,0.15); border:1px solid rgba(168,85,247,0.4); color:#c084fc; font-size:0.75rem; font-weight:800; padding:4px 10px; border-radius:6px;">Model B (Purple)</span>
-          </div>
-          <div style="font-size:0.85rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Dual-Model Arena & Latency Benchmark</div>
-          <div style="font-size:0.72rem; color:#94A3B8; line-height:1.4; margin-bottom:12px;">
-            Select Model A and Model B above, choose a test image with Browse, then click <strong>"Run Head-to-Head Compare"</strong> to inspect visual bounding boxes or <strong>"Run Latency & FPS Benchmark"</strong> for speed profiling.
-          </div>
-          <div style="display:flex; justify-content:center; gap:8px;">
-            <span style="font-size:0.65rem; background:rgba(148,163,184,0.1); color:#94A3B8; padding:3px 8px; border-radius:4px;">Supports custom .pt weights</span>
-            <span style="font-size:0.65rem; background:rgba(148,163,184,0.1); color:#94A3B8; padding:3px 8px; border-radius:4px;">p50 / p95 / FPS</span>
+        <div id="arenaPlaceholder" style="text-align:center; padding:36px 24px; max-width:360px;">
+          <div style="font-size:0.85rem; font-weight:700; color:#94A3B8;">
+            Select two models and a photo, then click Compare Models.
           </div>
         </div>
 
@@ -4749,17 +5023,11 @@ export class InferenceStudioWebview {
           <tbody id="arenaBenchTableBody">
           </tbody>
         </table>
-        <div id="arenaBenchParityNotice" style="display:none; margin-top:8px; padding:8px 10px; background:rgba(14,165,233,0.08); border:1px solid rgba(14,165,233,0.3); border-radius:6px; font-size:0.68rem; color:#94A3B8;">
-          <strong style="color:#38bdf8;">Hardware Profiling Note:</strong> Both Model A and Model B use the identical weights. The minor millisecond difference is normal operating system CPU thread scheduling and background noise.
-        </div>
+        <div id="arenaBenchParityNotice" style="display:none;"></div>
       </div>
 
-      <!-- Discrepancy Breakdown List -->
-      <div id="arenaDiscrepancySection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px; max-height:160px; overflow-y:auto;">
-        <div style="font-size:0.72rem; font-weight:700; color:#E2E8F0; margin-bottom:6px;">Discrepancy & Outlier Log</div>
-        <div id="arenaDiscrepancyList" style="font-size:0.68rem; color:#94A3B8;">
-          No comparison run yet.
-        </div>
+      <div id="arenaDiscrepancySection" style="display:none;">
+        <div id="arenaDiscrepancyList"></div>
       </div>
 
     </div>
@@ -4849,6 +5117,45 @@ export class InferenceStudioWebview {
 
   </div>
 
+  <!-- Floating Lyra Guide Chatbot -->
+  <button type="button" id="lyraGuideFab" onclick="toggleLyraGuide()" style="position:fixed; right:22px; bottom:22px; z-index:9998; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:1px solid rgba(255,255,255,0.28); border-radius:999px; padding:11px 18px; font-size:0.80rem; font-weight:800; cursor:pointer; box-shadow:0 10px 28px rgba(6,182,212,0.42); display:inline-flex; align-items:center; gap:8px; letter-spacing:0.01em;">
+    <span>Ask Lyra Guide</span>
+  </button>
+  <div id="lyraGuidePanel" style="display:none; position:fixed; right:22px; bottom:76px; width:385px; max-width:calc(100vw - 28px); height:510px; max-height:calc(100vh - 96px); z-index:9999; background:linear-gradient(180deg, rgba(15,23,42,0.98) 0%, rgba(9,13,28,0.99) 100%); backdrop-filter:blur(16px); border:1px solid rgba(56,189,248,0.45); border-radius:16px; box-shadow:0 24px 60px rgba(0,0,0,0.82), 0 0 28px rgba(6,182,212,0.14); flex-direction:column; overflow:hidden;">
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 14px; background:rgba(15,23,42,0.95); border-bottom:1px solid rgba(148,163,184,0.18);">
+      <div style="display:flex; align-items:center; gap:9px;">
+        <div style="width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg, rgba(6,182,212,0.25), rgba(37,99,235,0.35)); border:1px solid rgba(56,189,248,0.45); display:flex; align-items:center; justify-content:center; font-size:0.78rem; font-weight:900; color:#38BDF8;">AI</div>
+        <div>
+          <div style="font-size:0.84rem; font-weight:800; color:#F8FAFC;">
+            <span>Lyra Platform Guide</span>
+          </div>
+          <div style="font-size:0.67rem; color:#94A3B8;">Training, datasets, inference &amp; Jetson help</div>
+        </div>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button type="button" onclick="clearLyraGuideChat()" style="background:rgba(148,163,184,0.12); border:1px solid rgba(148,163,184,0.22); color:#CBD5E1; border-radius:6px; padding:3px 8px; cursor:pointer; font-size:0.67rem; font-weight:700;">Clear</button>
+        <button type="button" onclick="toggleLyraGuide()" style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.28); color:#FCA5A5; border-radius:6px; width:24px; height:24px; cursor:pointer; font-size:0.85rem; font-weight:800; line-height:1;">&times;</button>
+      </div>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:6px; padding:9px 12px; border-bottom:1px solid rgba(148,163,184,0.14); background:rgba(15,23,42,0.55);">
+      <button type="button" onclick="askLyraGuideQuick('How to train a model?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">How to train?</button>
+      <button type="button" onclick="askLyraGuideQuick('What dataset format do I need?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">Dataset format</button>
+      <button type="button" onclick="askLyraGuideQuick('What do I get after training?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">After training</button>
+      <button type="button" onclick="askLyraGuideQuick('How to run inference?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">Run inference</button>
+      <button type="button" onclick="askLyraGuideQuick('How to connect Jetson board?')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.32); color:#7DD3FC; border-radius:999px; font-size:0.67rem; font-weight:700; padding:4px 10px; cursor:pointer;">Jetson board</button>
+    </div>
+    <div id="lyraGuideMessages" style="flex:1; overflow-y:auto; padding:12px; display:flex; flex-direction:column; gap:10px; font-size:0.76rem; line-height:1.5;">
+      <div style="background:rgba(30,41,59,0.9); color:#E2E8F0; padding:10px 12px; border-radius:10px 10px 10px 3px; border:1px solid rgba(56,189,248,0.22); max-width:90%; align-self:flex-start;">
+        <div style="font-size:0.64rem; font-weight:800; color:#38BDF8; margin-bottom:3px; text-transform:uppercase; letter-spacing:0.04em;">Lyra Guide</div>
+        <div>Hi! Ask me anything about Lyra AI — training models, dataset .ZIP formats, running inference, or connecting boards.</div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; padding:10px 12px; border-top:1px solid rgba(148,163,184,0.18); background:rgba(15,23,42,0.96); align-items:center;">
+      <input type="text" id="lyraGuideInput" class="control-input" placeholder="Ask about training, datasets, inference..." style="flex:1; font-size:0.76rem; padding:8px 11px; border-radius:9px; background:rgba(2,6,23,0.75); border:1px solid rgba(148,163,184,0.28); color:#F8FAFC;" onkeydown="if(event.key==='Enter') sendLyraGuideMessage();" />
+      <button type="button" onclick="sendLyraGuideMessage()" style="background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFFFFF; border:none; border-radius:9px; padding:8px 14px; font-size:0.75rem; font-weight:800; cursor:pointer;">Send</button>
+    </div>
+  </div>
+
   <!-- Alert Toast Notification -->
   <div class="toast" id="toast"></div>
 
@@ -4907,17 +5214,23 @@ export class InferenceStudioWebview {
         { value: 'nvidia_gpu', label: 'NVIDIA GPU (RTX / GTX - CUDA)', runtime: 'CUDA GPU' },
         { value: 'amd_gpu', label: 'AMD Radeon GPU (DirectML)', runtime: 'DirectML GPU' },
         { value: 'intel_arc', label: 'Intel Arc / Iris Xe GPU', runtime: 'Intel OpenVINO' },
+        { value: 'jetson_board', label: 'Edge Board: NVIDIA Jetson Orin Nano / AGX', runtime: 'Jetson Edge' },
+        { value: 'raspberry_pi', label: 'Edge Board: Raspberry Pi 5 / 4', runtime: 'Raspberry Pi' },
         { value: 'cpu_only', label: 'Standard Windows Laptop / PC (CPU Only)', runtime: 'CPU' }
       ],
       macos: [
         { value: 'apple_silicon', label: 'Apple Silicon (M-Series - Metal / MPS)', runtime: 'Apple Metal (MPS)' },
         { value: 'amd_mac', label: 'Intel Mac + AMD Radeon GPU', runtime: 'AMD / Metal' },
+        { value: 'jetson_board', label: 'Edge Board: NVIDIA Jetson Orin Nano / AGX', runtime: 'Jetson Edge' },
+        { value: 'raspberry_pi', label: 'Edge Board: Raspberry Pi 5 / 4', runtime: 'Raspberry Pi' },
         { value: 'mac_intel', label: 'Intel Mac (CPU Only)', runtime: 'CPU' }
       ],
       linux: [
         { value: 'nvidia_gpu', label: 'NVIDIA GPU (CUDA)', runtime: 'CUDA GPU' },
         { value: 'amd_gpu', label: 'AMD Radeon / Instinct GPU (ROCm)', runtime: 'ROCm GPU' },
         { value: 'intel_gpu', label: 'Intel Arc / Data Center GPU', runtime: 'Intel OneAPI' },
+        { value: 'jetson_board', label: 'Edge Board: NVIDIA Jetson Orin Nano / AGX', runtime: 'Jetson Edge' },
+        { value: 'raspberry_pi', label: 'Edge Board: Raspberry Pi 5 / 4', runtime: 'Raspberry Pi' },
         { value: 'cpu_only', label: 'Standard Linux Machine (CPU Only)', runtime: 'CPU' }
       ]
     };
@@ -4954,6 +5267,9 @@ export class InferenceStudioWebview {
 
     function onTrainModelSelected() {
       updateHardwareCompatibilityBanner('train');
+      if (typeof filterUploadedDatasetsByModel === 'function') {
+        filterUploadedDatasetsByModel();
+      }
       if (typeof scheduleTrainPreflight === 'function') {
         scheduleTrainPreflight();
       }
@@ -4972,10 +5288,11 @@ export class InferenceStudioWebview {
       const hwObj = list.find(x => x.value === hwVal);
       const hwLabel = hwObj ? hwObj.label : hwVal;
 
-      const isDedicatedGpu = hwVal === 'nvidia_gpu';
-      const isHybridPc = ['amd_gpu', 'intel_arc', 'apple_silicon', 'amd_mac', 'intel_gpu'].includes(hwVal);
-      const heavyHybridDisabled = ['yolov8l.pt', 'yolov8x.pt', 'yolov8s-worldv2.pt', 'whisper-small', 'tinyllama-1.1b', 'gpt2'];
-      const cpuAllowed = ['yolov8n.pt', 'yolov8n-seg.pt', 'yolov8n-pose.pt', 'yolov8n-obb.pt', 'whisper-tiny', 'auto'];
+      const isDedicatedGpu = hwVal === 'nvidia_gpu' || hwVal === 'jetson_board';
+      const isHybridPc = ['amd_gpu', 'intel_arc', 'apple_silicon', 'amd_mac', 'intel_gpu', 'raspberry_pi'].includes(hwVal);
+      const llmLocalSupported = isDedicatedGpu || hwVal === 'apple_silicon';
+      const heavyHybridDisabled = ['yolov8l.pt', 'yolov8x.pt', 'yolov8s-worldv2.pt', 'whisper-small', 'resnet50'];
+      const cpuAllowed = ['yolov8n.pt', 'yolov8n-seg.pt', 'yolov8n-pose.pt', 'yolov8n-obb.pt', 'whisper-tiny', 'mobilenet_v3', 'resnet18', 'auto'];
 
       if (trainSel) {
         Array.from(trainSel.options).forEach((opt) => {
@@ -4983,29 +5300,108 @@ export class InferenceStudioWebview {
             opt.dataset.origLabel = opt.textContent || '';
           }
           const val = opt.value;
+          const isLlmOpt = val.includes('tinyllama') || val.includes('gpt2');
           let canTrain = false;
           if (isDedicatedGpu) {
             canTrain = true;
+          } else if (isLlmOpt) {
+            // Keep LLM visible so users can see it and its OS/hardware compatibility notice
+            canTrain = true;
           } else if (hwVal === 'apple_silicon') {
-            canTrain = !val.includes('tinyllama') && !val.includes('gpt2');
+            canTrain = true;
           } else if (isHybridPc) {
             canTrain = !heavyHybridDisabled.includes(val);
           } else {
             canTrain = cpuAllowed.includes(val);
           }
           opt.disabled = !canTrain;
-          opt.style.display = '';
-          opt.style.color = canTrain ? '#F8FAFC' : '#64748B';
-          opt.textContent = canTrain ? opt.dataset.origLabel : (opt.dataset.origLabel + ' (Not compatible)');
+          opt.hidden = !canTrain;
+          opt.style.display = canTrain ? '' : 'none';
+          opt.textContent = (isLlmOpt && !llmLocalSupported)
+            ? (opt.dataset.origLabel + ' (Not compatible locally - GPU/Cloud)')
+            : opt.dataset.origLabel;
+        });
+        Array.from(trainSel.querySelectorAll('optgroup')).forEach((grp) => {
+          const hasVisible = Array.from(grp.querySelectorAll('option')).some(o => !o.hidden);
+          grp.style.display = hasVisible ? '' : 'none';
+          grp.hidden = !hasVisible;
         });
         if (trainSel.selectedOptions[0]?.disabled) {
           const firstEnabled = Array.from(trainSel.options).find(o => !o.disabled);
           if (firstEnabled) trainSel.value = firstEnabled.value;
         }
+        if (typeof filterUploadedDatasetsByModel === 'function') {
+          filterUploadedDatasetsByModel();
+        }
       }
 
+      const dashSel = document.getElementById('dashTrainModelSelect');
+      if (dashSel) {
+        Array.from(dashSel.options).forEach((opt) => {
+          if (!opt.dataset.origLabel) opt.dataset.origLabel = opt.textContent || '';
+          const val = opt.value;
+          const isLlmOpt = val.includes('tinyllama') || val.includes('gpt2');
+          const canTrain = (isDedicatedGpu || isLlmOpt)
+            ? true
+            : (hwVal === 'apple_silicon'
+              ? true
+              : (isHybridPc ? !heavyHybridDisabled.includes(val) : cpuAllowed.includes(val)));
+          opt.disabled = !canTrain;
+          opt.hidden = !canTrain;
+          opt.style.display = canTrain ? '' : 'none';
+          opt.textContent = (isLlmOpt && !llmLocalSupported)
+            ? (opt.dataset.origLabel + ' (GPU/Cloud)')
+            : opt.dataset.origLabel;
+        });
+        if (dashSel.selectedOptions[0]?.disabled) {
+          const firstEnabled = Array.from(dashSel.options).find(o => !o.disabled);
+          if (firstEnabled) dashSel.value = firstEnabled.value;
+        }
+      }
+
+      const dashInfSel = document.getElementById('dashInferenceModelSelect');
+      if (dashInfSel) {
+        Array.from(dashInfSel.options).forEach((opt) => {
+          if (!opt.dataset.origLabel) opt.dataset.origLabel = opt.textContent || '';
+          const val = opt.value;
+          const isLlmOpt = val.includes('tinyllama') || val.includes('gpt2');
+          const canRun = (val === 'best.pt' || isDedicatedGpu || isLlmOpt)
+            ? true
+            : (hwVal === 'apple_silicon'
+              ? true
+              : (isHybridPc ? !heavyHybridDisabled.includes(val) : cpuAllowed.includes(val)));
+          opt.disabled = !canRun;
+          opt.hidden = !canRun;
+          opt.style.display = canRun ? '' : 'none';
+          opt.textContent = (isLlmOpt && !llmLocalSupported)
+            ? (opt.dataset.origLabel + ' (GPU/Cloud)')
+            : opt.dataset.origLabel;
+        });
+        if (dashInfSel.selectedOptions[0]?.disabled) {
+          const firstEnabled = Array.from(dashInfSel.options).find(o => !o.disabled);
+          if (firstEnabled) dashInfSel.value = firstEnabled.value;
+        }
+      }
+
+      const selectedTrainVal = trainSel?.value || '';
+      const isSelectedTrainLlm = selectedTrainVal.includes('tinyllama') || selectedTrainVal.includes('gpt2');
       if (note) {
-        note.style.display = 'none';
+        if (isSelectedTrainLlm && !llmLocalSupported) {
+          note.innerText = 'Not compatible locally on ' + (osNames[osVal] || osVal) + ' (' + hwLabel + '). LLM fine-tuning requires an NVIDIA CUDA GPU or Apple Silicon. Use Cloud Training at lyra.arenesha.ai.';
+          note.style.display = 'block';
+        } else {
+          note.style.display = 'none';
+        }
+      }
+
+      const infLlmNote = document.getElementById('infLlmCompatNote');
+      if (infLlmNote) {
+        if (!llmLocalSupported) {
+          infLlmNote.innerText = 'Not compatible locally on ' + (osNames[osVal] || osVal) + ' (' + hwLabel + '). Local LLM inference requires an NVIDIA CUDA GPU or Apple Silicon — or run online at lyra.arenesha.ai.';
+          infLlmNote.style.display = 'block';
+        } else {
+          infLlmNote.style.display = 'none';
+        }
       }
 
       if (!banner) return;
@@ -5262,6 +5658,8 @@ export class InferenceStudioWebview {
           const grpBuiltin = document.createElement('optgroup');
           grpBuiltin.label = 'Built-in Models';
           models.forEach(m => {
+            const pLow = String(m.path || m.id || '').toLowerCase();
+            if (pLow.includes('whisper') || pLow.includes('llama') || pLow.includes('gpt')) return;
             const opt = document.createElement('option');
             opt.value = m.path || m.id;
             opt.innerText = m.name;
@@ -5341,6 +5739,11 @@ export class InferenceStudioWebview {
     }
 
     async function autoLoadTrainedModel(jobId, downloadUrl) {
+      const fam = getTrainModelFamily(document.getElementById('trainBaseModel')?.value);
+      if (fam !== 'yolo' && fam !== 'classification') {
+        showToast('Trained ' + fam.toUpperCase() + " bundle 'trained_" + jobId + ".zip' ready!");
+        return;
+      }
       const base = getBackendUrl();
       const actualName = 'trained_' + jobId + '.pt';
       setModelSourceMode('upload');
@@ -5374,7 +5777,26 @@ export class InferenceStudioWebview {
     }
 
     function testTrainedModelInInference() {
+      const fam = (latestTrainingJob && latestTrainingJob.task_type === 'SPEECH_FINETUNE')
+        ? 'whisper'
+        : ((latestTrainingJob && latestTrainingJob.task_type === 'LLM_FINETUNE')
+          ? 'llm'
+          : ((latestTrainingJob && latestTrainingJob.task_type === 'IMAGE_CLASSIFICATION')
+            ? 'classification'
+            : getTrainModelFamily(document.getElementById('trainBaseModel')?.value)));
       switchTab('image');
+      if (typeof setInferenceFamily === 'function') setInferenceFamily(fam);
+      if (typeof loadTrainedInferenceBundles === 'function') {
+        loadTrainedInferenceBundles(latestTrainingJob?.best_model_path || '');
+      }
+      if (fam === 'whisper' || fam === 'llm') {
+        showToast('Trained ' + fam.toUpperCase() + ' bundle (.zip) ready in Check Inference!');
+        return;
+      }
+      if (fam === 'classification') {
+        showToast('Trained Classification weights (.pt) ready in Check Inference!');
+        return;
+      }
       setModelSourceMode('upload');
       const modelName = (latestTrainingJob && latestTrainingJob.best_model_path)
         ? latestTrainingJob.best_model_path.split(/[\\/]/).pop()
@@ -5698,7 +6120,10 @@ export class InferenceStudioWebview {
       preview.src = \`\${getBackendUrl()}\${url}\`;
       preview.style.display = 'block';
       document.getElementById('imagePlaceholder').style.display = 'none';
-      showToast(\`Loaded sample: \${title}\`);
+      showToast(\`Loaded sample: \${title} — running detection...\`);
+      if (typeof runImageInference === 'function') {
+        runImageInference(true);
+      }
     }
 
     function setTrainMode(mode) {
@@ -5725,10 +6150,123 @@ export class InferenceStudioWebview {
       }
     }
 
+    let _uploadedTrainDatasets = [];
+
+    function getTrainModelFamily(modelVal) {
+      const m = String(modelVal || '').toLowerCase();
+      if (m.includes('whisper')) return 'whisper';
+      if (m.includes('llama') || m.includes('gpt') || m.includes('llm')) return 'llm';
+      if (m.includes('mobilenet') || m.includes('resnet')) return 'classification';
+      return 'yolo';
+    }
+
+    function _getStoredZipHistory() {
+      try {
+        const raw = localStorage.getItem('lyra_uploaded_zips');
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function _recordUploadedZipLocal(name, family, path) {
+      if (!name) return;
+      const list = _getStoredZipHistory().filter(x => x.display_name !== name || x.family !== family);
+      list.unshift({
+        filename: name,
+        display_name: name,
+        path: path || '',
+        family: family || 'yolo',
+        uploaded_at: Math.floor(Date.now() / 1000)
+      });
+      try {
+        localStorage.setItem('lyra_uploaded_zips', JSON.stringify(list.slice(0, 30)));
+      } catch (e) {}
+    }
+
+    function filterUploadedDatasetsByModel() {
+      const baseModel = document.getElementById('trainBaseModel')?.value || 'yolov8n.pt';
+      const family = getTrainModelFamily(baseModel);
+      const isPtOut = (family === 'yolo' || family === 'classification');
+      const badgeMap = { yolo: 'YOLOv8 (.pt)', classification: 'Classifier (.pt)', whisper: 'Whisper (.zip)', llm: 'LLM (.zip)' };
+      const engBadge = document.getElementById('trainEngineBadge');
+      if (engBadge) engBadge.innerText = badgeMap[family] || 'YOLOv8 (.pt)';
+      const dlBtn = document.getElementById('downloadModelBtn');
+      if (dlBtn && !latestTrainingJob) {
+        dlBtn.innerText = isPtOut ? 'Download Weights (.pt)' : 'Download Bundle (.zip)';
+      }
+      const labelMap = { yolo: 'YOLO', classification: 'Image Classification', whisper: 'Whisper', llm: 'LLM' };
+      const labelEl = document.getElementById('trainPrevDatasetsLabel');
+      const countEl = document.getElementById('trainPrevDatasetsCount');
+      const selEl = document.getElementById('trainPrevDatasetSelect');
+      if (labelEl) labelEl.innerText = 'Previously Uploaded ' + (labelMap[family] || 'YOLO') + ' .ZIPs';
+      if (!selEl) return;
+
+      const merged = [];
+      const seen = new Set();
+      [_uploadedTrainDatasets, _getStoredZipHistory()].forEach(arr => {
+        (arr || []).forEach(item => {
+          if ((item.family || 'yolo') !== family) return;
+          const key = (item.path || item.display_name || item.filename || '').toLowerCase();
+          if (!key || seen.has(key)) return;
+          seen.add(key);
+          merged.push(item);
+        });
+      });
+
+      const prevVal = selEl.value;
+      selEl.innerHTML = '<option value="">-- Select a previously uploaded ' + (labelMap[family] || '') + ' .ZIP (' + merged.length + ') --</option>';
+      merged.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.path || ('local:' + item.display_name);
+        opt.dataset.displayName = item.display_name || item.filename;
+        opt.textContent = (item.display_name || item.filename) + (item.size_mb ? ' (' + item.size_mb + ' MB)' : '');
+        selEl.appendChild(opt);
+      });
+      if (prevVal && Array.from(selEl.options).some(o => o.value === prevVal)) {
+        selEl.value = prevVal;
+      }
+      if (countEl) countEl.innerText = merged.length + ' saved';
+    }
+
+    async function loadUploadedTrainDatasets() {
+      try {
+        const base = getBackendUrl();
+        const res = await fetch(\`\${base}/api/train/datasets\`);
+        if (res.ok) {
+          const d = await res.json();
+          if (Array.isArray(d.datasets)) {
+            _uploadedTrainDatasets = d.datasets;
+          }
+        }
+      } catch (e) {}
+      filterUploadedDatasetsByModel();
+    }
+
+    function onSelectPrevDataset(val) {
+      if (!val) return;
+      const selEl = document.getElementById('trainPrevDatasetSelect');
+      const chosenOpt = selEl?.selectedOptions?.[0];
+      const displayName = chosenOpt?.dataset?.displayName || val.split(/[\\\\/]/).pop();
+      if (val.startsWith('local:')) {
+        selectedTrainZipPath = null;
+        showToast('Re-select "' + displayName + '" if backend was restarted.', false);
+      } else {
+        selectedTrainZipPath = val;
+        currentSelectedTrainZip = null;
+        document.getElementById('trainZipLabel').innerText = 'Dataset: ' + displayName + ' (Saved)';
+        showToast('Selected saved dataset: ' + displayName);
+      }
+      if (typeof scheduleTrainPreflight === 'function') scheduleTrainPreflight();
+    }
+
     function handleTrainZipSelect(e) {
       if (e.target.files && e.target.files[0]) {
         currentSelectedTrainZip = e.target.files[0];
         selectedTrainZipPath = null;
+        const family = getTrainModelFamily(document.getElementById('trainBaseModel')?.value);
+        _recordUploadedZipLocal(currentSelectedTrainZip.name, family, '');
+        filterUploadedDatasetsByModel();
         document.getElementById('trainZipLabel').innerText = \`Dataset: \${currentSelectedTrainZip.name}\`;
         showToast(\`Loaded dataset archive: \${currentSelectedTrainZip.name}\`);
         if (typeof scheduleTrainPreflight === 'function') scheduleTrainPreflight();
@@ -5753,10 +6291,374 @@ export class InferenceStudioWebview {
     function syncSelectedModel(val) {
       const dashSel = document.getElementById('dashInferenceModelSelect');
       if (dashSel && dashSel.value !== val) dashSel.value = val;
+      if (val && (val.includes('whisper') || val.includes('llama') || val.includes('gpt'))) return;
       const modelSel = document.getElementById('modelSelect');
       if (modelSel && modelSel.value !== val) {
         modelSel.value = val;
         if (typeof handleModelChange === 'function') handleModelChange(val);
+      }
+    }
+
+    function launchDashboardInference() {
+      const val = document.getElementById('dashInferenceModelSelect')?.value || 'yolov8n.pt';
+      const fam = getTrainModelFamily(val);
+      switchTab('image');
+      if (typeof setInferenceFamily === 'function') {
+        setInferenceFamily(fam);
+      }
+    }
+
+    let activeInferenceFamily = 'yolo';
+    let infWhisperAudioFile = null;
+    let infWhisperZipFile = null;
+    let infLlmZipFile = null;
+    let infClassPtFile = null;
+    let infClassImageFile = null;
+
+    function handleInfClassPtSelect(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      infClassPtFile = file;
+      const lbl = document.getElementById('infClassPtLabel');
+      if (lbl) lbl.innerText = 'Weights: ' + file.name;
+      showToast('Loaded classifier weights: ' + file.name);
+    }
+
+    function handleInfClassImageSelect(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      infClassImageFile = file;
+      const lbl = document.getElementById('infClassImageLabel');
+      if (lbl) lbl.innerText = 'Image: ' + file.name;
+      showToast('Loaded image: ' + file.name);
+    }
+
+    async function loadTrainedInferenceBundles(autoSelectPath) {
+      try {
+        const base = getBackendUrl();
+        const res = await fetch(\`\${base}/api/train/bundles\`);
+        if (!res.ok) return;
+        const d = await res.json();
+        const bundles = Array.isArray(d.bundles) ? d.bundles : [];
+        const whSel = document.getElementById('infWhisperBundleSelect');
+        const llmSel = document.getElementById('infLlmBundleSelect');
+        const clsSel = document.getElementById('infClassModelSelect');
+
+        if (whSel) {
+          const prev = autoSelectPath || whSel.value || '';
+          whSel.innerHTML = '<option value="">-- Use Built-in Whisper or Select Trained .ZIP --</option>';
+          bundles.filter(b => b.family === 'whisper').forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.path;
+            opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+            whSel.appendChild(opt);
+          });
+          if (prev && Array.from(whSel.options).some(o => o.value === prev)) whSel.value = prev;
+        }
+        if (llmSel) {
+          const prev = autoSelectPath || llmSel.value || '';
+          llmSel.innerHTML = '<option value="">-- Use Built-in LLM or Select Trained .ZIP --</option>';
+          bundles.filter(b => b.family === 'llm').forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.path;
+            opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+            llmSel.appendChild(opt);
+          });
+          if (prev && Array.from(llmSel.options).some(o => o.value === prev)) llmSel.value = prev;
+        }
+        if (clsSel) {
+          const prev = autoSelectPath || clsSel.value || 'mobilenet_v3';
+          clsSel.innerHTML =
+            '<option value="mobilenet_v3">MobileNet (Image Classification)</option>' +
+            '<option value="resnet18">ResNet-18 (Image Classification)</option>' +
+            '<option value="resnet50">ResNet-50 (Image Classification)</option>';
+          bundles.filter(b => b.family === 'classification').forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b.path;
+            opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+            clsSel.appendChild(opt);
+          });
+          if (prev && Array.from(clsSel.options).some(o => o.value === prev)) clsSel.value = prev;
+        }
+      } catch (e) {}
+    }
+
+    function onInfTargetChange(target) {
+      const notice = document.getElementById('infBoardTargetNotice');
+      const txt = document.getElementById('infBoardTargetText');
+      if (notice) notice.style.display = target === 'board' ? 'flex' : 'none';
+      if (target === 'board' && txt) {
+        const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+        const port = (document.getElementById('boardPortInput')?.value || '8090').trim();
+        txt.innerText = 'Board Target: ' + host + ':' + port;
+      }
+    }
+
+    function setInferenceFamily(fam) {
+      activeInferenceFamily = fam || 'yolo';
+      const famSel = document.getElementById('infFamilySelect');
+      if (famSel && famSel.value !== activeInferenceFamily) {
+        famSel.value = activeInferenceFamily;
+      }
+      const yoloSec = document.getElementById('infYoloControls');
+      const clsSec = document.getElementById('infClassControls');
+      const whSec = document.getElementById('infWhisperControls');
+      const llmSec = document.getElementById('infLlmControls');
+      const badge = document.getElementById('modelTypeBadge');
+
+      if (yoloSec) yoloSec.style.display = activeInferenceFamily === 'yolo' ? 'block' : 'none';
+      if (clsSec) clsSec.style.display = activeInferenceFamily === 'classification' ? 'block' : 'none';
+      if (whSec) whSec.style.display = activeInferenceFamily === 'whisper' ? 'block' : 'none';
+      if (llmSec) llmSec.style.display = activeInferenceFamily === 'llm' ? 'block' : 'none';
+
+      if (badge) {
+        badge.innerText = activeInferenceFamily === 'whisper'
+          ? 'Whisper (.zip)'
+          : (activeInferenceFamily === 'llm'
+            ? 'LLM (.zip)'
+            : (activeInferenceFamily === 'classification' ? 'Classification (.pt)' : 'YOLO (.pt)'));
+      }
+    }
+
+    function handleInfBundleZipSelect(fam, e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      if (fam === 'whisper') {
+        infWhisperZipFile = file;
+        const lbl = document.getElementById('infWhisperZipLabel');
+        if (lbl) lbl.innerText = 'Bundle: ' + file.name;
+      } else {
+        infLlmZipFile = file;
+        const lbl = document.getElementById('infLlmZipLabel');
+        if (lbl) lbl.innerText = 'Bundle: ' + file.name;
+      }
+      showToast('Loaded ' + fam.toUpperCase() + ' bundle: ' + file.name);
+    }
+
+    function handleInfAudioSelect(e) {
+      const file = e?.target?.files?.[0];
+      if (!file) return;
+      infWhisperAudioFile = file;
+      const lbl = document.getElementById('infWhisperAudioLabel');
+      if (lbl) lbl.innerText = 'Audio: ' + file.name;
+      showToast('Loaded audio: ' + file.name);
+    }
+
+    function downloadInferenceResult() {
+      const multiCard = document.getElementById('infMultiOutputCard');
+      const isTextMode = multiCard && multiCard.style.display !== 'none';
+      if (isTextMode) {
+        const title = document.getElementById('infMultiOutputTitle')?.innerText || 'Inference Output';
+        const body = document.getElementById('infMultiOutputBody')?.innerText || '';
+        if (!body.trim()) {
+          showToast('No inference result to download yet.', true);
+          return;
+        }
+        const ext = activeInferenceFamily === 'classification' ? 'txt' : (activeInferenceFamily === 'whisper' ? 'txt' : 'txt');
+        const fname = activeInferenceFamily + '_result.' + ext;
+        const blob = new Blob([title + '\\n\\n' + body], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Downloaded ' + fname);
+        return;
+      }
+      const img = document.getElementById('imagePreview');
+      if (img && img.src && img.style.display !== 'none') {
+        const a = document.createElement('a');
+        a.href = img.src;
+        a.download = 'yolo_inference_result.jpg';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Downloaded yolo_inference_result.jpg');
+      } else {
+        showToast('Run inference first to download the result.', true);
+      }
+    }
+
+    async function _readInfImageAsBase64() {
+      if (currentSelectedFile) {
+        return await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error('Failed to read image file'));
+          r.readAsDataURL(currentSelectedFile);
+        });
+      }
+      if (currentSelectedSample) {
+        const base = getBackendUrl();
+        const url = currentSelectedSample.startsWith('http') ? currentSelectedSample : (base + currentSelectedSample);
+        const resp = await fetch(url);
+        const blob = await resp.blob();
+        return await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = () => reject(new Error('Failed to read sample image'));
+          r.readAsDataURL(blob);
+        });
+      }
+      return null;
+    }
+
+    async function runUnifiedInference() {
+      const targetDev = document.getElementById('infTargetDeviceSelect')?.value || 'local';
+      if (activeInferenceFamily === 'yolo' && targetDev === 'board') {
+        const imgB64 = await _readInfImageAsBase64().catch(() => null);
+        if (!imgB64) {
+          showToast('Please choose a photo or sample image first to run on the connected board.', true);
+          return;
+        }
+        const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+        const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+        const conf = parseFloat(document.getElementById('confSlider')?.value || '0.25');
+        const imgsz = parseInt(document.getElementById('imgszSelect')?.value || '640', 10);
+        const overlay = document.getElementById('inferenceLoadingOverlay');
+        if (overlay) overlay.style.display = 'flex';
+        window._pendingInfBoard = true;
+        vscode.postMessage({
+          command: 'runBoardInference',
+          host,
+          port,
+          imageBase64: imgB64,
+          conf,
+          imgsz
+        });
+        return;
+      }
+      if (activeInferenceFamily === 'yolo') {
+        const multiCard = document.getElementById('infMultiOutputCard');
+        if (multiCard) multiCard.style.display = 'none';
+        return runImageInference();
+      }
+
+      const overlay = document.getElementById('inferenceLoadingOverlay');
+      const placeholder = document.getElementById('imagePlaceholder');
+      const imgPrev = document.getElementById('imagePreview');
+      const multiCard = document.getElementById('infMultiOutputCard');
+      const outTitle = document.getElementById('infMultiOutputTitle');
+      const outMeta = document.getElementById('infMultiOutputMeta');
+      const outBody = document.getElementById('infMultiOutputBody');
+      const base = getBackendUrl();
+      const t0 = performance.now();
+
+      if (activeInferenceFamily === 'classification') {
+        if (!infClassImageFile) {
+          showToast('Please choose an image file first.', true);
+          return;
+        }
+        if (overlay) overlay.style.display = 'flex';
+        try {
+          const fd = new FormData();
+          fd.append('image', infClassImageFile);
+          const selVal = document.getElementById('infClassModelSelect')?.value || 'mobilenet_v3';
+          if (infClassPtFile) {
+            fd.append('model_file', infClassPtFile);
+          } else if (selVal.endsWith('.pt')) {
+            fd.append('model_path', selVal);
+          } else {
+            fd.append('model_arch', selVal);
+          }
+          const res = await fetch(base + '/api/classification/infer', { method: 'POST', body: fd });
+          const d = await res.json();
+          if (!res.ok || !d.success) throw new Error(d.error || 'Classification inference failed');
+          if (placeholder) placeholder.style.display = 'none';
+          if (imgPrev) imgPrev.style.display = 'none';
+          if (multiCard) multiCard.style.display = 'block';
+          if (outTitle) outTitle.innerText = 'Classification Result (' + (d.arch || selVal) + ' .pt)';
+          if (outMeta) outMeta.innerText = (d.latency_ms || Math.round(performance.now() - t0)) + ' ms';
+          const lines = (d.predictions || []).map((p, idx) => (idx + 1) + '. ' + p.label + ' — ' + Math.round(p.confidence * 100) + '%');
+          if (outBody) outBody.innerText = lines.join('\\n');
+          showToast('Classification inference completed!');
+        } catch (err) {
+          showToast(err.message || 'Classification inference failed.', true);
+        } finally {
+          if (overlay) overlay.style.display = 'none';
+        }
+        return;
+      }
+
+      if (activeInferenceFamily === 'whisper') {
+        if (!infWhisperAudioFile) {
+          showToast('Please choose an audio file first.', true);
+          return;
+        }
+        if (overlay) overlay.style.display = 'flex';
+        try {
+          const fd = new FormData();
+          fd.append('audio', infWhisperAudioFile);
+          fd.append('model_size', document.getElementById('infWhisperModelSelect')?.value || 'tiny');
+          fd.append('task', 'transcribe');
+          const bundleVal = document.getElementById('infWhisperBundleSelect')?.value || '';
+          if (infWhisperZipFile) fd.append('model_zip', infWhisperZipFile);
+          else if (bundleVal) fd.append('bundle_path', bundleVal);
+          const res = await fetch(base + '/api/whisper/transcribe', { method: 'POST', body: fd });
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || d.message || 'Whisper inference failed');
+          if (placeholder) placeholder.style.display = 'none';
+          if (imgPrev) imgPrev.style.display = 'none';
+          if (multiCard) multiCard.style.display = 'block';
+          if (outTitle) outTitle.innerText = 'Whisper Transcription (.zip)';
+          if (outMeta) outMeta.innerText = Math.round(performance.now() - t0) + ' ms';
+          if (outBody) outBody.innerText = d.text || d.transcript || JSON.stringify(d, null, 2);
+          showToast('Whisper inference completed!');
+        } catch (err) {
+          showToast(err.message || 'Whisper inference failed.', true);
+        } finally {
+          if (overlay) overlay.style.display = 'none';
+        }
+        return;
+      }
+
+      if (activeInferenceFamily === 'llm') {
+        const prompt = document.getElementById('infLlmPromptInput')?.value?.trim() || '';
+        if (!prompt) {
+          showToast('Please enter a prompt for LLM inference.', true);
+          return;
+        }
+        if (overlay) overlay.style.display = 'flex';
+        try {
+          const modelName = document.getElementById('infLlmModelSelect')?.value || 'tinyllama';
+          const bundleVal = document.getElementById('infLlmBundleSelect')?.value || '';
+          let res;
+          if (infLlmZipFile) {
+            const fd = new FormData();
+            fd.append('prompt', prompt);
+            fd.append('model', modelName);
+            fd.append('temperature', '0.6');
+            fd.append('max_tokens', '220');
+            fd.append('model_zip', infLlmZipFile);
+            res = await fetch(base + '/api/chat', { method: 'POST', body: fd });
+          } else {
+            res = await fetch(base + '/api/chat', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                prompt: prompt,
+                model: modelName,
+                bundle_path: bundleVal || undefined,
+                temperature: 0.6,
+                max_tokens: 220
+              })
+            });
+          }
+          const d = await res.json();
+          if (!res.ok) throw new Error(d.error || d.message || 'LLM inference failed');
+          if (placeholder) placeholder.style.display = 'none';
+          if (imgPrev) imgPrev.style.display = 'none';
+          if (multiCard) multiCard.style.display = 'block';
+          if (outTitle) outTitle.innerText = 'LLM Response (' + (d.trained_bundle || d.model || modelName) + ')';
+          if (outMeta) outMeta.innerText = Math.round(performance.now() - t0) + ' ms';
+          if (outBody) outBody.innerText = d.response || d.reply || d.text || JSON.stringify(d, null, 2);
+          showToast('LLM inference completed!');
+        } catch (err) {
+          showToast(err.message || 'LLM inference failed.', true);
+        } finally {
+          if (overlay) overlay.style.display = 'none';
+        }
       }
     }
 
@@ -5935,6 +6837,9 @@ export class InferenceStudioWebview {
     }
 
     function switchTab(tab) {
+      if (document.body.classList.contains('light-mode') && typeof applyLightThemeContrast === 'function') {
+        setTimeout(applyLightThemeContrast, 40);
+      }
       if (tab && tab !== 'labelstudio') {
         _lastActiveAppTab = tab;
       }
@@ -6005,12 +6910,14 @@ export class InferenceStudioWebview {
       } else if (tab === 'image') {
         if (imgSec) imgSec.style.display = 'grid';
         document.getElementById('sideNavInference')?.classList.add('active');
+        if (typeof loadTrainedInferenceBundles === 'function') loadTrainedInferenceBundles();
       } else if (tab === 'webcam') {
         if (camSec) camSec.style.display = 'grid';
         document.getElementById('sideNavWebcam')?.classList.add('active');
       } else if (tab === 'train') {
         if (trainSec) trainSec.style.display = 'grid';
         document.getElementById('sideNavTrain')?.classList.add('active');
+        if (typeof loadUploadedTrainDatasets === 'function') loadUploadedTrainDatasets();
       } else if (tab === 'ocr') {
         if (ocrSec) ocrSec.style.display = 'grid';
         document.getElementById('sideNavOcr')?.classList.add('active');
@@ -6119,14 +7026,18 @@ export class InferenceStudioWebview {
     }
 
     // Image Inference
-    async function runImageInference() {
-      // 1. Mandatory .pt Model Validation: Strictly take user-uploaded .pt model!
+    async function runImageInference(isSampleAutoRun) {
+      // 1. Resolve .pt Model (auto-use yolov8n.pt for Sample Photos if no custom .pt loaded)
       let targetModel = null;
       if (modelSourceMode === 'upload') {
         if (uploadedModelData) {
           targetModel = uploadedModelData.filename || uploadedModelData.model_path || uploadedModelData.resolved_path;
         } else if (customModelFile) {
           targetModel = customModelFile.name;
+        }
+
+        if (!targetModel && (isSampleAutoRun || currentSelectedSample)) {
+          targetModel = 'yolov8n.pt';
         }
 
         if (!targetModel) {
@@ -6760,6 +7671,7 @@ export class InferenceStudioWebview {
         btnCancel.style.display = 'block';
 
         showToast(\`Training launched for \${epochs} epoch(s)!\`);
+        if (typeof loadUploadedTrainDatasets === 'function') loadUploadedTrainDatasets();
         startTrainingPolling(d.job_id);
       } catch (err) {
         btnStart.disabled = false;
@@ -6835,10 +7747,15 @@ export class InferenceStudioWebview {
           btnStart.disabled = false;
           btnCancel.style.display = 'none';
 
+          const fam = getTrainModelFamily(baseModel);
+          const isPtOut = (fam === 'yolo' || fam === 'classification');
+          const outFile = isPtOut ? 'best.pt' : ('trained_' + fam + '.zip');
+          const taskType = fam === 'whisper' ? 'SPEECH_FINETUNE' : (fam === 'llm' ? 'LLM_FINETUNE' : (fam === 'classification' ? 'IMAGE_CLASSIFICATION' : 'YOLO_TRAIN'));
+
           if (logsBox) {
             logsBox.innerText += '--------------------------------------------------------------------------------\\n' +
-              'Training completed in ' + elapsedSec + 's. Validated best weights exported as: best.pt\\n' +
-              '[SUCCESS] Best model weights ready to download or test directly in Inference Studio!\\n';
+              'Training completed in ' + elapsedSec + 's. Validated output exported as: ' + outFile + '\\n' +
+              '[SUCCESS] Trained output ready to download or test in Studio!\\n';
             logsBox.scrollTop = logsBox.scrollHeight;
           }
 
@@ -6848,20 +7765,21 @@ export class InferenceStudioWebview {
           const dlBtn = document.getElementById('downloadModelBtn');
           if (dlBtn) {
             dlBtn.href = '#';
-            dlBtn.setAttribute('download', 'best.pt');
-            dlBtn.innerText = 'Download best.pt';
+            dlBtn.setAttribute('download', outFile);
+            dlBtn.innerText = 'Download ' + outFile;
             dlBtn.style.display = 'inline-flex';
           }
 
           latestTrainingJob = {
             job_id: jobId,
             status: 'completed',
+            task_type: taskType,
             progress: 100,
-            best_model_path: 'best.pt',
+            best_model_path: outFile,
             download_url: '#'
           };
 
-          showToast("Training finished successfully! Click 'Download best.pt' to save.");
+          showToast("Training finished successfully! Click 'Download " + outFile + "' to save.");
         }
       }, intervalMs);
     }
@@ -6901,19 +7819,31 @@ export class InferenceStudioWebview {
             const compActions = document.getElementById('trainingCompletedActions');
             if (compActions) compActions.style.display = 'flex';
 
+            const fam = job.task_type === 'SPEECH_FINETUNE'
+              ? 'whisper'
+              : (job.task_type === 'LLM_FINETUNE'
+                ? 'llm'
+                : (job.task_type === 'IMAGE_CLASSIFICATION'
+                  ? 'classification'
+                  : getTrainModelFamily(document.getElementById('trainBaseModel')?.value)));
+            const isPtOut = (fam === 'yolo' || fam === 'classification');
+            const fallbackOut = isPtOut ? ('trained_' + jobId + '.pt') : ('trained_' + jobId + '.zip');
+            const outName = job.best_model_path ? job.best_model_path.split(/[\\\\/]/).pop() : fallbackOut;
+
             if (job.download_url) {
               const dlBtn = document.getElementById('downloadModelBtn');
               if (dlBtn) {
                 const targetUrl = (job.download_url.startsWith('http') ? job.download_url : \`\${base}\${job.download_url}\`);
                 dlBtn.href = targetUrl;
-                const ptName = job.best_model_path ? job.best_model_path.split(/[\\\\/]/).pop() : 'best.pt';
-                dlBtn.download = ptName;
-                dlBtn.innerText = 'Download ' + ptName;
+                dlBtn.download = outName;
+                dlBtn.innerText = 'Download ' + outName;
                 dlBtn.style.display = 'inline-flex';
               }
             }
-            showToast("Training finished successfully! Weights saved & ready in Inference.");
-            refreshModelList(job.best_model_path || (job.job_id ? ('trained_' + job.job_id + '.pt') : ''));
+            showToast('Training finished successfully! Saved as ' + outName);
+            if (isPtOut) {
+              refreshModelList(job.best_model_path || fallbackOut);
+            }
           } else if (job.status === 'failed' || job.status === 'cancelled') {
             clearInterval(trainingPollInterval);
             document.getElementById('jobStatusBadge').innerText = job.status.toUpperCase();
@@ -7080,9 +8010,15 @@ export class InferenceStudioWebview {
       const statusMsg = document.getElementById('ocrStatusMsg');
       const base = getBackendUrl();
 
+      if (!currentOcrFile && !currentOcrSampleId && !currentOcrImagePath) {
+        showToast('Please select a document image first.', true);
+        if (statusMsg) statusMsg.textContent = 'Select a document image first.';
+        return;
+      }
+
       btn.disabled = true;
-      btn.innerText = 'Extracting & Cleaning Table...';
-      if (statusMsg) statusMsg.textContent = 'Detecting cell grid coordinates & running OCR engine...';
+      btn.innerText = 'Extracting...';
+      if (statusMsg) statusMsg.textContent = 'Running OCR...';
 
       try {
         let response;
@@ -7099,8 +8035,6 @@ export class InferenceStudioWebview {
             payload.sample_id = currentOcrSampleId;
           } else if (currentOcrImagePath) {
             payload.image_path = currentOcrImagePath;
-          } else {
-            payload.sample_id = 'sample_bom_table.png';
           }
           response = await fetch(base + '/api/ocr/extract_table', {
             method: 'POST',
@@ -7625,7 +8559,7 @@ export class InferenceStudioWebview {
           statusMsg.textContent = 'Completed in ' + data.latency_ms + ' ms on ' + (data.device_info || 'CPU');
         }
         showToast('Transcribed audio with ' + (data.word_count || 0) + ' words!');
-        switchWhisperSubView('segments');
+        switchWhisperSubView('transcript');
 
       } catch (err) {
         const msg = (err && err.message && err.message.includes('Failed to fetch'))
@@ -8977,6 +9911,44 @@ export class InferenceStudioWebview {
         if (tmp && r.temp_c !== null && r.temp_c !== undefined) tmp.innerText = r.temp_c + ' C';
         const detCount = Array.isArray(r.detections) ? r.detections.length : 0;
         logBoardLine('On-board inference: ' + detCount + ' detection(s) in ' + r.latency_ms + ' ms (' + r.fps + ' FPS).');
+        const txtBox = document.getElementById('boardTextResultBox');
+        if (txtBox) {
+          if (r.text_output && !r.annotated_image) {
+            txtBox.innerText = r.text_output;
+            txtBox.style.display = 'block';
+            if (img) img.style.display = 'none';
+            if (ph) ph.style.display = 'none';
+          } else if (r.text_output && r.annotated_image) {
+            txtBox.innerText = r.text_output;
+            txtBox.style.display = 'block';
+          } else {
+            txtBox.style.display = 'none';
+          }
+        }
+        logBoardLine('On-board inference: ' + (r.text_output ? (r.model_type || 'output') + ' ready' : detCount + ' detection(s)') + ' in ' + r.latency_ms + ' ms.');
+        if (window._pendingInfBoard) {
+          window._pendingInfBoard = false;
+          const overlay = document.getElementById('inferenceLoadingOverlay');
+          if (overlay) overlay.style.display = 'none';
+          const infImg = document.getElementById('imagePreview');
+          const infPh = document.getElementById('imagePlaceholder');
+          const multiCard = document.getElementById('infMultiOutputCard');
+          if (multiCard) multiCard.style.display = 'none';
+          if (infImg && r.annotated_image) {
+            infImg.src = r.annotated_image;
+            infImg.style.display = 'block';
+            if (infPh) infPh.style.display = 'none';
+          }
+          const mp = document.getElementById('metricsPanel');
+          const lb = document.getElementById('latencyBadge');
+          const sumEl = document.getElementById('detectionSummaryPanel');
+          if (mp) mp.style.display = 'block';
+          if (lb) lb.innerText = r.latency_ms + ' ms (Jetson Board)';
+          if (sumEl) {
+            sumEl.style.display = 'block';
+            sumEl.innerText = 'Connected Board Inference: ' + detCount + ' detection(s) at ' + r.fps + ' FPS';
+          }
+        }
         showToast('Board inference done: ' + detCount + ' object(s) in ' + r.latency_ms + ' ms');
       } else if (msg.command === 'boardBenchmarkResult' && msg.result) {
         clearBoardError();
@@ -8988,6 +9960,11 @@ export class InferenceStudioWebview {
         logBoardLine('Benchmark (' + r.runs + ' runs): avg=' + r.avg_ms + ' ms, p95=' + r.p95_ms + ' ms, avg_fps=' + r.avg_fps + ' FPS');
         showToast('Board FPS Test: ' + r.avg_fps + ' FPS (' + r.avg_ms + ' ms)');
       } else if (msg.command === 'boardError') {
+        if (window._pendingInfBoard) {
+          window._pendingInfBoard = false;
+          const overlay = document.getElementById('inferenceLoadingOverlay');
+          if (overlay) overlay.style.display = 'none';
+        }
         const btnD = document.getElementById('btnDeployBoard');
         const btnI = document.getElementById('btnRunBoardInfer');
         const btnB = document.getElementById('btnRunBoardBench');
@@ -9178,15 +10155,91 @@ export class InferenceStudioWebview {
       reader.readAsDataURL(file);
     }
 
+    let _boardTestAudioBase64 = null;
+
+    function onBoardFamilyChanged(fam) {
+      const imgWrap = document.getElementById('boardImageInputWrap');
+      const audWrap = document.getElementById('boardAudioInputWrap');
+      const prmWrap = document.getElementById('boardPromptInputWrap');
+      const fmtSel = document.getElementById('boardFormatSelect');
+      const benchBtn = document.getElementById('btnRunBoardBench');
+      const isZip = (fam === 'whisper' || fam === 'llm');
+      if (imgWrap) imgWrap.style.display = isZip ? 'none' : 'block';
+      if (audWrap) audWrap.style.display = fam === 'whisper' ? 'block' : 'none';
+      if (prmWrap) prmWrap.style.display = fam === 'llm' ? 'block' : 'none';
+      if (benchBtn) benchBtn.style.display = fam === 'yolo' ? 'inline-block' : 'none';
+      if (fmtSel) {
+        fmtSel.value = isZip ? 'zip' : 'pt';
+      }
+      if (typeof loadBoardModelsByFamily === 'function') loadBoardModelsByFamily(fam);
+    }
+
+    async function loadBoardModelsByFamily(fam) {
+      const sel = document.getElementById('boardModelSelect');
+      if (!sel) return;
+      const base = getBackendUrl();
+      if (fam === 'yolo') {
+        if (typeof refreshModelList === 'function') refreshModelList();
+        return;
+      }
+      try {
+        const res = await fetch(base + '/api/train/bundles?family=' + encodeURIComponent(fam));
+        if (!res.ok) return;
+        const d = await res.json();
+        sel.innerHTML = '<option value="">-- Select Trained ' + fam.toUpperCase() + ' Bundle --</option>';
+        (d.bundles || []).forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b.path;
+          opt.textContent = b.filename + (b.base_model ? ' (' + b.base_model + ')' : '');
+          sel.appendChild(opt);
+        });
+      } catch (e) {}
+    }
+
+    function handleBoardAudioSelect(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const lbl = document.getElementById('boardTestAudioLabel');
+      if (lbl) lbl.innerText = 'Audio: ' + file.name;
+      const reader = new FileReader();
+      reader.onload = () => { _boardTestAudioBase64 = reader.result; };
+      reader.readAsDataURL(file);
+    }
+
     function runSelectedBoardInference() {
       clearBoardError();
+      const fam = document.getElementById('boardFamilySelect')?.value || 'yolo';
+      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
+      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
+      const btnI = document.getElementById('btnRunBoardInfer');
+
+      if (fam === 'whisper') {
+        if (!_boardTestAudioBase64) {
+          showBoardError('Missing Test Audio', 'Please choose an audio file first.', 'Click "Choose Test Audio" before running inference.');
+          return;
+        }
+        if (btnI) { btnI.disabled = true; btnI.innerText = 'Running on Jetson...'; }
+        logBoardLine('Sending audio to Jetson board for Whisper inference...');
+        vscode.postMessage({ command: 'runBoardInference', host, port, audioBase64: _boardTestAudioBase64 });
+        return;
+      }
+
+      if (fam === 'llm') {
+        const prompt = (document.getElementById('boardLlmPromptInput')?.value || '').trim();
+        if (!prompt) {
+          showBoardError('Missing Prompt', 'Please enter a prompt first.', 'Type a prompt before running LLM inference on the board.');
+          return;
+        }
+        if (btnI) { btnI.disabled = true; btnI.innerText = 'Running on Jetson...'; }
+        logBoardLine('Sending prompt to Jetson board for LLM inference...');
+        vscode.postMessage({ command: 'runBoardInference', host, port, prompt: prompt });
+        return;
+      }
+
       if (!_boardTestImageBase64) {
         showBoardError('Missing Test Photo', 'Please choose a test photo first.', 'Click "Choose Test Photo" before running inference.');
         return;
       }
-      const host = (document.getElementById('boardHostInput')?.value || '192.168.55.1').trim();
-      const port = parseInt(document.getElementById('boardPortInput')?.value || '8090', 10);
-      const btnI = document.getElementById('btnRunBoardInfer');
       if (btnI) { btnI.disabled = true; btnI.innerText = 'Running on Jetson...'; }
       logBoardLine('Sending image to Jetson Orin Nano for inference...');
       vscode.postMessage({
@@ -9693,7 +10746,6 @@ export class InferenceStudioWebview {
         } else {
           if (taskEl) taskEl.innerText = 'TASK: DETECT';
           if (sizeEl) sizeEl.innerText = '-- MB';
-          if (classesEl) classesEl.innerText = data.error || 'Custom weights loaded';
         }
       } catch (e) {
         if (taskEl) taskEl.innerText = 'TASK: DETECT';
@@ -9826,71 +10878,6 @@ export class InferenceStudioWebview {
         renderCanvasDetections('arenaCanvasA', imgToDraw, data.model_a ? data.model_a.detections : [], '#38bdf8');
         renderCanvasDetections('arenaCanvasB', imgToDraw, data.model_b ? data.model_b.detections : [], '#c084fc');
       };
-      if (imgToDraw.complete) {
-        renderCanvasDetections('arenaCanvasA', imgToDraw, data.model_a ? data.model_a.detections : [], '#38bdf8');
-        renderCanvasDetections('arenaCanvasB', imgToDraw, data.model_b ? data.model_b.detections : [], '#c084fc');
-      }
-    }
-
-    function renderCanvasDetections(canvasId, image, detections, strokeColor) {
-      const canvas = document.getElementById(canvasId);
-      if (!canvas || !image) return;
-      canvas.width = image.naturalWidth || image.width || 640;
-      canvas.height = image.naturalHeight || image.height || 640;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = strokeColor;
-      ctx.font = '14px sans-serif';
-
-      (detections || []).forEach(d => {
-        if (d.xyxy && d.xyxy.length >= 4) {
-          const x = d.xyxy[0];
-          const y = d.xyxy[1];
-          const w = d.xyxy[2] - d.xyxy[0];
-          const h = d.xyxy[3] - d.xyxy[1];
-          ctx.strokeRect(x, y, w, h);
-
-          const label = d.class_name + ' ' + (d.confidence || '');
-          ctx.fillStyle = strokeColor;
-          ctx.fillRect(x, Math.max(0, y - 20), ctx.measureText(label).width + 8, 20);
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(label, x + 4, Math.max(14, y - 5));
-        }
-      });
-    }
-
-    async function uploadCustomArenaModel(input, targetSelectId) {
-      if (!input.files || input.files.length === 0) return;
-      const file = input.files[0];
-      const formData = new FormData();
-      formData.append('model', file);
-      try {
-        showToast('Uploading custom model weights: ' + file.name + '...');
-        const res = await fetch(getBackendUrl() + '/api/models/upload', {
-          method: 'POST',
-          body: formData
-        });
-        const data = await res.json();
-        if (data.success || data.model_path) {
-          const select = document.getElementById(targetSelectId);
-          if (select) {
-            const modelVal = data.filename || data.model_path || file.name;
-            const opt = document.createElement('option');
-            opt.value = modelVal;
-            opt.text = modelVal + ' (Custom)';
-            select.add(opt);
-            select.value = modelVal;
-            inspectArenaModel(targetSelectId, targetSelectId);
-          }
-          showToast('Loaded custom weights: ' + file.name);
-        } else {
-          showToast('Upload failed: ' + (data.error || 'Unknown error'), true);
-        }
-      } catch (e) {
-        showToast('Upload error: ' + e.message, true);
-      }
     }
 
     function toggleArenaBenchMode() {
@@ -10873,4 +11860,1999 @@ export class InferenceStudioWebview {
           '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Description</th>' +
         '</tr></thead><tbody>' +
         anomalies.map(a => {
-... [truncated for diff preview]
+          const sevCol = a.severity === 'high' ? '#EF4444' : (a.severity === 'medium' ? '#F59E0B' : '#94A3B8');
+          return '<tr>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#E2E8F0; font-weight:700;">' + (a.label_file || '--') + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#94A3B8;">' + (a.line_number || '--') + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:' + sevCol + '; font-weight:700;">' + (a.issue_type || '--') + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#CBD5E1;">' + (a.description || '--') + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
+
+    async function loadCuratedPools() {
+      const base = getBackendUrl();
+      const cont = document.getElementById('alPoolsListContainer');
+      if (!cont) return;
+
+      try {
+        const res = await fetch(base + '/api/curation/pools');
+        const data = await res.json();
+        if (data.status === 'success' && data.pools) {
+          if (data.pools.length === 0) {
+            cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">No curated active learning pools created yet. Mine hard samples above and export them to create a pool.</div>';
+            return;
+          }
+          cont.innerHTML = data.pools.map(p => {
+            const dlUrl = base + '/api/curation/download/' + encodeURIComponent(p.zip_filename);
+            return '<div style="display:flex; justify-content:space-between; align-items:center; background:rgba(10,14,32,0.8); border:1px solid rgba(148,163,184,0.1); border-radius:6px; padding:8px 12px; margin-bottom:6px;">' +
+              '<div>' +
+                '<div style="font-size:0.76rem; font-weight:700; color:#F8FAFC;">' + p.name + ' • <span style="color:#34D399;">' + p.image_count + ' images</span> (' + p.zip_size_mb + ' MB)</div>' +
+                '<div style="font-size:0.68rem; color:#94A3B8;">Created: ' + p.created_at + ' • Standard YOLO train/val directory format</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:6px;">' +
+                '<a href="' + dlUrl + '" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#38BDF8; text-decoration:none;">Download .ZIP</a>' +
+                '<button onclick="deleteCuratedPool(\\\'' + p.pool_id + '\\\')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; color:#ef4444;">Delete</button>' +
+              '</div>' +
+            '</div>';
+          }).join('');
+        }
+      } catch (e) {
+        console.warn('Failed to load curated pools:', e);
+      }
+    }
+
+    async function deleteCuratedPool(poolId) {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/curation/pools/' + poolId, { method: 'DELETE' });
+        showToast('Curated pool deleted');
+        loadCuratedPools();
+      } catch (e) {
+        showToast('Delete failed: ' + e.message, true);
+      }
+    }
+
+    // =========================================================================
+    // ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO (PHASE 14)
+    // =========================================================================
+    let currentEnsembleData = null;
+    let currentEnsembleMode = 'ensemble';
+    let currentEnsemblePreviewType = 'fused';
+
+    function openEnsembleModal() {
+      const modal = document.getElementById('ensembleModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        loadEnsembleAvailableModels();
+      }
+    }
+
+    function closeEnsembleModal() {
+      const modal = document.getElementById('ensembleModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function switchEnsembleMode(mode) {
+      currentEnsembleMode = mode;
+      const secEns = document.getElementById('ensembleConfigSection');
+      const secTta = document.getElementById('ttaConfigSection');
+      const btnEns = document.getElementById('btnModeEnsemble');
+      const btnTta = document.getElementById('btnModeTta');
+
+      if (mode === 'ensemble') {
+        if (secEns) secEns.style.display = 'block';
+        if (secTta) secTta.style.display = 'none';
+        if (btnEns) {
+          btnEns.style.background = 'rgba(217, 70, 239, 0.25)';
+          btnEns.style.borderColor = '#d946ef';
+          btnEns.style.color = '#e879f9';
+        }
+        if (btnTta) {
+          btnTta.style.background = 'transparent';
+          btnTta.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnTta.style.color = '#94A3B8';
+        }
+      } else {
+        if (secEns) secEns.style.display = 'none';
+        if (secTta) secTta.style.display = 'block';
+        if (btnTta) {
+          btnTta.style.background = 'rgba(217, 70, 239, 0.25)';
+          btnTta.style.borderColor = '#d946ef';
+          btnTta.style.color = '#e879f9';
+        }
+        if (btnEns) {
+          btnEns.style.background = 'transparent';
+          btnEns.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnEns.style.color = '#94A3B8';
+        }
+      }
+    }
+
+    async function loadEnsembleAvailableModels() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/ensemble/models');
+        const data = await res.json();
+        if (data.status === 'success' && data.models) {
+          const selects = ['ensModelSelectA', 'ensModelSelectB', 'ensModelSelectC', 'ttaBaseModelSelect'];
+          selects.forEach(sId => {
+            const el = document.getElementById(sId);
+            if (!el) return;
+            const cur = el.value;
+            el.innerHTML = (sId === 'ensModelSelectC' ? '<option value="">None (Disabled)</option>' : '') +
+              data.models.map(m => '<option value="' + m + '">' + m + '</option>').join('');
+            if (cur) el.value = cur;
+          });
+        }
+      } catch (e) {
+        console.warn('Failed to load available ensemble models:', e);
+      }
+    }
+
+    async function runEnsembleInference() {
+      const base = getBackendUrl();
+      const btn = document.getElementById('btnRunEnsemble');
+      const conf = parseFloat(document.getElementById('ensConfSlider').value);
+      const iou = parseFloat(document.getElementById('ensIouSlider').value);
+      const fileInput = document.getElementById('ensImageInput');
+
+      btn.disabled = true;
+      btn.innerText = 'Running Ensembled Inference...';
+
+      try {
+        const formData = new FormData();
+        formData.append('mode', currentEnsembleMode);
+        formData.append('conf_threshold', conf.toString());
+        formData.append('iou_threshold', iou.toString());
+
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+          formData.append('image', fileInput.files[0]);
+        }
+
+        if (currentEnsembleMode === 'ensemble') {
+          const mA = document.getElementById('ensModelSelectA').value;
+          const wA = parseFloat(document.getElementById('ensWeightSliderA').value);
+          const mB = document.getElementById('ensModelSelectB').value;
+          const wB = parseFloat(document.getElementById('ensWeightSliderB').value);
+          const mC = document.getElementById('ensModelSelectC').value;
+          const wC = parseFloat(document.getElementById('ensWeightSliderC').value);
+
+          const modelsList = [
+            { name: mA, weight: wA },
+            { name: mB, weight: wB }
+          ];
+          if (mC) modelsList.push({ name: mC, weight: wC });
+          formData.append('models', JSON.stringify(modelsList));
+        } else {
+          const mBase = document.getElementById('ttaBaseModelSelect').value;
+          const flips = document.getElementById('chkTtaFlips').checked;
+          const scales = document.getElementById('chkTtaScales').checked;
+          const contrast = document.getElementById('chkTtaContrast').checked;
+
+          formData.append('model_name', mBase);
+          formData.append('enable_flips', flips ? 'true' : 'false');
+          formData.append('enable_scales', scales ? 'true' : 'false');
+          formData.append('enable_contrast', contrast ? 'true' : 'false');
+        }
+
+        const res = await fetch(base + '/api/ensemble/predict', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+        if (data.status === 'success') {
+          currentEnsembleData = data;
+          displayEnsembleResults(data);
+          showToast('Ensemble fusion complete in ' + data.total_latency_ms + 'ms');
+        } else {
+          showToast('Ensemble failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('Ensemble error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Execute Ensembled Prediction';
+      }
+    }
+
+    function displayEnsembleResults(data) {
+      const card = document.getElementById('ensResultsCard');
+      if (!card) return;
+      card.style.display = 'block';
+
+      const fusedCountEl = document.getElementById('ensFusedCount');
+      const agreementRateEl = document.getElementById('ensAgreementRate');
+      const latencyEl = document.getElementById('ensLatency');
+      const rawCountEl = document.getElementById('ensRawCount');
+
+      if (fusedCountEl) fusedCountEl.innerText = data.fused_detections_count || 0;
+      if (agreementRateEl) agreementRateEl.innerText = (data.stats ? data.stats.agreement_rate : 0) + '%';
+      if (latencyEl) latencyEl.innerText = (data.total_latency_ms || 0) + ' ms';
+      if (rawCountEl) rawCountEl.innerText = (data.stats ? data.stats.total_candidates : 0);
+
+      toggleEnsemblePreviewView('fused');
+      renderEnsembleDetectionsTable(data.fused_detections || []);
+    }
+
+    function toggleEnsemblePreviewView(viewType) {
+      currentEnsemblePreviewType = viewType;
+      const imgEl = document.getElementById('ensPreviewImg');
+      const btnF = document.getElementById('btnEnsViewFused');
+      const btnS = document.getElementById('btnEnsViewSource');
+
+      if (!imgEl || !currentEnsembleData) return;
+
+      if (viewType === 'fused') {
+        imgEl.src = currentEnsembleData.preview_fused || '';
+        if (btnF) {
+          btnF.style.background = 'rgba(16, 185, 129, 0.3)';
+          btnF.style.borderColor = '#10B981';
+          btnF.style.color = '#34D399';
+        }
+        if (btnS) {
+          btnS.style.background = 'transparent';
+          btnS.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnS.style.color = '#94A3B8';
+        }
+      } else {
+        imgEl.src = (currentEnsembleData.preview_individual || currentEnsembleData.preview_baseline) || '';
+        if (btnS) {
+          btnS.style.background = 'rgba(56, 189, 248, 0.3)';
+          btnS.style.borderColor = '#38BDF8';
+          btnS.style.color = '#38BDF8';
+        }
+        if (btnF) {
+          btnF.style.background = 'transparent';
+          btnF.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+          btnF.style.color = '#94A3B8';
+        }
+      }
+    }
+
+    function renderEnsembleDetectionsTable(detections) {
+      const cont = document.getElementById('ensDetectionsTableContainer');
+      if (!cont) return;
+
+      if (!detections || detections.length === 0) {
+        cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">No objects met confidence threshold after fusion.</div>';
+        return;
+      }
+
+      cont.innerHTML = '<table style="width:100%; border-collapse:collapse; font-size:0.68rem; text-align:left;">' +
+        '<thead><tr style="background:rgba(15,23,42,0.9); color:#94A3B8;">' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Class</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Confidence</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Consensus Attribution</th>' +
+          '<th style="padding:6px; border:1px solid rgba(148,163,184,0.15);">Bounding Box</th>' +
+        '</tr></thead><tbody>' +
+        detections.map(d => {
+          const isCons = d.is_consensus;
+          const badgeBg = isCons ? 'rgba(16,185,129,0.25)' : 'rgba(245,158,11,0.25)';
+          const badgeCol = isCons ? '#34D399' : '#FBBF24';
+          const modelsText = (d.participating_models || []).join(', ') || 'Primary';
+          return '<tr>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#E2E8F0; font-weight:700;">' + d.class_name + '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#38BDF8; font-weight:700;">' + Math.round(d.confidence * 100) + '%</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15);">' +
+              '<span style="background:' + badgeBg + '; color:' + badgeCol + '; font-size:0.62rem; font-weight:700; padding:2px 6px; border-radius:3px;">' +
+                (d.participating_count || 1) + 'x Agreement: ' + modelsText +
+              '</span>' +
+            '</td>' +
+            '<td style="padding:6px; border:1px solid rgba(148,163,184,0.15); color:#94A3B8; font-family:monospace;">[' + d.box.join(', ') + ']</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
+
+    // =========================================================================
+    // EDGE DRIFT MONITOR & PRODUCTION TELEMETRY (PHASE 15)
+    // =========================================================================
+    let driftPollTimer = null;
+
+    function openDriftModal() {
+      const modal = document.getElementById('driftModal');
+      if (modal) {
+        modal.style.display = 'flex';
+        fetchDriftMetrics();
+        if (driftPollTimer) clearInterval(driftPollTimer);
+        driftPollTimer = setInterval(fetchDriftMetrics, 3500);
+      }
+    }
+
+    function closeDriftModal() {
+      const modal = document.getElementById('driftModal');
+      if (modal) modal.style.display = 'none';
+      if (driftPollTimer) {
+        clearInterval(driftPollTimer);
+        driftPollTimer = null;
+      }
+    }
+
+    async function fetchDriftMetrics() {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/drift/metrics');
+        const data = await res.json();
+        if (data.status === 'success') {
+          renderDriftMetrics(data);
+        }
+      } catch (e) {
+        console.warn('Failed to fetch drift metrics:', e);
+      }
+    }
+
+    function renderDriftMetrics(data) {
+      const statusBadge = document.getElementById('driftStatusBadge');
+      const psiVal = document.getElementById('driftPsiVal');
+      const meanConf = document.getElementById('driftMeanConf');
+      const latencyP50 = document.getElementById('driftLatP50');
+      const latencyP99 = document.getElementById('driftLatP99');
+      const oodCount = document.getElementById('driftOodCount');
+      const oodRate = document.getElementById('driftOodRate');
+      const msgEl = document.getElementById('driftStatusMessage');
+
+      if (statusBadge) {
+        statusBadge.innerText = data.drift_status || 'NORMAL';
+        statusBadge.style.background = (data.drift_color || '#34D399') + '26';
+        statusBadge.style.color = data.drift_color || '#34D399';
+        statusBadge.style.borderColor = data.drift_color || '#34D399';
+      }
+
+      if (psiVal) psiVal.innerText = (data.psi_score !== undefined) ? data.psi_score : '0.0';
+      if (meanConf) meanConf.innerText = data.mean_confidence ? Math.round(data.mean_confidence * 100) + '%' : '--';
+      if (latencyP50 && data.latency) latencyP50.innerText = data.latency.p50_ms + ' ms';
+      if (latencyP99 && data.latency) latencyP99.innerText = data.latency.p99_ms + ' ms';
+      if (oodCount) oodCount.innerText = data.ood_count || 0;
+      if (oodRate) oodRate.innerText = (data.ood_rate_pct || 0) + '%';
+      if (msgEl) msgEl.innerText = data.drift_message || '';
+
+      renderConfidenceDistributionBars(data.confidence_breakdown || []);
+      renderClassProportionsTable(data.class_proportions || []);
+    }
+
+    function renderConfidenceDistributionBars(breakdown) {
+      const cont = document.getElementById('driftConfBarsContainer');
+      if (!cont) return;
+
+      if (!breakdown || breakdown.length === 0) {
+        cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No confidence telemetry accumulated yet.</div>';
+        return;
+      }
+
+      cont.innerHTML = breakdown.map(b => {
+        return '<div style="margin-bottom:8px;">' +
+          '<div style="display:flex; justify-content:space-between; font-size:0.68rem; margin-bottom:2px;">' +
+            '<span style="color:#E2E8F0; font-weight:700;">Bin [' + b.bin + ']</span>' +
+            '<span style="color:#94A3B8;">Base: ' + b.baseline_pct + '% • <span style="color:#38BDF8; font-weight:700;">Current: ' + b.current_pct + '%</span></span>' +
+          '</div>' +
+          '<div style="height:8px; background:rgba(15,23,42,0.8); border-radius:4px; overflow:hidden; display:flex;">' +
+            '<div style="height:100%; width:' + b.baseline_pct + '%; background:#64748b; opacity:0.5;" title="Baseline: ' + b.baseline_pct + '%"></div>' +
+            '<div style="height:100%; width:' + b.current_pct + '%; background:#38bdf8;" title="Current Window: ' + b.current_pct + '%"></div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function renderClassProportionsTable(proportions) {
+      const cont = document.getElementById('driftClassTableContainer');
+      if (!cont) return;
+
+      if (!proportions || proportions.length === 0) {
+        cont.innerHTML = '<div style="color:#64748B; font-size:0.75rem; text-align:center; padding:12px;">No class telemetry available.</div>';
+        return;
+      }
+
+      cont.innerHTML = '<table style="width:100%; border-collapse:collapse; font-size:0.68rem; text-align:left;">' +
+        '<thead><tr style="background:rgba(15,23,42,0.9); color:#94A3B8;">' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Class Name</th>' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Baseline %</th>' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Current Window %</th>' +
+          '<th style="padding:5px; border:1px solid rgba(148,163,184,0.15);">Divergence</th>' +
+        '</tr></thead><tbody>' +
+        proportions.map(p => {
+          const delta = Math.round((p.current_pct - p.baseline_pct) * 10) / 10;
+          const deltaCol = delta > 0 ? '#34D399' : (delta < 0 ? '#F87171' : '#94A3B8');
+          const deltaSign = delta > 0 ? '+' : '';
+          return '<tr>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:#E2E8F0; font-weight:700;">' + p.class_name + '</td>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:#94A3B8;">' + p.baseline_pct + '%</td>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:#38BDF8; font-weight:700;">' + p.current_pct + '%</td>' +
+            '<td style="padding:5px; border:1px solid rgba(148,163,184,0.15); color:' + deltaCol + '; font-weight:700;">' + deltaSign + delta + '%</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table>';
+    }
+
+    async function runOodFrameInspection() {
+      const base = getBackendUrl();
+      const fileInput = document.getElementById('driftOodImageInput');
+      const btn = document.getElementById('btnRunOod');
+
+      btn.disabled = true;
+      btn.innerText = 'Inspecting Camera Frame...';
+
+      try {
+        const formData = new FormData();
+        if (fileInput && fileInput.files && fileInput.files[0]) {
+          formData.append('image', fileInput.files[0]);
+        }
+
+        const res = await fetch(base + '/api/drift/inspect-ood', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.status === 'success' && data.ood) {
+          displayOodResult(data.ood);
+          showToast('Frame inspection: ' + data.ood.verdict);
+        } else {
+          showToast('OOD inspection failed: ' + (data.message || 'Error'), true);
+        }
+      } catch (e) {
+        showToast('OOD inspection error: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Inspect Frame for OOD Anomalies';
+      }
+    }
+
+    function displayOodResult(ood) {
+      const banner = document.getElementById('driftOodVerdictBanner');
+      const blurEl = document.getElementById('driftOodBlur');
+      const brightEl = document.getElementById('driftOodBright');
+      const contrastEl = document.getElementById('driftOodContrast');
+      const anomaliesEl = document.getElementById('driftOodAnomaliesList');
+
+      if (banner) {
+        banner.innerText = ood.verdict;
+        banner.style.background = ood.is_ood ? 'rgba(239, 68, 68, 0.25)' : 'rgba(16, 185, 129, 0.25)';
+        banner.style.color = ood.is_ood ? '#F87171' : '#34D399';
+        banner.style.borderColor = ood.is_ood ? '#EF4444' : '#10B981';
+      }
+
+      if (blurEl) blurEl.innerText = ood.blur_var + ' (threshold: 60)';
+      if (brightEl) brightEl.innerText = ood.brightness + ' (bounds: 35-225)';
+      if (contrastEl) contrastEl.innerText = ood.contrast_std + ' (threshold: 20)';
+
+      if (anomaliesEl) {
+        if (!ood.anomalies || ood.anomalies.length === 0) {
+          anomaliesEl.innerHTML = '<span style="color:#34D399; font-weight:700;">No environmental corruptions detected. Sensor within normal operating range.</span>';
+        } else {
+          anomaliesEl.innerHTML = ood.anomalies.map(a => '<span style="color:#F87171; background:rgba(239,68,68,0.2); padding:2px 6px; border-radius:3px; font-weight:700; margin-right:4px;">' + a + '</span>').join('');
+        }
+      }
+    }
+
+    async function simulateDrift(scenario) {
+      const base = getBackendUrl();
+      try {
+        const res = await fetch(base + '/api/drift/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ scenario: scenario })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          renderDriftMetrics(data);
+          showToast('Drift scenario applied: ' + scenario);
+        }
+      } catch (e) {
+        showToast('Drift simulation error: ' + e.message, true);
+      }
+    }
+
+    async function resetDriftBuffers() {
+      const base = getBackendUrl();
+      try {
+        await fetch(base + '/api/drift/reset', { method: 'POST' });
+        showToast('Telemetry buffers reset to clean baseline');
+        fetchDriftMetrics();
+      } catch (e) {
+        showToast('Reset failed: ' + e.message, true);
+      }
+    }
+
+    // =========================================================================
+    // ZERO-SHOT OPEN-VOCABULARY & SEGMENTATION STUDIO (PHASE 16)
+    // =========================================================================
+    let currentOpenVocabMode = 'detect';
+    let openVocabUploadedBase64 = null;
+
+    function openOpenVocabModal() {
+      const modal = document.getElementById('openVocabModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function closeOpenVocabModal() {
+      const modal = document.getElementById('openVocabModal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function switchOpenVocabMode(mode) {
+      currentOpenVocabMode = mode;
+      const detectBtn = document.getElementById('ovModeDetectBtn');
+      const segBtn = document.getElementById('ovModeSegBtn');
+      const promptRow = document.getElementById('ovPromptInputRow');
+      const actionBtn = document.getElementById('ovRunInferenceBtn');
+
+      if (mode === 'detect') {
+        if (detectBtn) {
+          detectBtn.style.background = 'rgba(245, 158, 11, 0.25)';
+          detectBtn.style.color = '#FBBF24';
+          detectBtn.style.borderColor = '#F59E0B';
+        }
+        if (segBtn) {
+          segBtn.style.background = 'transparent';
+          segBtn.style.color = '#94A3B8';
+          segBtn.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+        }
+        if (promptRow) promptRow.style.display = 'flex';
+        if (actionBtn) actionBtn.innerText = 'Run Open-Vocab Detection';
+      } else {
+        if (segBtn) {
+          segBtn.style.background = 'rgba(56, 189, 248, 0.25)';
+          segBtn.style.color = '#38BDF8';
+          segBtn.style.borderColor = '#0284C7';
+        }
+        if (detectBtn) {
+          detectBtn.style.background = 'transparent';
+          detectBtn.style.color = '#94A3B8';
+          detectBtn.style.borderColor = 'rgba(148, 163, 184, 0.2)';
+        }
+        if (promptRow) promptRow.style.display = 'none';
+        if (actionBtn) actionBtn.innerText = 'Run Instance Segmentation';
+      }
+    }
+
+    function addOpenVocabPreset(text) {
+      const inp = document.getElementById('ovPromptInput');
+      if (!inp) return;
+      if (!inp.value.trim()) {
+        inp.value = text;
+      } else {
+        const parts = inp.value.split(',').map(s => s.trim()).filter(Boolean);
+        const newParts = text.split(',').map(s => s.trim()).filter(Boolean);
+        newParts.forEach(p => {
+          if (!parts.includes(p)) parts.push(p);
+        });
+        inp.value = parts.join(', ');
+      }
+    }
+
+    function handleOpenVocabImageUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        openVocabUploadedBase64 = evt.target.result;
+        const imgEl = document.getElementById('ovPreviewImage');
+        if (imgEl) imgEl.src = openVocabUploadedBase64;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function useCurrentStudioFrameForOpenVocab() {
+      const studioImg = document.getElementById('previewImage') || document.getElementById('outputImage');
+      if (studioImg && studioImg.src && !studioImg.src.includes('placeholder')) {
+        openVocabUploadedBase64 = studioImg.src;
+        const imgEl = document.getElementById('ovPreviewImage');
+        if (imgEl) imgEl.src = openVocabUploadedBase64;
+        showToast('Loaded current studio image into Open-Vocab Studio');
+      } else {
+        showToast('No active image in inference canvas. Using default sample frame.');
+      }
+    }
+
+    async function runOpenVocabInference() {
+      const base = getBackendUrl();
+      const btn = document.getElementById('ovRunInferenceBtn');
+      const confSlider = document.getElementById('ovConfSlider');
+      const iouSlider = document.getElementById('ovIouSlider');
+      const promptInp = document.getElementById('ovPromptInput');
+      const statsBadge = document.getElementById('ovStatsBadge');
+
+      const conf = confSlider ? parseFloat(confSlider.value) : 0.25;
+      const iou = iouSlider ? parseFloat(iouSlider.value) : 0.50;
+
+      btn.disabled = true;
+      btn.innerText = 'Running Inference...';
+      if (statsBadge) statsBadge.innerText = 'Analyzing frame...';
+
+      try {
+        let endpoint = '/api/openvocab/predict';
+        let bodyPayload = {
+          conf_threshold: conf,
+          iou_threshold: iou
+        };
+
+        if (openVocabUploadedBase64) {
+          bodyPayload.image_base64 = openVocabUploadedBase64;
+        }
+
+        if (currentOpenVocabMode === 'detect') {
+          const prompts = (promptInp ? promptInp.value : 'person, object').split(',').map(s => s.trim()).filter(Boolean);
+          bodyPayload.prompts = prompts.length > 0 ? prompts : ['person', 'object', 'car'];
+          endpoint = '/api/openvocab/predict';
+        } else {
+          endpoint = '/api/openvocab/segment';
+        }
+
+        const res = await fetch(base + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bodyPayload)
+        });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+          displayOpenVocabResults(data);
+          showToast('Inference complete (' + (data.latency_ms || 0) + ' ms)');
+        } else {
+          showToast('Open-Vocab error: ' + (data.message || 'Unknown error'), true);
+        }
+      } catch (e) {
+        showToast('Inference failed: ' + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = currentOpenVocabMode === 'detect' ? 'Run Open-Vocab Detection' : 'Run Instance Segmentation';
+      }
+    }
+
+    function displayOpenVocabResults(data) {
+      const previewImg = document.getElementById('ovPreviewImage');
+      const statsBadge = document.getElementById('ovStatsBadge');
+      const tableBody = document.getElementById('ovDetectionsTableBody');
+
+      if (previewImg && data.preview) {
+        previewImg.src = data.preview;
+      }
+
+      const count = data.detections_count !== undefined ? data.detections_count : (data.segments_count !== undefined ? data.segments_count : (data.detections || []).length);
+      const lat = data.latency_ms || '--';
+      const meanConf = data.mean_confidence ? Math.round(data.mean_confidence * 100) + '%' : '--';
+
+      if (statsBadge) {
+        statsBadge.innerHTML = 'Latency: <span style="color:#FBBF24;">' + lat + ' ms</span> | Detected: <span style="color:#34D399;">' + count + '</span>' + (currentOpenVocabMode === 'detect' ? ' | Mean Conf: <span style="color:#38BDF8;">' + meanConf + '</span>' : '');
+      }
+
+      if (tableBody) {
+        const dets = data.detections || [];
+        if (dets.length === 0) {
+          tableBody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:12px; color:#94A3B8;">No objects detected above threshold. Try lowering confidence or adjusting prompts.</td></tr>';
+          return;
+        }
+
+        tableBody.innerHTML = dets.map(function(d, idx) {
+          const confPct = Math.round((d.confidence || 0) * 100);
+          const boxStr = d.box ? d.box.join(', ') : '--';
+          const polyStr = d.polygon_points_count ? (d.polygon_points_count + ' pts') : '--';
+          return '<tr style="border-bottom:1px solid rgba(255,255,255,0.05);">' +
+            '<td style="padding:6px 8px; font-weight:700; color:#F8FAFC;">' + (d.class_name || 'Class ' + d.class_id) + '</td>' +
+            '<td style="padding:6px 8px;"><span style="color:#34D399; font-weight:700;">' + confPct + '%</span></td>' +
+            '<td style="padding:6px 8px; font-size:0.65rem; color:#94A3B8; font-family:monospace;">' + (d.polygon_points_count ? polyStr : boxStr) + '</td>' +
+            '</tr>';
+        }).join('');
+      }
+    }
+
+    async function runOpenVocabAutoLabel() {
+      const base = getBackendUrl();
+      const promptInp = document.getElementById('ovPromptInput');
+      const confSlider = document.getElementById('ovConfSlider');
+      const btn = document.getElementById('ovAutoLabelBtn');
+      const progressBox = document.getElementById('ovAutoLabelProgressBox');
+
+      const prompts = (promptInp ? promptInp.value : '').split(',').map(s => s.trim()).filter(Boolean);
+      if (prompts.length === 0) {
+        showToast('Please specify at least one text prompt to auto-label.', true);
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Auto-Labeling Dataset...';
+      if (progressBox) {
+        progressBox.style.display = 'block';
+        progressBox.innerHTML = '<span style="color:#FBBF24;">Annotating frames across dataset using YOLO-World zero-shot text prompting...</span>';
+      }
+
+      try {
+        const conf = confSlider ? parseFloat(confSlider.value) : 0.25;
+        const res = await fetch(base + '/api/openvocab/autolabel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompts: prompts,
+            conf_threshold: conf,
+            max_images: 25
+          })
+        });
+        const data = await res.json();
+
+        if (data.status === 'success') {
+          showToast('Dataset auto-labeled: ' + data.images_annotated + ' images, ' + data.total_bounding_boxes + ' boxes');
+          if (progressBox) {
+            const dlUrl = base + '/api/openvocab/download/' + data.zip_filename;
+            progressBox.innerHTML = '<div style="background:rgba(16,185,129,0.15); border:1px solid #10B981; border-radius:6px; padding:10px;">' +
+              '<div style="color:#34D399; font-weight:700; margin-bottom:4px;">Auto-Labeling Complete!</div>' +
+              '<div style="font-size:0.72rem; color:#E2E8F0; margin-bottom:8px;">' +
+              'Images: <b>' + data.images_annotated + '</b> | Total Boxes: <b>' + data.total_bounding_boxes + '</b> | Archive: <b>' + data.zip_size_mb + ' MB</b>' +
+              '</div>' +
+              '<a href="' + dlUrl + '" target="_blank" class="btn-primary" style="display:inline-block; text-decoration:none; padding:5px 12px; font-size:0.72rem; font-weight:700; background:#10B981; color:#0F172A; border-radius:4px;">Download YOLO Dataset (.ZIP)</a>' +
+              '</div>';
+          }
+        } else {
+          showToast('Auto-labeling failed: ' + (data.message || 'Unknown error'), true);
+          if (progressBox) progressBox.innerHTML = '<span style="color:#F87171;">Error: ' + (data.message || 'Unknown error') + '</span>';
+        }
+      } catch (e) {
+        showToast('Auto-labeling error: ' + e.message, true);
+        if (progressBox) progressBox.innerHTML = '<span style="color:#F87171;">Error: ' + e.message + '</span>';
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Auto-Label & Export Dataset';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      switchTab('train');
+      initDetectionSummaryObserver();
+      const curUrl = getBackendUrl();
+      if (!vscode || curUrl.includes('127.0.0.1') || curUrl.includes('localhost')) {
+        checkBackendHealth();
+        fetchTelemetry();
+      }
+      fetchCreditStatus();
+      telemetryPollTimer = setInterval(fetchTelemetry, 4000);
+      updateTrainPreflight();
+      updateLlmPreflight();
+      setTimeout(() => {
+        if (typeof inspectArenaModel === 'function') {
+          inspectArenaModel('arenaModelA', 'arenaModelA');
+          inspectArenaModel('arenaModelB', 'arenaModelB');
+        }
+      }, 500);
+      if (vscode) {
+        vscode.postMessage({ command: 'fetchInitialState' });
+      }
+    });
+
+    function _isDarkBgColor(bg) {
+      if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') return false;
+      const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      if (!m) return false;
+      const a = m[4] !== undefined ? parseFloat(m[4]) : 1;
+      if (a < 0.25) return false;
+      const lum = (0.299 * (+m[1]) + 0.587 * (+m[2]) + 0.114 * (+m[3])) / 255;
+      return lum < 0.45;
+    }
+
+    function applyLightThemeContrast() {
+      if (!document.body.classList.contains('light-mode')) return;
+      document.querySelectorAll('.lyra-dark-surface').forEach(el => el.classList.remove('lyra-dark-surface'));
+      document.querySelectorAll('div, section, pre, code, span, button, select, input, textarea, table, th, td, a').forEach(el => {
+        const bg = getComputedStyle(el).backgroundColor;
+        if (_isDarkBgColor(bg)) {
+          el.classList.add('lyra-dark-surface');
+        }
+      });
+    }
+
+    function setUiThemeMode(mode) {
+      const isLight = mode === 'light';
+      document.body.classList.toggle('light-mode', isLight);
+      try { localStorage.setItem('lyra_ui_theme', isLight ? 'light' : 'dark'); } catch (e) {}
+      const bDark = document.getElementById('btnThemeDark');
+      const bLight = document.getElementById('btnThemeLight');
+      if (bDark) {
+        bDark.style.background = !isLight ? 'rgba(6,182,212,0.2)' : 'transparent';
+        bDark.style.borderColor = !isLight ? '#06B6D4' : 'rgba(148,163,184,0.3)';
+        bDark.style.color = !isLight ? '#38BDF8' : 'var(--sidebar-text-muted)';
+      }
+      if (bLight) {
+        bLight.style.background = isLight ? 'rgba(2,132,199,0.18)' : 'transparent';
+        bLight.style.borderColor = isLight ? '#0284C7' : 'rgba(148,163,184,0.3)';
+        bLight.style.color = isLight ? '#0284C7' : 'var(--sidebar-text-muted)';
+      }
+      if (isLight) {
+        requestAnimationFrame(applyLightThemeContrast);
+      } else {
+        document.querySelectorAll('.lyra-dark-surface').forEach(el => el.classList.remove('lyra-dark-surface'));
+      }
+    }
+
+    (function initUiTheme() {
+      try {
+        const saved = localStorage.getItem('lyra_ui_theme');
+        if (saved === 'light') setUiThemeMode('light');
+      } catch (e) {}
+    })();
+
+    function toggleLyraGuide() {
+      const panel = document.getElementById('lyraGuidePanel');
+      if (!panel) return;
+      panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function clearLyraGuideChat() {
+      const box = document.getElementById('lyraGuideMessages');
+      if (!box) return;
+      box.innerHTML =
+        '<div style="background:rgba(30,41,59,0.9); color:#E2E8F0; padding:10px 12px; border-radius:10px 10px 10px 3px; border:1px solid rgba(56,189,248,0.22); max-width:90%; align-self:flex-start;">' +
+        '<div style="font-size:0.64rem; font-weight:800; color:#38BDF8; margin-bottom:3px; text-transform:uppercase; letter-spacing:0.04em;">Lyra Guide</div>' +
+        '<div>Hi! Ask me anything about Lyra AI — training models, dataset .ZIP formats, running inference, or connecting boards.</div>' +
+        '</div>';
+    }
+
+    function _appendLyraGuideMsg(text, isUser) {
+      const box = document.getElementById('lyraGuideMessages');
+      if (!box) return;
+      const div = document.createElement('div');
+      div.style.padding = '9px 12px';
+      div.style.maxWidth = '90%';
+      div.style.whiteSpace = 'pre-wrap';
+      div.style.wordBreak = 'break-word';
+      if (isUser) {
+        div.style.borderRadius = '10px 10px 3px 10px';
+        div.style.background = 'linear-gradient(135deg, rgba(6,182,212,0.28), rgba(37,99,235,0.28))';
+        div.style.border = '1px solid rgba(56,189,248,0.45)';
+        div.style.color = '#F8FAFC';
+        div.style.alignSelf = 'flex-end';
+      } else {
+        div.style.borderRadius = '10px 10px 10px 3px';
+        div.style.background = 'rgba(30,41,59,0.9)';
+        div.style.border = '1px solid rgba(56,189,248,0.22)';
+        div.style.color = '#E2E8F0';
+        div.style.alignSelf = 'flex-start';
+      }
+      const hdr = document.createElement('div');
+      hdr.style.fontSize = '0.62rem';
+      hdr.style.fontWeight = '800';
+      hdr.style.marginBottom = '3px';
+      hdr.style.textTransform = 'uppercase';
+      hdr.style.letterSpacing = '0.04em';
+      hdr.style.color = isUser ? '#7DD3FC' : '#38BDF8';
+      hdr.textContent = isUser ? 'You' : 'Lyra Guide';
+      const body = document.createElement('div');
+      body.textContent = text;
+      div.appendChild(hdr);
+      div.appendChild(body);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function _localLyraGuideAnswer(q) {
+      const ql = (q || '').toLowerCase();
+      if (ql.includes('dataset') || ql.includes('format') || ql.includes('data.yaml')) {
+        return 'Dataset formats:\\n- YOLOv8 (.pt): .zip with data.yaml + images/ & labels/ (.txt).\\n- MobileNet/ResNet (.pt): .zip with class-named subfolders.\\n- Whisper (.zip): .zip with .wav/.mp3/.flac audio.\\n- LLM (.zip): .zip with .jsonl/.txt/.csv files.';
+      }
+      if (ql.includes('after') || ql.includes('output') || ql.includes('get')) {
+        return 'After training: YOLO and MobileNet/ResNet output a .pt weights file; Whisper and LLM output a .zip bundle. Both can be downloaded or tested in Check Inference.';
+      }
+      if (ql.includes('train') || ql.includes('epoch') || ql.includes('batch')) {
+        return 'To train: Open Train your Model -> Upload dataset .ZIP -> Select Base Architecture -> Set Epochs & Batch Size -> Click Launch Training.';
+      }
+      if (ql.includes('infer') || ql.includes('test')) {
+        return 'To run inference: Open Check Inference -> Select Model Type (YOLO, Classification, Whisper, or LLM) -> Choose your .pt/.zip and input -> Click Run Inference -> Download Result.';
+      }
+      if (ql.includes('board') || ql.includes('jetson')) {
+        return 'To use a Jetson board: Run edge_agent/jetson_agent.py on port 8090, connect in Edge Boards (192.168.55.1 or LAN IP), deploy your .pt/.zip, and run on-board inference.';
+      }
+      return 'Ask me about training models, dataset .ZIP formats, .pt/.zip outputs, running inference, Table OCR, Whisper, or Jetson board deployment.';
+    }
+
+    function askLyraGuideQuick(question) {
+      const inp = document.getElementById('lyraGuideInput');
+      if (inp) inp.value = question;
+      sendLyraGuideMessage();
+    }
+
+    async function sendLyraGuideMessage() {
+      const inp = document.getElementById('lyraGuideInput');
+      const q = (inp?.value || '').trim();
+      if (!q) return;
+      inp.value = '';
+      _appendLyraGuideMsg(q, true);
+      try {
+        const res = await fetch(getBackendUrl() + '/api/assistant/guide', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q })
+        });
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.reply) {
+            _appendLyraGuideMsg(d.reply, false);
+            return;
+          }
+        }
+      } catch (e) {}
+      _appendLyraGuideMsg(_localLyraGuideAnswer(q), false);
+    }
+  </script>
+
+  <!-- ========================================================
+       EDGE QUANTIZATION & EXPORT SUITE MODAL (COMMENTED OUT)
+  ========================================================
+  <div id="edgeExportModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.85); backdrop-filter:blur(10px); z-index:99999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:linear-gradient(180deg, #0B1028 0%, #070A1A 100%); border:1px solid rgba(6,182,212,0.4); border-radius:14px; max-width:620px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,0.8), 0 0 30px rgba(6,182,212,0.15); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
+      
+      <!- - Modal Header - ->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(95,185,221,0.18); background:rgba(15,23,42,0.6);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span style="font-size:0.7rem; font-weight:800; background:linear-gradient(135deg, #06B6D4 0%, #2563EB 100%); color:#FFF; padding:3px 8px; border-radius:4px; letter-spacing:0.04em;">EDGE SUITE</span>
+          <h3 style="margin:0; font-size:1.05rem; font-weight:800; color:#FFFFFF;">Model Quantization & Edge Export</h3>
+        </div>
+        <button type="button" onclick="closeEdgeExportModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; font-weight:700; line-height:1;" title="Close">&times;</button>
+      </div>
+
+      <!- - Modal Body (Scrollable) - ->
+      <div style="padding:20px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;">
+        
+        <!- - Step 1: Select Model Weights - ->
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; color:#94A3B8; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.03em;">
+            Step 1: Source Weights (.pt)
+          </label>
+          <select id="exportModelSelect" class="form-select" style="width:100%; font-size:0.85rem; padding:8px 12px; background:#080C20; border:1px solid rgba(95,185,221,0.3); border-radius:8px; color:#F8FAFC;">
+            <option value="yolov8n.pt">Built-in: yolov8n.pt (Standard Detection)</option>
+          </select>
+        </div>
+
+        <!- - Step 2: Target Runtime Format - ->
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; color:#94A3B8; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.03em;">
+            Step 2: Target Edge Runtime
+          </label>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+            <label style="cursor:pointer; background:rgba(15,23,42,0.8); border:1.5px solid rgba(6,182,212,0.4); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:4px; transition:all 0.2s;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <input type="radio" name="exportFormatRadio" value="onnx" checked style="accent-color:#06B6D4;" />
+                <span style="font-size:0.65rem; font-weight:800; color:#38BDF8;">RECOMMENDED</span>
+              </div>
+              <span style="font-weight:800; font-size:0.85rem; color:#FFFFFF;">ONNX Runtime</span>
+              <span style="font-size:0.68rem; color:#94A3B8;">Cross-platform, Jetson, WebAssembly</span>
+            </label>
+
+            <label style="cursor:pointer; background:rgba(15,23,42,0.8); border:1px solid rgba(95,185,221,0.2); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:4px; transition:all 0.2s;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <input type="radio" name="exportFormatRadio" value="torchscript" style="accent-color:#06B6D4;" />
+                <span style="font-size:0.65rem; font-weight:800; color:#A78BFA;">STANDALONE</span>
+              </div>
+              <span style="font-weight:800; font-size:0.85rem; color:#FFFFFF;">TorchScript</span>
+              <span style="font-size:0.68rem; color:#94A3B8;">Embedded C++, LibTorch robotics</span>
+            </label>
+
+            <label style="cursor:pointer; background:rgba(15,23,42,0.8); border:1px solid rgba(95,185,221,0.2); border-radius:8px; padding:10px; display:flex; flex-direction:column; gap:4px; transition:all 0.2s;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <input type="radio" name="exportFormatRadio" value="openvino" style="accent-color:#06B6D4;" />
+                <span style="font-size:0.65rem; font-weight:800; color:#10B981;">INTEL CPU</span>
+              </div>
+              <span style="font-weight:800; font-size:0.85rem; color:#FFFFFF;">OpenVINO IR</span>
+              <span style="font-size:0.68rem; color:#94A3B8;">Intel Core / Arc iGPU high throughput</span>
+            </label>
+          </div>
+        </div>
+
+        <!- - Step 3: Optimization & Resolution - ->
+        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px;">
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:#94A3B8; margin-bottom:6px; display:block; text-transform:uppercase; letter-spacing:0.03em;">
+              Input Resolution
+            </label>
+            <select id="exportImgSizeSelect" class="form-select" style="width:100%; font-size:0.85rem; padding:8px 12px; background:#080C20; border:1px solid rgba(95,185,221,0.3); border-radius:8px; color:#F8FAFC;">
+              <option value="416" selected>416 x 416 (Edge Ultra-Fast)</option>
+              <option value="640">640 x 640 (High-Precision Standard)</option>
+            </select>
+          </div>
+
+          <div style="display:flex; flex-direction:column; justify-content:center;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin-top:14px; font-size:0.8rem; color:#E2E8F0;">
+              <input type="checkbox" id="exportDynamicAxesCheck" checked style="accent-color:#06B6D4; width:16px; height:16px;" />
+              <span>Dynamic Batch & Input Dimensions</span>
+            </label>
+          </div>
+        </div>
+
+        <!- - Action Button - ->
+        <button type="button" id="btnRunExportAction" class="btn-primary" onclick="executeModelExport()" style="width:100%; padding:10px; font-weight:800; font-size:0.88rem; display:flex; align-items:center; justify-content:center; gap:8px; margin-top:4px;">
+          <span id="exportBtnText">Run Benchmark & Export Edge Model</span>
+          <span id="exportSpinner" style="display:none; width:14px; height:14px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite;"></span>
+        </button>
+
+        <!- - Benchmark Results HUD (Appears after export) - ->
+        <div id="exportResultsHUD" style="display:none; flex-direction:column; gap:10px; margin-top:8px; background:rgba(6,182,212,0.06); border:1px solid rgba(6,182,212,0.3); border-radius:10px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:0.75rem; font-weight:800; color:#38BDF8; letter-spacing:0.04em; text-transform:uppercase;">Benchmark Telemetry (CPU)</span>
+            <span id="exportSpeedupBadge" style="font-size:0.68rem; font-weight:800; background:rgba(16,185,129,0.2); border:1px solid rgba(16,185,129,0.5); color:#34D399; padding:2px 8px; border-radius:9999px;">+97% Speedup</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+            <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(95,185,221,0.15); border-radius:6px; padding:6px 8px; text-align:center;">
+              <div style="font-size:0.62rem; color:#94A3B8; text-transform:uppercase;">PyTorch Latency</div>
+              <div id="benchPyTorchMs" style="font-size:0.85rem; font-weight:800; color:#F8FAFC; margin-top:2px;">43.4 ms</div>
+            </div>
+            <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(95,185,221,0.15); border-radius:6px; padding:6px 8px; text-align:center;">
+              <div style="font-size:0.62rem; color:#94A3B8; text-transform:uppercase;">Edge Latency</div>
+              <div id="benchEdgeMs" style="font-size:0.85rem; font-weight:800; color:#34D399; margin-top:2px;">22.0 ms</div>
+            </div>
+            <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(95,185,221,0.15); border-radius:6px; padding:6px 8px; text-align:center;">
+              <div style="font-size:0.62rem; color:#94A3B8; text-transform:uppercase;">Original Size</div>
+              <div id="benchOrigSize" style="font-size:0.85rem; font-weight:800; color:#94A3B8; margin-top:2px;">6.2 MB</div>
+            </div>
+            <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(95,185,221,0.15); border-radius:6px; padding:6px 8px; text-align:center;">
+              <div style="font-size:0.62rem; color:#94A3B8; text-transform:uppercase;">Exported Size</div>
+              <div id="benchExportSize" style="font-size:0.85rem; font-weight:800; color:#38BDF8; margin-top:2px;">12.1 MB</div>
+            </div>
+          </div>
+
+          <!- - Download Action Buttons - ->
+          <div style="display:flex; gap:8px; margin-top:4px;">
+            <a id="btnDownloadExportBundle" href="#" download class="btn-emerald" style="flex:1; text-align:center; padding:9px 12px; font-weight:800; font-size:0.8rem; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:6px;">
+              Download Edge Package (.ZIP)
+            </a>
+            <a id="btnDownloadModelDirect" href="#" download class="btn-secondary" style="padding:9px 14px; font-weight:700; font-size:0.78rem; text-decoration:none; display:inline-flex; align-items:center; justify-content:center;">
+              Model File Only
+            </a>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+  ======================================================== -->
+
+  <!-- REAL-TIME HARDWARE TELEMETRY & THROTTLE DIAGNOSTICS MODAL -->
+  <div id="telemetryModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(56,189,248,0.35); border-radius:12px; max-width:680px; width:100%; box-shadow:0 0 40px rgba(56,189,248,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:90vh;">
+      
+      <!-- Modal Header -->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(56,189,248,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#38bdf8; box-shadow:0 0 10px #38bdf8;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">System Hardware & Throttle Monitor</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Live CPU, RAM & CUDA VRAM Telemetry • Thermal Throttle Detection</div>
+          </div>
+        </div>
+        <button onclick="closeTelemetryModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+        
+        <!-- Live Gauges Grid -->
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
+          <!-- CPU Card -->
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:12px; text-align:center;">
+            <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">CPU Utilization</div>
+            <div id="modalTelemCpuPct" style="font-size:1.6rem; font-weight:900; color:#38bdf8; margin:2px 0;">-- %</div>
+            <div id="modalTelemCpuCores" style="font-size:0.68rem; color:#94A3B8;">8 Logical Cores</div>
+          </div>
+
+          <!-- RAM Card -->
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.3); border-radius:8px; padding:12px; text-align:center;">
+            <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">Host RAM Used</div>
+            <div id="modalTelemRamPct" style="font-size:1.6rem; font-weight:900; color:#10b981; margin:2px 0;">-- %</div>
+            <div id="modalTelemRamMb" style="font-size:0.68rem; color:#94A3B8;">-- / -- MB</div>
+          </div>
+
+          <!-- GPU / VRAM Card -->
+          <div style="background:rgba(10,14,32,0.85); border:1px solid rgba(168,85,247,0.3); border-radius:8px; padding:12px; text-align:center;">
+            <div style="font-size:0.68rem; color:#94A3B8; text-transform:uppercase; font-weight:700;">GPU VRAM / Mode</div>
+            <div id="modalTelemGpuVal" style="font-size:1.6rem; font-weight:900; color:#c084fc; margin:2px 0;">CPU</div>
+            <div id="modalTelemGpuDevice" style="font-size:0.68rem; color:#94A3B8; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">Multi-threading</div>
+          </div>
+        </div>
+
+        <!-- Per-Core Load Breakdown -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Per-Core CPU Distribution</div>
+          <div id="modalTelemCoresContainer" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+            <!-- dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Health & Throttle Diagnostics -->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.75rem; font-weight:700; color:#E2E8F0;">Thermal & Memory Pressure Status</span>
+            <span id="modalTelemHealthBadge" style="font-size:0.68rem; font-weight:800; background:rgba(16,185,129,0.2); color:#10b981; padding:2px 8px; border-radius:4px; text-transform:uppercase;">Healthy</span>
+          </div>
+          <div id="modalTelemAdvisories" style="font-size:0.72rem; color:#94A3B8; line-height:1.5;">
+            All compute resources operating within optimal parameters.
+          </div>
+        </div>
+
+        <!-- Memory Purge Action -->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(56,189,248,0.06); border:1px dashed rgba(56,189,248,0.3); border-radius:8px; padding:12px 14px;">
+          <div>
+            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Active Memory Optimization</div>
+            <div style="font-size:0.68rem; color:#94A3B8;">Flush unused PyTorch CUDA tensors and trigger immediate garbage collection.</div>
+          </div>
+          <button onclick="executeMemoryPurge()" class="btn-emerald" style="padding:7px 14px; font-weight:800; font-size:0.75rem;">Purge Memory Cache</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       BATCH AUTO-ANNOTATION & ACTIVE LEARNING MODAL (COMMENTED OUT)
+  ========================================================
+  <div id="batchAnnotateModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(192,132,252,0.35); border-radius:12px; max-width:760px; width:100%; box-shadow:0 0 40px rgba(192,132,252,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!- - Modal Header - ->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(192,132,252,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#c084fc; box-shadow:0 0 10px #c084fc;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Batch Inference & Auto-Annotation Suite</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">High-Throughput YOLO Dataset Auto-Annotation • Active Learning Quality Review</div>
+          </div>
+        </div>
+        <button onclick="closeBatchModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!- - Modal Body - ->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!- - Input Source Grid - ->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+          <div style="font-size:0.75rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Source Raw Images</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Folder Directory Path</label>
+              <input type="text" id="batchSourceInput" placeholder="e.g. backend/tmp_det/images/train or C:/data/raw_images" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:3px;">Or Upload Image Archive (.ZIP)</label>
+              <input type="file" id="batchFileInput" accept=".zip,.jpg,.jpeg,.png" style="width:100%; font-size:0.72rem; color:#94A3B8; padding:4px 0;" />
+            </div>
+          </div>
+        </div>
+
+        <!- - Parameters Grid - ->
+        <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:12px;">
+          <!- - Model Selection - ->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
+            <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">YOLO Model Weights</label>
+            <select id="batchModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;">
+              <option value="yolov8n.pt">YOLOv8 Nano (General 80 classes)</option>
+              <option value="yolov8s-worldv2.pt">YOLO-World v2 (Zero-Shot Open Vocab)</option>
+              <option value="yolov8n-seg.pt">YOLOv8 Nano Segmentation</option>
+              <option value="yolov8n-obb.pt">YOLOv8 Nano Oriented BBox</option>
+            </select>
+          </div>
+
+          <!- - Confidence Threshold - ->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
+            <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">Confidence Threshold</label>
+            <input type="number" id="batchConfInput" min="0.05" max="0.95" step="0.05" value="0.35" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.75rem; color:#F8FAFC;" />
+          </div>
+
+          <!- - Dataset Partition Splits - ->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:10px;">
+            <label style="font-size:0.68rem; color:#94A3B8; font-weight:700; display:block; margin-bottom:4px;">Split: Train / Val / Test %</label>
+            <div style="display:flex; gap:4px;">
+              <input type="number" id="batchTrainRatio" min="0.1" max="0.9" step="0.05" value="0.70" title="Train Ratio" style="width:33%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:4px; font-size:0.7rem; color:#F8FAFC; text-align:center;" />
+              <input type="number" id="batchValRatio" min="0.05" max="0.5" step="0.05" value="0.20" title="Val Ratio" style="width:33%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:4px; font-size:0.7rem; color:#F8FAFC; text-align:center;" />
+              <input type="number" id="batchTestRatio" min="0.0" max="0.5" step="0.05" value="0.10" title="Test Ratio" style="width:33%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:4px; font-size:0.7rem; color:#F8FAFC; text-align:center;" />
+            </div>
+          </div>
+        </div>
+
+        <!- - Active Learning & Job Trigger - ->
+        <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(192,132,252,0.06); border:1px dashed rgba(192,132,252,0.3); border-radius:8px; padding:12px 14px;">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="checkbox" id="batchActiveLearning" checked style="cursor:pointer;" />
+            <div>
+              <div style="font-size:0.74rem; font-weight:800; color:#F8FAFC;">Active Learning Outlier Profiler</div>
+              <div style="font-size:0.68rem; color:#94A3B8;">Automatically flag low-confidence and zero-detection images for human verification.</div>
+            </div>
+          </div>
+          <button id="btnStartBatch" onclick="startBatchAutoAnnotation()" class="btn-primary" style="padding:8px 18px; font-weight:800; font-size:0.78rem; background:linear-gradient(135deg, #a855f7, #6366f1);">Start Batch Auto-Annotation</button>
+        </div>
+
+        <!- - Active Job Execution Panel - ->
+        <div id="batchActiveJobSection" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.75rem; font-weight:700; color:#E2E8F0;">Execution Status: <span id="batchStatStatus" style="font-weight:900; color:#38bdf8;">RUNNING</span></span>
+            <span id="batchProgressText" style="font-size:0.75rem; font-weight:800; color:#38bdf8;">0%</span>
+          </div>
+          <div style="width:100%; height:8px; background:rgba(15,23,42,0.9); border-radius:4px; overflow:hidden; margin-bottom:12px;">
+            <div id="batchProgressBar" style="width:0%; height:100%; background:linear-gradient(90deg, #38bdf8, #a855f7); transition:width 0.3s ease;"></div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; text-align:center; font-size:0.72rem;">
+            <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px;">
+              <span style="color:#94A3B8;">Processed:</span> <strong id="batchStatProcessed" style="color:#F8FAFC;">0 / 0</strong>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px;">
+              <span style="color:#94A3B8;">Throughput:</span> <strong id="batchStatFps" style="color:#10b981;">0.0 FPS</strong>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px;">
+              <span style="color:#94A3B8;">Detections:</span> <strong id="batchStatDetections" style="color:#c084fc;">0 objects</strong>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+            <button id="batchDownloadZipBtn" style="display:none;" class="btn-secondary">Download Dataset ZIP</button>
+            <button id="batchSendTrainBtn" style="display:none;" class="btn-emerald">Deploy to Model Training</button>
+          </div>
+        </div>
+
+        <!- - Recent Jobs History - ->
+        <div>
+          <div style="font-size:0.74rem; font-weight:700; color:#E2E8F0; margin-bottom:8px;">Recent Batch Datasets</div>
+          <div id="batchJobsHistoryList">
+            <!- - Dynamically populated - ->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+  ======================================================== -->
+
+  <!-- ========================================================
+       STUDIO MODALS (OPTIMIZE, VALIDATION, ACTIVE LEARNING, ENSEMBLE, DRIFT, OPEN-VOCAB) (COMMENTED OUT)
+  ========================================================
+<!- - MODEL COMPRESSION, QUANTIZATION & PRUNING MODAL (PHASE 10) - ->
+  <div id="optimizeModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(245,158,11,0.35); border-radius:12px; max-width:840px; width:100%; box-shadow:0 0 40px rgba(245,158,11,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!- - Modal Header - ->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(245,158,11,0.12), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Model Compression, Pruning & Quantization Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">L1 Magnitude Weight Pruning • FP16 Half-Precision • ONNX Dynamic INT8 Quantization</div>
+          </div>
+        </div>
+        <button onclick="closeOptimizeModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!- - Modal Body - ->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!- - Optimization Configuration Card - ->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Compression & Acceleration Parameters</div>
+          
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Target Base Model Weights</label>
+              <select id="optModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                <option value="yolov8n.pt" selected>yolov8n.pt (Standard Nano Base)</option>
+                <option value="yolov8s.pt">yolov8s.pt (Small Base)</option>
+                <option value="my_trained_best.pt">my_trained_best.pt (Custom Trained)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Optimization Technique</label>
+              <select id="optTechniqueSelect" onchange="onOptimizeTechniqueChange()" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                <option value="pruning" selected>L1 Magnitude Weight Pruning (.pt)</option>
+                <option value="fp16">FP16 Half-Precision Compression (.pt)</option>
+                <option value="int8">ONNX Dynamic INT8 Quantization (.onnx)</option>
+              </select>
+            </div>
+          </div>
+
+          <!- - Sparsity Slider for Pruning - ->
+          <div id="optPruningSection" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <span style="font-size:0.68rem; color:#94A3B8;">Target Sparsity Ratio (% of weights zeroed out)</span>
+              <span id="optSparsityVal" style="font-size:0.72rem; font-weight:700; color:#fbbf24;">30% Sparsity</span>
+            </div>
+            <input type="range" id="optSparsitySlider" min="0.10" max="0.75" step="0.05" value="0.30" oninput="document.getElementById('optSparsityVal').innerText = Math.round(this.value*100) + '% Sparsity'" style="width:100%; accent-color:#f59e0b;" />
+            <div style="font-size:0.65rem; color:#64748B; margin-top:2px;">Higher sparsity zeroes out more redundant weights, reducing memory footprint and accelerating edge matrix operations.</div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkOptBenchmark" checked style="accent-color:#f59e0b;" />
+              <span>Run Side-by-Side Profiling Benchmark against Original Model</span>
+            </label>
+            <button id="btnRunOptimization" onclick="runOptimization()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #f59e0b, #d97706); border-color:#f59e0b;">
+              Execute Optimization
+            </button>
+          </div>
+        </div>
+
+        <!- - Comparative Benchmark Results Card - ->
+        <div id="optimizeResultsCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:0.78rem; font-weight:800; color:#34D399;">Optimization & Performance Profiling Results</span>
+            <span id="optSpeedupBadge" style="font-size:0.70rem; font-weight:800; background:rgba(16,185,129,0.2); color:#10B981; padding:2px 8px; border-radius:4px;">1.0x Speedup</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Model Size</div>
+              <div id="resSizeComp" style="font-size:0.85rem; font-weight:700; color:#F8FAFC; margin-top:2px;">-- MB</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Latency</div>
+              <div id="resLatComp" style="font-size:0.85rem; font-weight:700; color:#38BDF8; margin-top:2px;">-- ms</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Throughput</div>
+              <div id="resFpsComp" style="font-size:0.85rem; font-weight:700; color:#34D399; margin-top:2px;">-- FPS</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+              <div style="font-size:0.65rem; color:#94A3B8;">Weight Sparsity</div>
+              <div id="resSparsity" style="font-size:0.85rem; font-weight:700; color:#FBBF24; margin-top:2px;">--%</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; justify-content:flex-end;">
+            <a id="btnDownloadOptModel" href="#" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; color:#38BDF8; text-decoration:none; display:inline-flex; align-items:center;">Download Model</a>
+            <button id="btnActivateOptModel" onclick="activateCurrentOptimizedModel()" class="btn-primary" style="font-size:0.72rem; padding:4px 12px; background:rgba(16,185,129,0.3); border-color:#10B981; color:#34D399;">Activate for Inference</button>
+          </div>
+        </div>
+
+        <!- - Saved Optimized Models Registry - ->
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Optimized Model Checkpoint Registry</span>
+            <button onclick="loadOptimizedModels()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh List</button>
+          </div>
+          <div id="optimizedModelsContainer" style="max-height:220px; overflow-y:auto;">
+            <!- - Dynamically populated - ->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!- - MODEL VALIDATION & CONFUSION MATRIX ANALYTICS MODAL (PHASE 12) - ->
+  <div id="validationAnalyticsModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(99,102,241,0.35); border-radius:12px; max-width:960px; width:100%; box-shadow:0 0 40px rgba(99,102,241,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!- - Modal Header - ->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(99,102,241,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#818cf8; box-shadow:0 0 10px #818cf8;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Model Validation, Confusion Matrix & Error Analytics Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Precision-Recall Curves - Multi-Class Confusion Matrix - F1 Sweeps - Visual Error Inspection</div>
+          </div>
+        </div>
+        <button onclick="closeValidationAnalyticsModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!- - Modal Body - ->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!- - Validation Run Configuration Card - ->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Validation Evaluation</div>
+          
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Model Weights to Evaluate</label>
+              <select id="valModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+                <option value="yolov8n.pt" selected>yolov8n.pt (Standard Base)</option>
+                <option value="yolov8s.pt">yolov8s.pt (Small Base)</option>
+                <option value="my_trained_best.pt">my_trained_best.pt (Custom Trained)</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Validation Dataset YAML</label>
+              <input type="text" id="valDatasetYamlInput" placeholder="Leave blank to use Demo Evaluation Dataset" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">Confidence Threshold</span>
+                <span id="valConfVal" style="font-size:0.72rem; font-weight:700; color:#818cf8;">0.25</span>
+              </div>
+              <input type="range" id="valConfSlider" min="0.05" max="0.95" step="0.05" value="0.25" oninput="document.getElementById('valConfVal').innerText = this.value" style="width:100%; accent-color:#6366f1;" />
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">IoU NMS Threshold</span>
+                <span id="valIouVal" style="font-size:0.72rem; font-weight:700; color:#818cf8;">0.50</span>
+              </div>
+              <input type="range" id="valIouSlider" min="0.10" max="0.90" step="0.05" value="0.50" oninput="document.getElementById('valIouVal').innerText = this.value" style="width:100%; accent-color:#6366f1;" />
+            </div>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end;">
+            <button id="btnRunValidation" onclick="runValidationAnalytics()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #4f46e5, #4338ca); border-color:#6366f1;">
+              Run Validation Evaluation
+            </button>
+          </div>
+        </div>
+
+        <!- - Summary Performance Metrics HUD - ->
+        <div id="valSummaryCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(99,102,241,0.35); border-radius:8px; padding:14px;">
+          <div style="font-size:0.78rem; font-weight:800; color:#818cf8; margin-bottom:10px;">Validation Evaluation Summary</div>
+          
+          <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">mAP @ 50</div>
+              <div id="valMap50" style="font-size:1.0rem; font-weight:800; color:#34D399; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">mAP @ 50-95</div>
+              <div id="valMap50_95" style="font-size:1.0rem; font-weight:800; color:#38BDF8; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Precision (Mean)</div>
+              <div id="valPrecision" style="font-size:1.0rem; font-weight:800; color:#C084FC; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Recall (Mean)</div>
+              <div id="valRecall" style="font-size:1.0rem; font-weight:800; color:#FBBF24; margin-top:2px;">--</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">F1-Score</div>
+              <div id="valF1Score" style="font-size:1.0rem; font-weight:800; color:#F472B6; margin-top:2px;">--</div>
+              <div id="alDedupTotalDups" style="font-size:1.0rem; font-weight:800; color:#F87171; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Redundancy Percentage</div>
+              <div id="alDedupRedundancy" style="font-size:1.0rem; font-weight:800; color:#FBBF24; margin-top:2px;">0%</div>
+            </div>
+          </div>
+
+          <!- - Duplicate Groups Container - ->
+          <div id="alDedupResultsContainer" style="max-height:300px; overflow-y:auto;">
+            <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:20px;">Click "Scan for Duplicates" to detect near-identical frames across your image sets.</div>
+          </div>
+        </div>
+
+        <!- - SUB-TAB 3: LABEL QUALITY AUDITOR - ->
+        <div id="alTab_auditTab" style="display:none;">
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px; margin-bottom:14px;">
+            <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Audit YOLO Dataset Annotations</div>
+            
+            <div style="display:grid; grid-template-columns:1fr auto; gap:12px; align-items:flex-end;">
+              <div>
+                <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Dataset Directory or YAML Path</label>
+                <input type="text" id="alAuditPathInput" placeholder="Leave blank to audit Demo Dataset" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;" />
+              </div>
+              <button id="btnRunAudit" onclick="runLabelAudit()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #7c3aed, #6d28d9); border-color:#a78bfa;">
+                Audit Annotations
+              </button>
+            </div>
+          </div>
+
+          <!- - Audit Metrics HUD - ->
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Dataset Health Score</div>
+              <div id="alAuditHealthScore" style="font-size:1.0rem; font-weight:800; color:#34D399; margin-top:2px;">--%</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Total Boxes Audited</div>
+              <div id="alAuditTotalBoxes" style="font-size:1.0rem; font-weight:800; color:#38BDF8; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Anomalies Detected</div>
+              <div id="alAuditAnomaliesCount" style="font-size:1.0rem; font-weight:800; color:#F87171; margin-top:2px;">0</div>
+            </div>
+          </div>
+
+          <!- - Anomalies Table Container - ->
+          <div id="alAuditAnomaliesContainer" style="max-height:280px; overflow-y:auto;">
+            <div style="color:#64748B; font-size:0.75rem; text-align:center; padding:16px;">Click "Audit Annotations" to inspect boxes for micro-boxes, extreme aspect ratios, or coordinate errors.</div>
+          </div>
+        </div>
+
+        <!- - SUB-TAB 4: CURATED POOLS REGISTRY - ->
+        <div id="alTab_poolsTab" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:0.76rem; font-weight:800; color:#E2E8F0;">Active Learning Dataset Pools</span>
+            <button onclick="loadCuratedPools()" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px;">Refresh Pools</button>
+          </div>
+          <div id="alPoolsListContainer" style="max-height:360px; overflow-y:auto;">
+            <!- - Dynamically populated - ->
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!- - ENSEMBLE & TEST-TIME AUGMENTATION (TTA) STUDIO MODAL (PHASE 14) - ->
+  <div id="ensembleModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(217,70,239,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(217,70,239,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!- - Modal Header - ->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(217,70,239,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#e879f9; box-shadow:0 0 10px #e879f9;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Model Ensembling & Test-Time Augmentation (TTA) Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Weighted Boxes Fusion (WBF) • Multi-Model Consensus • Flip/Scale Inversion • Jitter Suppression</div>
+          </div>
+        </div>
+        <button onclick="closeEnsembleModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!- - Mode Selector - ->
+      <div style="display:flex; gap:8px; padding:10px 20px; background:rgba(10,14,32,0.6); border-bottom:1px solid rgba(148,163,184,0.1);">
+        <button id="btnModeEnsemble" onclick="switchEnsembleMode('ensemble')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:rgba(217,70,239,0.25); border-color:#d946ef; color:#e879f9;">
+          Multi-Model Ensemble
+        </button>
+        <button id="btnModeTta" onclick="switchEnsembleMode('tta')" class="btn-secondary" style="font-size:0.72rem; padding:4px 12px; font-weight:700; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
+          Test-Time Augmentation (TTA)
+        </button>
+      </div>
+
+      <!- - Modal Body - ->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!- - MODE 1: MULTI-MODEL ENSEMBLE CONFIG - ->
+        <div id="ensembleConfigSection" style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Select Models & Confidence Weighting</div>
+          
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-bottom:12px;">
+            <!- - Model A - ->
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,99,71,0.3);">
+              <label style="font-size:0.65rem; color:#ff6347; font-weight:700; display:block; margin-bottom:4px;">Primary Model A</label>
+              <select id="ensModelSelectA" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
+                <option value="yolov8n.pt" selected>yolov8n.pt</option>
+              </select>
+              <div style="display:flex; justify-content:space-between; font-size:0.62rem; color:#94A3B8;">
+                <span>Weight</span><span id="ensWeightValA">1.0</span>
+              </div>
+              <input type="range" id="ensWeightSliderA" min="0.2" max="3.0" step="0.1" value="1.0" oninput="document.getElementById('ensWeightValA').innerText = this.value" style="width:100%; accent-color:#ff6347;" />
+            </div>
+
+            <!- - Model B - ->
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(56,189,248,0.3);">
+              <label style="font-size:0.65rem; color:#38bdf8; font-weight:700; display:block; margin-bottom:4px;">Secondary Model B</label>
+              <select id="ensModelSelectB" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
+                <option value="yolov8s.pt" selected>yolov8s.pt</option>
+              </select>
+              <div style="display:flex; justify-content:space-between; font-size:0.62rem; color:#94A3B8;">
+                <span>Weight</span><span id="ensWeightValB">1.2</span>
+              </div>
+              <input type="range" id="ensWeightSliderB" min="0.2" max="3.0" step="0.1" value="1.2" oninput="document.getElementById('ensWeightValB').innerText = this.value" style="width:100%; accent-color:#38bdf8;" />
+            </div>
+
+            <!- - Model C (Optional) - ->
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(192,132,252,0.3);">
+              <label style="font-size:0.65rem; color:#c084fc; font-weight:700; display:block; margin-bottom:4px;">Auxiliary Model C (Optional)</label>
+              <select id="ensModelSelectC" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 6px; font-size:0.72rem; color:#F8FAFC; margin-bottom:6px;">
+                <option value="">None (Disabled)</option>
+              </select>
+              <div style="display:flex; justify-content:space-between; font-size:0.62rem; color:#94A3B8;">
+                <span>Weight</span><span id="ensWeightValC">1.0</span>
+              </div>
+              <input type="range" id="ensWeightSliderC" min="0.2" max="3.0" step="0.1" value="1.0" oninput="document.getElementById('ensWeightValC').innerText = this.value" style="width:100%; accent-color:#c084fc;" />
+            </div>
+          </div>
+        </div>
+
+        <!- - MODE 2: TTA CONFIG - ->
+        <div id="ttaConfigSection" style="display:none; background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="font-size:0.76rem; font-weight:800; color:#F8FAFC; margin-bottom:10px;">Configure Test-Time Augmentation Transformations</div>
+          
+          <div style="margin-bottom:12px;">
+            <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Base Architecture</label>
+            <select id="ttaBaseModelSelect" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:6px 8px; font-size:0.75rem; color:#F8FAFC;">
+              <option value="yolov8n.pt" selected>yolov8n.pt</option>
+            </select>
+          </div>
+
+          <div style="display:flex; gap:16px; flex-wrap:wrap;">
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkTtaFlips" checked style="accent-color:#d946ef;" />
+              <span>Horizontal Flip Inversion</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkTtaScales" checked style="accent-color:#d946ef;" />
+              <span>Multi-Scale Inversion (0.85x & 1.15x)</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:6px; font-size:0.72rem; color:#E2E8F0; cursor:pointer;">
+              <input type="checkbox" id="chkTtaContrast" checked style="accent-color:#d946ef;" />
+              <span>Contrast Shift Augmentation</span>
+            </label>
+          </div>
+        </div>
+
+        <!- - COMMON FUSION & IMAGE CONTROLS - ->
+        <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:14px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">IoU Fusion Threshold</span>
+                <span id="ensIouVal" style="font-size:0.72rem; font-weight:700; color:#e879f9;">0.55</span>
+              </div>
+              <input type="range" id="ensIouSlider" min="0.30" max="0.85" step="0.05" value="0.55" oninput="document.getElementById('ensIouVal').innerText = this.value" style="width:100%; accent-color:#d946ef;" />
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                <span style="font-size:0.68rem; color:#94A3B8;">Confidence Threshold</span>
+                <span id="ensConfVal" style="font-size:0.72rem; font-weight:700; color:#e879f9;">0.25</span>
+              </div>
+              <input type="range" id="ensConfSlider" min="0.10" max="0.90" step="0.05" value="0.25" oninput="document.getElementById('ensConfVal').innerText = this.value" style="width:100%; accent-color:#d946ef;" />
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr auto; gap:12px; align-items:flex-end;">
+            <div>
+              <label style="font-size:0.68rem; color:#94A3B8; display:block; margin-bottom:4px;">Test Image (Choose file or leave blank for demo image)</label>
+              <input type="file" id="ensImageInput" accept="image/*" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.72rem; color:#F8FAFC;" />
+            </div>
+            <button id="btnRunEnsemble" onclick="runEnsembleInference()" class="btn-primary" style="padding:7px 18px; font-size:0.75rem; font-weight:800; background:linear-gradient(135deg, #c026d3, #9333ea); border-color:#d946ef;">
+              Execute Ensembled Prediction
+            </button>
+          </div>
+        </div>
+
+        <!- - RESULTS HUD - ->
+        <div id="ensResultsCard" style="display:none; background:rgba(10,14,32,0.85); border:1px solid rgba(217,70,239,0.35); border-radius:8px; padding:14px;">
+          <div style="font-size:0.78rem; font-weight:800; color:#e879f9; margin-bottom:10px;">Ensemble Consensus Results</div>
+          
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:14px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Fused Detections</div>
+              <div id="ensFusedCount" style="font-size:1.0rem; font-weight:800; color:#34D399; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Consensus Agreement</div>
+              <div id="ensAgreementRate" style="font-size:1.0rem; font-weight:800; color:#38BDF8; margin-top:2px;">0%</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Inference Latency</div>
+              <div id="ensLatency" style="font-size:1.0rem; font-weight:800; color:#FBBF24; margin-top:2px;">0 ms</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Raw Candidates</div>
+              <div id="ensRawCount" style="font-size:1.0rem; font-weight:800; color:#F472B6; margin-top:2px;">0</div>
+            </div>
+          </div>
+
+          <!- - Preview & Canvas - ->
+          <div style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Visual Output & Attribution</span>
+              <div style="display:flex; gap:6px;">
+                <button id="btnEnsViewFused" onclick="toggleEnsemblePreviewView('fused')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; background:rgba(16,185,129,0.3); border-color:#10B981; color:#34D399;">
+                  Fused Consensus View
+                </button>
+                <button id="btnEnsViewSource" onclick="toggleEnsemblePreviewView('source')" class="btn-secondary" style="font-size:0.65rem; padding:2px 8px; background:transparent; border-color:rgba(148,163,184,0.2); color:#94A3B8;">
+                  Individual Source View
+                </button>
+              </div>
+            </div>
+            <div style="background:rgba(0,0,0,0.4); border:1px solid rgba(148,163,184,0.15); border-radius:6px; overflow:hidden; text-align:center; padding:8px;">
+              <img id="ensPreviewImg" src="" style="max-height:360px; max-width:100%; border-radius:4px; display:inline-block;" alt="Ensemble Output" />
+            </div>
+          </div>
+
+          <!- - Detections Table - ->
+          <div>
+            <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:6px;">Fused Detections Attribution</div>
+            <div id="ensDetectionsTableContainer" style="overflow-x:auto;">
+              <!- - Dynamically populated table - ->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!- - EDGE DRIFT MONITOR & PRODUCTION TELEMETRY MODAL (PHASE 15) - ->
+  <div id="driftModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(244,63,94,0.35); border-radius:12px; max-width:980px; width:100%; box-shadow:0 0 40px rgba(244,63,94,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!- - Modal Header - ->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(244,63,94,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#fb7185; box-shadow:0 0 10px #fb7185;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Edge Drift Monitor & Production Telemetry Hub</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">Data Distribution Shift • Population Stability Index (PSI) • OOD Sensor Corruptions • Latency Profiling</div>
+          </div>
+        </div>
+        <button onclick="closeDriftModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!- - Modal Body - ->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+
+        <!- - TOP DRIFT HUD - ->
+        <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(244,63,94,0.25); border-radius:8px; padding:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:0.75rem; color:#94A3B8;">System Status:</span>
+              <span id="driftStatusBadge" style="font-size:0.72rem; font-weight:800; padding:2px 8px; border-radius:4px; border:1px solid #34D399; background:rgba(16,185,129,0.15); color:#34D399;">NORMAL</span>
+            </div>
+            <div id="driftStatusMessage" style="font-size:0.70rem; color:#94A3B8;">Model predictions are well-aligned with baseline calibration.</div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px;">
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">PSI Drift Index</div>
+              <div id="driftPsiVal" style="font-size:1.05rem; font-weight:800; color:#38BDF8; margin-top:2px;">0.00</div>
+              <div style="font-size:0.58rem; color:#64748B;">Threshold: 0.10</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Mean Confidence</div>
+              <div id="driftMeanConf" style="font-size:1.05rem; font-weight:800; color:#34D399; margin-top:2px;">--%</div>
+              <div style="font-size:0.58rem; color:#64748B;">Current Window</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Latency (p50 / p99)</div>
+              <div style="font-size:0.85rem; font-weight:800; color:#FBBF24; margin-top:2px;">
+                <span id="driftLatP50">-- ms</span> / <span id="driftLatP99" style="color:#F87171;">-- ms</span>
+              </div>
+              <div style="font-size:0.58rem; color:#64748B;">Edge Execution Speed</div>
+            </div>
+            <div style="background:rgba(15,23,42,0.6); padding:8px; border-radius:6px; border:1px solid rgba(255,255,255,0.05); text-align:center;">
+              <div style="font-size:0.65rem; color:#94A3B8;">Sensor OOD Events</div>
+              <div style="font-size:1.05rem; font-weight:800; color:#F472B6; margin-top:2px;">
+                <span id="driftOodCount">0</span> (<span id="driftOodRate">0%</span>)
+              </div>
+              <div style="font-size:0.58rem; color:#64748B;">Camera Corruptions</div>
+            </div>
+          </div>
+        </div>
+
+        <!- - TWO COLUMN TELEMETRY GRID - ->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px;">
+
+          <!- - LEFT COLUMN: CONFIDENCE DRIFT & CLASS PROPORTIONS - ->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <!- - Confidence Histogram - ->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Confidence Distribution Shift (Baseline vs Current)</div>
+              <div id="driftConfBarsContainer">
+                <!- - Dynamically populated bars - ->
+              </div>
+            </div>
+
+            <!- - Class Proportions Shift - ->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Class Proportions Divergence</div>
+              <div id="driftClassTableContainer" style="overflow-x:auto;">
+                <!- - Dynamically populated table - ->
+              </div>
+            </div>
+          </div>
+
+          <!- - RIGHT COLUMN: OOD FRAME INSPECTOR & SIMULATION - ->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <!- - OOD Inspector - ->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Out-of-Distribution (OOD) Sensor Inspector</div>
+              <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Inspect camera input for severe optical anomalies (blur, darkness, glare, lens blockage).</div>
+
+              <div style="margin-bottom:10px;">
+                <input type="file" id="driftOodImageInput" accept="image/*" style="width:100%; background:rgba(15,23,42,0.9); border:1px solid rgba(148,163,184,0.3); border-radius:4px; padding:5px 8px; font-size:0.72rem; color:#F8FAFC;" />
+              </div>
+
+              <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                <button id="btnRunOod" onclick="runOodFrameInspection()" class="btn-primary" style="padding:6px 14px; font-size:0.72rem; font-weight:800; background:linear-gradient(135deg, #e11d48, #be123c); border-color:#fb7185;">
+                  Inspect Frame for OOD Anomalies
+                </button>
+              </div>
+
+              <!- - Verdict Banner - ->
+              <div id="driftOodVerdictBanner" style="padding:8px 12px; border-radius:6px; font-size:0.72rem; font-weight:800; text-align:center; border:1px solid #10B981; background:rgba(16,185,129,0.15); color:#34D399; margin-bottom:10px;">
+                Clean Camera Distribution
+              </div>
+
+              <!- - Metrics Mini Grid - ->
+              <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; font-size:0.65rem; margin-bottom:10px;">
+                <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
+                  <div style="color:#94A3B8;">Blur Var</div>
+                  <div id="driftOodBlur" style="color:#F8FAFC; font-weight:700; margin-top:2px;">--</div>
+                </div>
+                <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
+                  <div style="color:#94A3B8;">Brightness</div>
+                  <div id="driftOodBright" style="color:#F8FAFC; font-weight:700; margin-top:2px;">--</div>
+                </div>
+                <div style="background:rgba(15,23,42,0.6); padding:6px; border-radius:4px; text-align:center;">
+                  <div style="color:#94A3B8;">Contrast Std</div>
+                  <div id="driftOodContrast" style="color:#F8FAFC; font-weight:700; margin-top:2px;">--</div>
+                </div>
+              </div>
+
+              <div id="driftOodAnomaliesList" style="font-size:0.65rem;">
+                <span style="color:#34D399; font-weight:700;">No environmental corruptions detected. Sensor within normal operating range.</span>
+              </div>
+            </div>
+
+            <!- - Drift Simulation & Actions - ->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px;">
+              <div style="font-size:0.75rem; font-weight:800; color:#F8FAFC; margin-bottom:8px;">Live Drift Simulation & Controls</div>
+              <div style="font-size:0.68rem; color:#94A3B8; margin-bottom:10px;">Synthesize edge distribution shifts to test alarms and metric calculations.</div>
+
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                  <button onclick="simulateDrift('moderate_drift')" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#FBBF24;">
+                    Simulate Moderate Drift
+                  </button>
+                  <button onclick="simulateDrift('severe_drift')" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#F87171;">
+                    Simulate Severe Shift
+                  </button>
+                </div>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                  <button onclick="simulateDrift('ood_spike')" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#F472B6;">
+                    Simulate OOD Sensor Spikes
+                  </button>
+                  <button onclick="resetDriftBuffers()" class="btn-secondary" style="font-size:0.68rem; padding:5px 8px; color:#38BDF8;">
+                    Reset Baseline Buffers
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!- - ZERO-SHOT OPEN-VOCABULARY DETECTION & TEXT-PROMPTED SEGMENTATION STUDIO MODAL (PHASE 16) - ->
+  <div id="openVocabModal" style="display:none; position:fixed; inset:0; background:rgba(4,6,15,0.88); backdrop-filter:blur(10px); z-index:9999; justify-content:center; align-items:center; padding:16px;">
+    <div style="background:rgba(15,23,42,0.96); border:1px solid rgba(245,158,11,0.40); border-radius:12px; max-width:1050px; width:100%; box-shadow:0 0 40px rgba(245,158,11,0.18); overflow:hidden; display:flex; flex-direction:column; max-height:92vh;">
+      
+      <!- - Modal Header - ->
+      <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 20px; border-bottom:1px solid rgba(148,163,184,0.12); background:linear-gradient(90deg, rgba(245,158,11,0.15), transparent);">
+        <div style="display:flex; align-items:center; gap:10px;">
+          <div style="width:10px; height:10px; border-radius:50%; background:#f59e0b; box-shadow:0 0 10px #f59e0b;"></div>
+          <div>
+            <div style="font-size:1.05rem; font-weight:800; color:#F8FAFC; letter-spacing:0.5px;">Zero-Shot Open-Vocabulary Detection & Segmentation Studio</div>
+            <div style="font-size:0.72rem; color:#94A3B8;">YOLO-World Natural Language Prompting • YOLOv8-Seg Polygon Masks • Prompt-to-Dataset Auto-Labeler</div>
+          </div>
+        </div>
+        <button onclick="closeOpenVocabModal()" style="background:transparent; border:none; color:#94A3B8; font-size:1.2rem; cursor:pointer; padding:4px 8px; border-radius:4px; line-height:1;">x</button>
+      </div>
+
+      <!- - Modal Body - ->
+      <div style="padding:18px 20px; overflow-y:auto; display:flex; flex-direction:column; gap:16px;">
+        
+        <!- - TOP CONTROL BAR - ->
+        <div style="background:rgba(10,14,32,0.8); border:1px solid rgba(245,158,11,0.25); border-radius:8px; padding:14px; display:flex; flex-direction:column; gap:12px;">
+          <!- - Mode Switcher & Presets - ->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:0.75rem; color:#94A3B8; font-weight:700;">Engine Mode:</span>
+              <button id="ovModeDetectBtn" onclick="switchOpenVocabMode('detect')" class="btn-secondary" style="font-size:0.72rem; padding:4px 10px; font-weight:700; background:rgba(245,158,11,0.25); color:#FBBF24; border-color:#F59E0B;">
+                Zero-Shot Detection (YOLO-World)
+              </button>
+              <button id="ovModeSegBtn" onclick="switchOpenVocabMode('segment')" class="btn-secondary" style="font-size:0.72rem; padding:4px 10px; font-weight:700; color:#94A3B8; border-color:rgba(148,163,184,0.2);">
+                Instance Segmentation (YOLOv8-Seg)
+              </button>
+            </div>
+            <!- - Presets - ->
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:0.68rem; color:#94A3B8;">Presets:</span>
+              <button onclick="addOpenVocabPreset('safety helmet, reflective vest, goggles')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Safety PPE</button>
+              <button onclick="addOpenVocabPreset('laptop, keyboard, mouse, monitor')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Electronics</button>
+              <button onclick="addOpenVocabPreset('coffee cup, water bottle, backpack')" class="btn-secondary" style="font-size:0.65rem; padding:2px 6px;">Everyday Items</button>
+            </div>
+          </div>
+
+          <!- - Text Prompt Input - ->
+          <div id="ovPromptInputRow" style="display:flex; flex-direction:column; gap:4px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <label style="font-size:0.72rem; color:#E2E8F0; font-weight:700;">Open-Vocabulary Prompts (Comma-Separated Natural Language Queries):</label>
+              <span style="font-size:0.65rem; color:#94A3B8;">CLIP Text Embeddings match arbitrary visual targets dynamically</span>
+            </div>
+            <input id="ovPromptInput" type="text" value="safety helmet, reflective vest, backpack, coffee cup" placeholder="e.g. red sports car, hard hat, safety glasses, laptop" style="width:100%; background:rgba(15,23,42,0.8); border:1px solid rgba(245,158,11,0.4); border-radius:6px; color:#F8FAFC; padding:8px 12px; font-size:0.80rem;" />
+          </div>
+
+          <!- - Threshold Controls & Actions - ->
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+            <div style="display:flex; align-items:center; gap:16px;">
+              <!- - Confidence Slider - ->
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="font-size:0.70rem; color:#94A3B8;">Confidence:</label>
+                <input id="ovConfSlider" type="range" min="0.05" max="0.95" step="0.05" value="0.25" oninput="document.getElementById('ovConfVal').innerText = this.value" style="width:90px;" />
+                <span id="ovConfVal" style="font-size:0.70rem; color:#FBBF24; font-family:monospace; min-width:28px;">0.25</span>
+              </div>
+              <!- - IoU Slider - ->
+              <div style="display:flex; align-items:center; gap:8px;">
+                <label style="font-size:0.70rem; color:#94A3B8;">IoU NMS:</label>
+                <input id="ovIouSlider" type="range" min="0.10" max="0.90" step="0.05" value="0.50" oninput="document.getElementById('ovIouVal').innerText = this.value" style="width:90px;" />
+                <span id="ovIouVal" style="font-size:0.70rem; color:#38BDF8; font-family:monospace; min-width:28px;">0.50</span>
+              </div>
+            </div>
+
+            <!- - Run Actions - ->
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button id="ovRunInferenceBtn" onclick="runOpenVocabInference()" class="btn-primary" style="font-size:0.75rem; padding:6px 14px; font-weight:800; background:linear-gradient(135deg, #f59e0b, #d97706); color:#0F172A; border:none; border-radius:6px; cursor:pointer;">
+                Run Open-Vocab Detection
+              </button>
+              <button id="ovAutoLabelBtn" onclick="runOpenVocabAutoLabel()" class="btn-secondary" style="font-size:0.75rem; padding:6px 14px; font-weight:800; background:rgba(16,185,129,0.2); color:#34D399; border-color:#10B981; border-radius:6px; cursor:pointer;" title="Generate annotations across all frames and export YOLO dataset zip">
+                Auto-Label & Export Dataset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!- - MAIN DUAL-PANE VIEW - ->
+        <div style="display:grid; grid-template-columns:1.2fr 0.8fr; gap:14px;">
+          
+          <!- - LEFT: PREVIEW CANVAS & IMAGE SOURCE CONTROLS - ->
+          <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Inference Preview</span>
+              <div id="ovStatsBadge" style="font-size:0.68rem; color:#94A3B8;">Ready for inference</div>
+            </div>
+
+            <!- - Canvas Container - ->
+            <div style="background:#090d16; border:1px solid rgba(255,255,255,0.06); border-radius:6px; min-height:320px; display:flex; align-items:center; justify-content:center; overflow:hidden; position:relative;">
+              <img id="ovPreviewImage" src="" alt="Open-Vocab Preview" style="max-width:100%; max-height:420px; object-fit:contain;" />
+            </div>
+
+            <!- - Image controls - ->
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <input id="ovImageFileInput" type="file" accept="image/*" onchange="handleOpenVocabImageUpload(event)" style="display:none;" />
+                <button onclick="document.getElementById('ovImageFileInput').click()" class="btn-secondary" style="font-size:0.68rem; padding:4px 8px;">Upload Image</button>
+                <button onclick="useCurrentStudioFrameForOpenVocab()" class="btn-secondary" style="font-size:0.68rem; padding:4px 8px; color:#38BDF8;">Use Studio Frame</button>
+              </div>
+              <span style="font-size:0.62rem; color:#64748B;">Supports JPG, PNG, WEBP, BMP</span>
+            </div>
+          </div>
+
+          <!- - RIGHT: DETECTIONS & AUTO-LABEL PIPELINE - ->
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            
+            <!- - Detections Table - ->
+            <div style="background:rgba(10,14,32,0.7); border:1px solid rgba(148,163,184,0.15); border-radius:8px; padding:12px; display:flex; flex-direction:column; gap:8px; flex:1;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.75rem; font-weight:800; color:#F8FAFC;">Predictions Inspector</span>
+                <span style="font-size:0.65rem; color:#94A3B8;">Live Coordinates</span>
+              </div>
+
+              <div style="overflow-y:auto; max-height:220px; border:1px solid rgba(255,255,255,0.05); border-radius:6px;">
+                <table style="width:100%; border-collapse:collapse; font-size:0.70rem; text-align:left;">
+                  <thead>
+                    <tr style="background:rgba(15,23,42,0.9); color:#94A3B8; border-bottom:1px solid rgba(255,255,255,0.08);">
+                      <th style="padding:6px 8px;">Target Prompt</th>
+                      <th style="padding:6px 8px;">Confidence</th>
+                      <th style="padding:6px 8px;">Box / Poly</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ovDetectionsTableBody">
+                    <tr>
+                      <td colspan="3" style="text-align:center; padding:14px; color:#64748B;">No detections yet. Click "Run Open-Vocab Detection".</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!- - Auto-Label Progress & Export Box - ->
+            <div id="ovAutoLabelProgressBox" style="background:rgba(10,14,32,0.7); border:1px solid rgba(16,185,129,0.25); border-radius:8px; padding:12px; display:none; font-size:0.72rem;">
+            </div>
+
+            <!- - Model Info Card - ->
+            <div style="background:rgba(10,14,32,0.5); border:1px solid rgba(148,163,184,0.1); border-radius:8px; padding:10px; font-size:0.68rem; color:#94A3B8; line-height:1.4;">
+              <div style="font-weight:700; color:#F8FAFC; margin-bottom:2px;">Zero-Shot Knowledge Architecture:</div>
+              <div>• <b>YOLO-World v2</b> integrates real-time Vision-Language modeling via pre-trained CLIP text encoders to detect arbitrary user classes without annotation.</div>
+              <div>• <b>YOLOv8-Seg</b> predicts pixel masks and geometric polygon vertices for boundary-accurate edge segmentation.</div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+  ======================================================== -->
+</body>
+</html>`;
+  }
+}
